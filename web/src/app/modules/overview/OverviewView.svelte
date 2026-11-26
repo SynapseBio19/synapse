@@ -26,6 +26,8 @@
     gc_profile: Profile;
     gc_profile_statistics: any;
     gc_profile_availability: Availability;
+    /** Only present when the engine itself thinned the stored profiles (very long sequences). */
+    profile_resolution?: { windows_total: number; note: string };
     complexity_profile: Profile;
     complexity_profile_statistics: any;
     complexity_profile_availability: Availability;
@@ -48,6 +50,8 @@
     untrack(() => void session.ensureOverview());
   });
 
+  // M in "shown N of M windows": the engine's own window total when it thinned the profile itself.
+  const windowsTotal = $derived(data ? (data.profile_resolution?.windows_total ?? data.gc_profile.total_windows) : 0);
   const windowSize = $derived(Number(view?.parameters.profile_window ?? 0));
   const unavailable = (a: Availability) => (a.available ? null : (a.message ?? a.reason ?? "This profile is not available."));
   const mwText = $derived.by(() => {
@@ -82,11 +86,14 @@
 
   <div class="grid2">
     <div>
+      {#if data.profile_resolution}
+        <Notice level="note" text={data.profile_resolution.note} />
+      {/if}
       <Composition counts={data.nucleotide_counts} percentages={data.nucleotide_percentages} />
       <GcProfile
         title="GC profile"
         points={data.gc_profile.points}
-        total={data.gc_profile.total_windows}
+        total={windowsTotal}
         shown={data.gc_profile.shown}
         length={data.length}
         window={windowSize}
@@ -100,7 +107,7 @@
       <GcProfile
         title="Complexity profile"
         points={data.complexity_profile.points}
-        total={data.complexity_profile.total_windows}
+        total={windowsTotal}
         shown={data.complexity_profile.shown}
         length={data.length}
         window={windowSize}

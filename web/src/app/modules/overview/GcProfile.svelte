@@ -6,16 +6,18 @@
 
   interface Position { start: number; end: number }
   interface Statistics {
-    minimum: number;
-    maximum: number;
-    average: number;
+    /** Windows that could be resolved; 0 when every window contains ambiguous bases. */
+    count: number;
+    minimum: number | null;
+    maximum: number | null;
+    average: number | null;
     minimum_position: Position | null;
     maximum_position: Position | null;
   }
   interface Props {
     title: string;
     /** [1-based window start, value] pairs from the engine (display-decimated). */
-    points: [number, number][];
+    points: [number, number | null][];
     total: number;
     shown: number;
     /** Sequence length, the right end of the x axis. */
@@ -33,7 +35,9 @@
 
   const W = 640, H = 240, L = 58, R = 14, T = 12, B = 44;
   const geom = $derived.by(() => {
-    const ys = points.map((p) => p[1]);
+    // Windows with ambiguous bases are unresolved (null): they are gaps, never zeros.
+    const ys = points.map((p) => p[1]).filter((y): y is number => y !== null);
+    if (ys.length === 0) return null;
     if (reference !== undefined) ys.push(reference);
     let lo = Math.min(...ys), hi = Math.max(...ys);
     if (!(hi > lo)) { lo -= 1; hi += 1; }
@@ -42,12 +46,18 @@
     const x0 = 1, x1 = Math.max(length, x0 + 1);
     const px = (x: number) => L + ((x - x0) / (x1 - x0)) * (W - L - R);
     const py = (y: number) => H - B - ((y - lo) / (hi - lo)) * (H - T - B);
-    const path = points.map(([x, y], i) => `${i === 0 ? "M" : "L"}${px(x).toFixed(1)},${py(y).toFixed(1)}`).join("");
+    let path = "";
+    let open = false;
+    for (const [x, y] of points) {
+      if (y === null) { open = false; continue; }
+      path += `${open ? "L" : "M"}${px(x).toFixed(1)},${py(y).toFixed(1)}`;
+      open = true;
+    }
     const yTicks = [0, 1, 2, 3, 4].map((i) => lo + ((hi - lo) * i) / 4);
     const xTicks = [0, 1, 2, 3, 4].map((i) => (i === 0 ? x0 : Math.round(x0 + ((x1 - x0) * i) / 4)));
     return { px, py, path, yTicks, xTicks };
   });
-  const fmt = (v: number) => `${formatFixed(v, digits)}${unit ? " " + unit : ""}`;
+  const fmt = (v: number | null) => (v === null ? "n/a" : `${formatFixed(v, digits)}${unit ? " " + unit : ""}`);
   const pos = (p: Position | null | undefined) => (p ? `${formatInt(p.start)}–${formatInt(p.end)}` : "");
 </script>
 
@@ -57,6 +67,8 @@
     <p class="muted">{unavailable}</p>
   {:else if points.length === 0}
     <p class="muted">No windows: the sequence is shorter than the window.</p>
+  {:else if geom === null}
+    <p class="muted">No windows could be resolved: every window contains ambiguous bases.</p>
   {:else}
     <svg viewBox="0 0 {W} {H}" role="img" aria-label="{title} along the sequence, {yLabel} against position in bp" width="100%">
       {#each geom.yTicks as t}
@@ -79,7 +91,7 @@
     <p class="legend">
       Solid line: {yLabel.toLowerCase()} per window{#if reference !== undefined}. Dashed line: overall value for the whole sequence, {fmt(reference)}{/if}.
     </p>
-    {#if statistics}
+    {#if statistics && statistics.count > 0}
       <p class="legend">
         Minimum {fmt(statistics.minimum)} (windows {pos(statistics.minimum_position)}) · Maximum {fmt(statistics.maximum)} (windows {pos(statistics.maximum_position)}) · Average {fmt(statistics.average)}
       </p>

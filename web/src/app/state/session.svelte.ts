@@ -98,7 +98,9 @@ export class Session {
   private client: SessionClient | null;
   private pending = $state(0);
   private tail: Promise<unknown> = Promise.resolve();
-  private inflight: Partial<Record<RunModule, Promise<ResultView | null>>> = {};
+  /** Bumped whenever the selected record or the session changes; a run of an older generation is stale. */
+  private generation = 0;
+  private inflight: Partial<Record<RunModule, { generation: number; promise: Promise<ResultView | null> }>> = {};
 
   constructor(client: SessionClient | null = null) {
     this.client = client;
@@ -107,6 +109,11 @@ export class Session {
   /** True while a load is running or waiting; the start page disables its load actions. */
   get loading(): boolean {
     return this.pending > 0;
+  }
+
+  private resetRuns(): void {
+    this.generation += 1;
+    this.runStatus = {};
   }
 
   statusOf(module: RunModule): RunStatus {
@@ -207,7 +214,7 @@ export class Session {
       const info = await this.call<RecordInfo>(client, "select_record", { index });
       this.selected = this.records.find((r) => r.index === info.index) ?? info;
       this.results = {};
-      this.runStatus = {};
+      this.resetRuns();
       this.selectedOrf = null;
       this.presentType(this.selected);
       await this.syncRestoreState();
@@ -246,9 +253,12 @@ export class Session {
   async run(module: RunModule, params: Record<string, unknown> = {}): Promise<ResultView | null> {
     const client = this.requireClient();
     if (!client) return null;
+    const generation = this.generation;
     this.runStatus[module] = "running";
     try {
       const view = await this.call<ResultView>(client, module === "overview" ? "run_overview" : "run_orfs", params);
+      // The selection changed while this ran: the result belongs to another record.
+      if (generation !== this.generation) return null;
       this.results[module] = view;
       this.runStatus[module] = "done";
       // A new ORF search replaces the ORF list in the engine; select again.
@@ -257,7 +267,9 @@ export class Session {
       return view;
     } catch (error) {
       // A cancelled run is the user's own action: no notice, but the module offers "Run again".
-      this.runStatus[module] = (error as { kind?: string } | undefined)?.kind === "cancelled" ? "cancelled" : "error";
+      if (generation === this.generation) {
+        this.runStatus[module] = (error as { kind?: string } | undefined)?.kind === "cancelled" ? "cancelled" : "error";
+      }
       this.report(error);
       return null;
     }
@@ -266,12 +278,13 @@ export class Session {
   /** Runs the overview for the selected record unless a run for it is already under way. */
   ensureOverview(): Promise<ResultView | null> {
     const running = this.inflight.overview;
-    if (running) return running;
-    const started = this.run("overview").finally(() => {
-      delete this.inflight.overview;
+    if (running && running.generation === this.generation) return running.promise;
+    const generation = this.generation;
+    const promise = this.run("overview").finally(() => {
+      if (this.inflight.overview?.generation === generation) delete this.inflight.overview;
     });
-    this.inflight.overview = started;
-    return started;
+    this.inflight.overview = { generation, promise };
+    return promise;
   }
 
   /** Like the terminal, a determined DNA or RNA record gets its overview straight away. */
@@ -314,7 +327,7 @@ export class Session {
       this.selected = listed.records.find((r) => r.index === listed.selected_record) ?? null;
       if (this.selected?.index !== previous) {
         this.results = {};
-        this.runStatus = {};
+        this.resetRuns();
         this.selectedOrf = null;
       }
       const state = await this.call<{ selected_orf_key?: string | null }>(client, "session_state");
@@ -361,7 +374,7 @@ export class Session {
       this.records = restored.records;
       this.selected = restored.records.find((r) => r.index === restored.selected_record) ?? null;
       this.results = {};
-      this.runStatus = {};
+      this.resetRuns();
       this.selectedOrf = restored.selected_orf ?? null;
       this.notices = this.notices.filter((n) => n.source !== TYPE_SOURCE);
       for (const text of restored.warnings ?? []) this.addNotice({ level: "warning", text });
@@ -374,7 +387,7 @@ export class Session {
       this.selected = null;
       this.selectedOrf = null;
       this.results = {};
-      this.runStatus = {};
+      this.resetRuns();
       client.setRestoreState(undefined);
       // Whatever the failed restore left in the engine goes too.
       await this.call(client, "restore", { state: { records: [], selected_record: null, selected_orf_key: null, params: {}, declared: {} } }).catch(() => undefined);

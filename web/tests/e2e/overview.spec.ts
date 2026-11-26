@@ -76,5 +76,31 @@ test("Cancel on a large sequence shows the NOTE and Run again works", async ({ p
   await expect(main.getByText("Cancelled. Run the analysis again")).toHaveCount(0);
   // The run finishes: the cards appear for the big record.
   await expect(main.getByTestId("kpi-cards").getByText("2,000,000 bp")).toBeVisible({ timeout: 180_000 });
-  await expect(main.getByText("Profile shown at 2,000 of 199,991 windows")).toHaveCount(2);
+  const engine = await page.evaluate(() => (window as any).__session.results.overview.data.profile_resolution);
+  const total = engine.windows_total.toLocaleString("en-US");
+  await expect(main.getByText(`Profile shown at 2,000 of ${total} windows`)).toHaveCount(2);
+  await expect(main.getByText(engine.note)).toBeVisible();
+});
+
+test("windows with ambiguous bases are gaps in the profile, not zeros", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/app?test=1");
+  await expect(page.locator('[data-testid="engine-status"]')).toHaveText("ready", { timeout: 30_000 });
+  const text = await page.evaluate(() => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const dna = (n: number) => Array.from({ length: n }, () => "ACGT"[Math.floor(rand() * 4)]).join("");
+    return [">gap", dna(1000) + "N".repeat(300) + dna(1000), ""].join(String.fromCharCode(10));
+  });
+  await page.evaluate((t) => (window as any).__session.loadText("gap.fasta", t), text);
+  const main = page.locator("main");
+  await expect(main.getByTestId("kpi-cards").getByText("2,300 bp")).toBeVisible({ timeout: 90_000 });
+  const info = await page.evaluate(() => {
+    const p = (window as any).__session.results.overview.data.gc_profile.points as [number, number | null][];
+    return { nulls: p.filter((x) => x[1] === null).length };
+  });
+  expect(info.nulls).toBeGreaterThan(0);
+  const segments = await main.locator("path.line").first().evaluate((el) => (el.getAttribute("d") ?? "").split("M").length - 1);
+  expect(segments).toBeGreaterThan(1);
+  await expect(main.getByText(/^Minimum /).first()).toBeVisible();
 });

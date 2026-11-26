@@ -8,6 +8,7 @@ test("the session survives a reload: record, circular topology and the selected 
   await page.goto("/app?test=1");
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
   await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("kpi-cards")).toBeVisible({ timeout: 60_000 });
   const hashBefore = await page.evaluate(() => (window as any).__session.results.overview?.input_sha256 ?? null);
   expect(hashBefore).toBeTruthy();
   await page.evaluate(async () => {

@@ -419,3 +419,30 @@ describe("Session run status", () => {
     expect(session.statusOf("overview")).toBe("idle");
   });
 });
+
+describe("Session overview while switching records", () => {
+  it("gives the newly selected record its own run when the previous run is still in flight", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n>b\nACGT\n");
+    const original = client.call.bind(client);
+    let release: () => void = () => {};
+    let holdNext = true;
+    client.call = async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "run_overview" && holdNext) {
+        holdNext = false;
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      return original(fn, args);
+    };
+    const before = client.calls.filter((c) => c.fn === "run_overview").length;
+    await session.selectRecord(0);
+    const first = session.ensureOverview();
+    await session.selectRecord(1);
+    const second = session.ensureOverview();
+    release();
+    await Promise.all([first, second]);
+    expect(client.calls.filter((c) => c.fn === "run_overview").length).toBe(before + 2);
+    expect(session.statusOf("overview")).toBe("done");
+  });
+});
