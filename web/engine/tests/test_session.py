@@ -183,6 +183,16 @@ class SessionTests(unittest.TestCase):
         call("select_record", index=0)
         self.assertEqual(error_kind("run_orfs"), "input")
 
+    def test_rna_record_reaches_pipeline_in_dna_alphabet(self):
+        text = ">rna\nAUGGCUUACGAUGGCUUACGAUGGCUUACGAUGGCUUACGAUGGCUUACG\n"
+        info = call("load_text", filename="r.fasta", text=text)["records"][0]
+        self.assertEqual(info["alphabet"], "RNA")
+        call("select_record", index=0)
+        record = session_module.session.records[0]
+        self.assertIn("U", record.sequence)
+        self.assertEqual(session_module.session.pipeline.context.sequence,
+                         record.sequence.replace("U", "T"))
+
     def test_run_without_record_is_input_error(self):
         self.assertEqual(error_kind("run_overview"), "input")
 

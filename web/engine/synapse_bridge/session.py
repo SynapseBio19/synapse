@@ -110,7 +110,11 @@ def _select_record(index: int) -> dict:
     if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(session.records):
         raise ValueError(f"No record with index {index}.")
     record = session.records[index]
-    pipeline = create_pipeline(record.sequence, record.description or record.identifier,
+    sequence = record.sequence
+    if record.alphabet == "RNA":
+        # Like the terminal: nucleotide analyses work in the DNA alphabet.
+        sequence = sequence.replace("U", "T")
+    pipeline = create_pipeline(sequence, record.description or record.identifier,
                                index, record.topology)
     pipeline.attach_record(record)
     session.selected_index = index
