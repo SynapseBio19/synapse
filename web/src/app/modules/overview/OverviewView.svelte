@@ -35,10 +35,9 @@
 
   const record = $derived(session.selected);
   const status = $derived(session.statusOf("overview"));
-  const view = $derived.by(() => {
-    const result = session.results.overview;
-    return record && result && result.input_sha256 === record.sha256 ? result : null;
-  });
+  // The store knows which record a result was run for; the engine's input_sha256 of an RNA record hashes its
+  // DNA-alphabet sequence and never equals the record's SHA-256.
+  const view = $derived(record && session.hasCurrent("overview") ? (session.results.overview ?? null) : null);
   const data = $derived(view ? (view.data as unknown as Overview) : null);
   const usable = $derived(record !== null && isNucleotide(record));
   let showAllHomopolymers = $state(false);

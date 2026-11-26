@@ -447,6 +447,32 @@ describe("Session overview while switching records", () => {
   });
 });
 
+describe("Session results of an RNA record", () => {
+  it("the overview of an RNA record is current although the engine hashes its DNA-alphabet sequence", async () => {
+    const client = fakeClient();
+    const original = client.call.bind(client);
+    client.call = (async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "load_text") {
+        await original(fn, args);
+        return { records: [info(0, "rna", { alphabet: "RNA", sha256: "rna-record-sha" })] };
+      }
+      if (fn === "select_record") return info(0, "rna", { alphabet: "RNA", sha256: "rna-record-sha" });
+      if (fn === "run_overview") {
+        return { result_id: "overview-1", module: "sequence_overview", input_sha256: "dna-alphabet-sha", parameters: {}, data: {} };
+      }
+      return original(fn, args);
+    }) as typeof client.call;
+    const session = new Session(client);
+    await session.loadText("r.fasta", ">rna\nAUGGCU\n");
+    expect(session.selected?.sha256).toBe("rna-record-sha");
+    expect(session.results.overview?.input_sha256).toBe("dna-alphabet-sha");
+    expect(session.hasCurrent("overview")).toBe(true);
+    // Another record: the result belongs to the previous one.
+    session.selected = { ...session.selected!, sha256: "other" };
+    expect(session.hasCurrent("overview")).toBe(false);
+  });
+});
+
 describe("Session ORF search", () => {
   /** A fake engine that remembers the ORF params of the last run like the bridge's session_state. */
   function orfClient(opts: { selectedKey?: string | null; storedParams?: Record<string, unknown> } = {}) {
@@ -455,6 +481,15 @@ describe("Session ORF search", () => {
     let stored: Record<string, unknown> | undefined = opts.storedParams;
     let selectedKey: string | null = opts.selectedKey ?? null;
     let hold: Promise<void> | null = null;
+    /** The ORF result the fake engine holds, like the bridge's session.orf_run. */
+    let current: string | null = null;
+    let restores = 0;
+    // A cancel restarts the engine and restores it: the ORF result survives only as a re-run when an ORF was
+    // selected, and then under a new result id (synapse_bridge/session.py restore).
+    client.cancel = vi.fn(async () => {
+      restores += 1;
+      current = selectedKey ? `orfs-restored-${restores}` : null;
+    });
     const control = {
       client,
       holdNextOrfRun() {
@@ -476,10 +511,14 @@ describe("Session ORF search", () => {
         client.calls.push({ fn, args });
         stored = { ...args };
         selectedKey = null;
-        return { result_id: `orfs-${client.calls.length}`, module: "orf", input_sha256: "x", parameters: {}, data: { orfs: [], orf_total: 0 } };
+        current = `orfs-${client.calls.length}`;
+        return { result_id: current, module: "orf", input_sha256: "x", parameters: {}, data: { orfs: [], orf_total: 0 } };
       }
       if (fn === "select_orf") {
         client.calls.push({ fn, args });
+        if (args.key !== null && current === null) {
+          throw new EngineError("input", `No ORF with key ${String(args.key)} in the current ORF search.`);
+        }
         selectedKey = (args.key as string | null) ?? null;
         return selectedKey === null ? null : { key: selectedKey };
       }
@@ -489,6 +528,7 @@ describe("Session ORF search", () => {
       }
       if (fn === "page") {
         client.calls.push({ fn, args });
+        if (args.result_id !== current) throw new EngineError("input", `No ORF result with id ${String(args.result_id)}.`);
         return { items: [], total: 0 };
       }
       return original(fn, args);
@@ -570,6 +610,55 @@ describe("Session ORF search", () => {
     expect(a?.genetic_codes).toEqual([{ id: 1, name: "Standard" }]);
     expect(b).toBe(a);
     expect(client.calls.filter((c) => c.fn === "genetic_codes")).toHaveLength(1);
+  });
+
+  it("a cancel drops the ORF result the engine no longer holds; ensureOrfs recomputes and select and page work", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const before = await session.run("orfs", { genetic_code: 11 });
+    expect(session.hasCurrentOrfs()).toBe(true);
+    await session.cancel();
+    // The engine restarted without an ORF result: the page must not keep showing the old one.
+    expect(session.results.orfs).toBeUndefined();
+    expect(session.hasCurrentOrfs()).toBe(false);
+    expect(session.statusOf("orfs")).toBe("idle");
+    const after = await session.ensureOrfs();
+    expect(after?.result_id).not.toBe(before?.result_id);
+    expect(runs(client).at(-1)?.args).toEqual({ genetic_code: 11 });
+    expect(await session.pageOrfs(after!.result_id, 0, 500)).toEqual({ items: [], total: 0 });
+    await session.selectOrf("+1:0-74");
+    expect(session.selectedOrf?.key).toBe("+1:0-74");
+    expect(session.notices).toEqual([]);
+  });
+
+  it("after a cancel with an ORF selected, the recomputed result keeps the selection", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    await session.run("orfs", { genetic_code: 11 });
+    await session.selectOrf("--3:1625-2485");
+    await session.cancel();
+    expect(session.hasCurrentOrfs()).toBe(false);
+    expect(session.selectedOrf?.key).toBe("--3:1625-2485");
+    await session.ensureOrfs();
+    expect(client.calls.at(-1)).toEqual({ fn: "select_orf", args: { key: "--3:1625-2485" } });
+    expect(session.selectedOrf?.key).toBe("--3:1625-2485");
+    expect(session.notices).toEqual([]);
+  });
+
+  it("a cancelled ORF run keeps its cancelled status after the resync", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const original = client.call;
+    client.call = (async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "run_orfs") throw new EngineError("cancelled", "The run was cancelled.");
+      return original(fn, args);
+    }) as typeof client.call;
+    await session.run("orfs", {});
+    await session.cancel();
+    expect(session.statusOf("orfs")).toBe("cancelled");
   });
 
   it("pageOrfs asks the bridge for a page of the ORF result", async () => {

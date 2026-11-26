@@ -4,9 +4,9 @@
   import { tick } from "svelte";
   import { displayRange, frameLabel } from "../../format/coords";
   import { formatInt } from "../../format/numbers";
-  import { filterOrfs, orfsToCsv, sortOrfs, type Orf, type OrfFilter, type SortDir, type SortKey } from "./orfTable";
+  import { filterOrfs, incompleteCsvMessage, orfsToCsv, sortOrfs, type Orf, type OrfFilter, type SortDir, type SortKey } from "./orfTable";
 
-  let { orfs, total, length, ranking, name, selectedKey, onSelect, onLoadMore, onLoadAll }: {
+  let { orfs, total, length, ranking, name, selectedKey, onSelect, onLoadMore, onLoadAll, onError }: {
     /** The ORFs loaded so far, in rank order. */
     orfs: Orf[];
     /** The engine's ORF count. */
@@ -20,6 +20,8 @@
     onSelect: (key: string) => void;
     onLoadMore: () => Promise<void>;
     onLoadAll: () => Promise<void>;
+    /** Shows an ERROR (the CSV is refused when not every ORF could be loaded). */
+    onError: (text: string) => void;
   } = $props();
 
   const uid = $props.id();
@@ -86,6 +88,12 @@
   async function exportCsv() {
     // The file holds every ORF of the search that matches the filter, not only the loaded ones.
     if (more) await withBusy(onLoadAll);
+    // An incomplete file would look complete: refuse it.
+    const refused = incompleteCsvMessage(orfs.length, total);
+    if (refused) {
+      onError(refused);
+      return;
+    }
     const csv = orfsToCsv(sortOrfs(filterOrfs(orfs, filter, length), sortKey, sortDir), length);
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const link = document.createElement("a");

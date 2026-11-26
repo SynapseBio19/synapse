@@ -87,6 +87,12 @@ function csvField(value: string | number | boolean): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+/** Why a CSV must not be written: fewer ORFs could be loaded than the search found; null when complete. */
+export function incompleteCsvMessage(loaded: number, total: number): string | null {
+  if (loaded >= total) return null;
+  return `The CSV was not written: only ${formatInt(loaded)} of ${formatInt(total)} ORFs could be loaded from the engine. Run the search again and export again.`;
+}
+
 /** CSV with the exact header, 1-based inclusive coordinates and plain integers; LF line ends. */
 export function orfsToCsv(orfs: readonly Orf[], sequenceLength: number): string {
   const lines = [CSV_HEADER];

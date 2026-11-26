@@ -336,11 +336,21 @@ export class Session {
     return { ...(this.engineParams.orfs ?? {}) };
   }
 
+  /**
+   * True when the module's result belongs to the selected record: run for it in this generation (the record's
+   * SHA-256 at run time; the engine's input_sha256 of an RNA record hashes its DNA-alphabet sequence instead).
+   * An ORF result must also match the parameters the engine has stored. The overview's are not compared: the
+   * bridge stores its defaults ({profile_window, profile_step}) while the app runs it with {}.
+   */
+  hasCurrent(module: RunModule): boolean {
+    const done = this.resultFor[module];
+    if (!this.selected || !this.results[module] || !done || done.sha256 !== this.selected.sha256) return false;
+    return module !== "orfs" || sameParams(done.params, this.engineParams.orfs ?? {});
+  }
+
   /** True when the ORF result belongs to the selected record and was computed with the stored parameters. */
   hasCurrentOrfs(): boolean {
-    const done = this.resultFor.orfs;
-    if (!this.selected || !this.results.orfs || !done || done.sha256 !== this.selected.sha256) return false;
-    return sameParams(done.params, this.engineParams.orfs ?? {});
+    return this.hasCurrent("orfs");
   }
 
   /**
@@ -421,12 +431,31 @@ export class Session {
         this.results = {};
         this.resetRuns();
         this.selectedOrf = null;
+      } else {
+        this.dropEngineHeldResults();
       }
-      const state = await this.call<{ selected_orf_key?: string | null }>(client, "session_state");
+      const state = await this.call<SessionState>(client, "session_state");
+      this.engineParams = (state.params as Record<string, Record<string, unknown>> | undefined) ?? {};
       if (!state.selected_orf_key) this.selectedOrf = null;
     } catch {
       // The engine failed; its status already says so.
     }
+  }
+
+  /**
+   * After a cancel the engine was restarted: it no longer holds the ORF result the page shows (its restore re-runs
+   * the search only for a selected ORF, under a new result id), so select, page and CSV would fail on it. The ORF
+   * view then recomputes it through ensureOrfs, keeping the selected ORF. The overview result needs nothing from
+   * the engine and stays.
+   */
+  private dropEngineHeldResults(): void {
+    if (this.results.orfs) {
+      const { orfs: _dropped, ...rest } = this.results;
+      this.results = rest;
+    }
+    delete this.resultFor.orfs;
+    // A finished search becomes "not run yet"; a cancelled or failed one keeps its status (Run again).
+    if (this.runStatus.orfs === "done") this.runStatus.orfs = "idle";
   }
 
   private async syncRestoreState(): Promise<void> {

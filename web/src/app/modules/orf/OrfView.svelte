@@ -208,6 +208,7 @@
         onSelect={select}
         onLoadMore={() => loadMore(false)}
         onLoadAll={() => loadMore(true)}
+        onError={(text) => session.addNotice({ level: "error", text })}
       />
       <div>
         {#if gcProfile}

@@ -104,3 +104,17 @@ test("windows with ambiguous bases are gaps in the profile, not zeros", async ({
   expect(segments).toBeGreaterThan(1);
   await expect(main.getByText(/^Minimum /).first()).toBeVisible();
 });
+
+test("an RNA record gets its overview (the engine hashes its DNA-alphabet sequence)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/app?test=1");
+  const rna = "AUGGCUUACGAUGGCUUACGAUGGCUUACGAUGGCUUACGAUGGCUUACGUAAAUGGCUUACGAUGGCUUACGAUGGCUUACGAUGGCUUACGAUGGCUUACGUAA";
+  await page.getByRole("textbox", { name: "Paste a sequence" }).fill(`>rna1\n${rna}\n`);
+  await page.getByRole("button", { name: "Load pasted sequence" }).click();
+  const option = page.getByRole("combobox", { name: "Record" }).locator("option");
+  await expect(option).toHaveText(/ · RNA$/, { timeout: 60_000 });
+  const cards = page.locator("main").getByTestId("kpi-cards");
+  await expect(cards.getByText(`${rna.length} bp`, { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(cards.getByText("GC content")).toBeVisible();
+  await expect(page.locator("main").getByTestId("module-job")).toHaveCount(0);
+});

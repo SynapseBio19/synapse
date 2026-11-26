@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import SelectedOrfBar from "../../src/app/components/SelectedOrfBar.svelte";
 import OrfMapCircular from "../../src/app/modules/orf/OrfMapCircular.svelte";
 import OrfMapLinear from "../../src/app/modules/orf/OrfMapLinear.svelte";
+import OrfTable from "../../src/app/modules/orf/OrfTable.svelte";
 import type { Orf } from "../../src/app/modules/orf/orfTable";
 
 afterEach(cleanup);
@@ -100,5 +101,36 @@ describe("SelectedOrfBar", () => {
     expect(getByTestId("selected-orf-bar").textContent).toContain("ORF 16 · + strand · 2,641–35 · 81 bp · 26 aa · genetic code 11");
     await fireEvent.click(getByRole("button", { name: "Clear" }));
     expect(onClear).toHaveBeenCalledOnce();
+  });
+});
+
+describe("OrfTable CSV export", () => {
+  it("writes no file and reports an ERROR when not every ORF could be loaded", async () => {
+    const createObjectURL = vi.fn(() => "blob:x");
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const onError = vi.fn();
+    const onLoadAll = vi.fn(async () => {});
+    const { getByRole } = render(OrfTable, {
+      orfs: ORFS, total: 600, length: 2686, ranking: "length", name: "pUC19", selectedKey: null,
+      onSelect: () => {}, onLoadMore: async () => {}, onLoadAll, onError,
+    });
+    await fireEvent.click(getByRole("button", { name: "CSV" }));
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
+    expect(onLoadAll).toHaveBeenCalled();
+    expect(onError.mock.calls[0][0]).toContain("The CSV was not written: only 3 of 600 ORFs");
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it("writes the file when every ORF is loaded", async () => {
+    const createObjectURL = vi.fn(() => "blob:x");
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const onError = vi.fn();
+    const { getByRole } = render(OrfTable, {
+      orfs: ORFS, total: 3, length: 2686, ranking: "length", name: "pUC19", selectedKey: null,
+      onSelect: () => {}, onLoadMore: async () => {}, onLoadAll: async () => {}, onError,
+    });
+    await fireEvent.click(getByRole("button", { name: "CSV" }));
+    await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce());
+    expect(onError).not.toHaveBeenCalled();
   });
 });

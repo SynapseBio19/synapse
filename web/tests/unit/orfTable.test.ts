@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { CSV_HEADER, filterOrfs, orfsToCsv, sortOrfs, type Orf } from "../../src/app/modules/orf/orfTable";
+import { CSV_HEADER, filterOrfs, incompleteCsvMessage, orfsToCsv, sortOrfs, type Orf } from "../../src/app/modules/orf/orfTable";
 
 function orf(over: Partial<Orf>): Orf {
   return {
@@ -81,5 +81,14 @@ describe("sortOrfs", () => {
     const sorted = sortOrfs(ORFS, "rank", "asc");
     expect(sorted).not.toBe(ORFS);
     expect(sorted.map((o) => o.rank)).toEqual([1, 2, 3, 16, 18, 19]);
+  });
+});
+
+describe("incompleteCsvMessage", () => {
+  it("refuses a CSV that would hold fewer ORFs than the search found", () => {
+    expect(incompleteCsvMessage(500, 781)).toBe(
+      "The CSV was not written: only 500 of 781 ORFs could be loaded from the engine. Run the search again and export again.",
+    );
+    expect(incompleteCsvMessage(17, 17)).toBeNull();
   });
 });
