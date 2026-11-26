@@ -50,6 +50,7 @@ export class ProjectFileError extends Error {
   }
 }
 
+const DECLARED = ["DNA", "RNA", "PROTEIN"];
 const NOT_A_PROJECT = "This is not a Synapse project file.";
 
 /** SHA-256 (hex) of the UTF-8 bytes of the text. */
@@ -131,15 +132,37 @@ export async function parseProjectFile(
       text: `This project was saved with Synapse ${version}; this is Synapse ${currentVersion}. Results are recomputed from the stored sequences and parameters.`,
     });
   }
+  const damaged = (field: string) =>
+    new ProjectFileError(`This Synapse project file is damaged: ${field} is invalid.`);
   const selectedRecord = session.selected_record;
+  if (
+    selectedRecord !== null &&
+    (typeof selectedRecord !== "number" ||
+      !Number.isInteger(selectedRecord) ||
+      selectedRecord < 0 ||
+      selectedRecord >= records.length)
+  ) {
+    throw damaged("session.selected_record");
+  }
   const selectedOrf = session.selected_orf_key;
+  if (selectedOrf !== null && typeof selectedOrf !== "string") throw damaged("session.selected_orf_key");
+  if (!isObject(session.params)) throw damaged("session.params");
+  for (const [module, value] of Object.entries(session.params)) {
+    if (!isObject(value)) throw damaged(`session.params.${module}`);
+  }
+  if (!isObject(session.declared)) throw damaged("session.declared");
+  for (const [index, type] of Object.entries(session.declared)) {
+    if (!/^[0-9]+$/.test(index) || Number(index) >= records.length || !DECLARED.includes(type as string)) {
+      throw damaged("session.declared");
+    }
+  }
   return {
     state: {
       records,
-      selected_record: typeof selectedRecord === "number" ? selectedRecord : null,
-      selected_orf_key: typeof selectedOrf === "string" ? selectedOrf : null,
-      params: isObject(session.params) ? session.params : {},
-      declared: isObject(session.declared) ? (session.declared as Record<string, string>) : {},
+      selected_record: selectedRecord,
+      selected_orf_key: selectedOrf,
+      params: session.params,
+      declared: session.declared as Record<string, string>,
     },
     notices,
   };

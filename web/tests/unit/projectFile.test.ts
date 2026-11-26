@@ -84,6 +84,31 @@ describe("project file", () => {
     ]);
   });
 
+  it("refuses invalid session values before anything is replaced, naming the field", async () => {
+    const good = await buildProjectFile(state, meta);
+    const bad = (patch: (f: any) => void) => {
+      const f = JSON.parse(JSON.stringify(good));
+      patch(f);
+      return JSON.stringify(f);
+    };
+    const cases: [(f: any) => void, string][] = [
+      [(f) => (f.session.selected_record = 1.5), "session.selected_record"],
+      [(f) => (f.session.selected_record = 2), "session.selected_record"],
+      [(f) => (f.session.selected_record = -1), "session.selected_record"],
+      [(f) => (f.session.selected_orf_key = 7), "session.selected_orf_key"],
+      [(f) => (f.session.params = []), "session.params"],
+      [(f) => (f.session.params = { orfs: 5 }), "session.params.orfs"],
+      [(f) => (f.session.declared = { x: "DNA" }), "session.declared"],
+      [(f) => (f.session.declared = { "0": "LIPID" }), "session.declared"],
+      [(f) => (f.session.declared = []), "session.declared"],
+    ];
+    for (const [patch, field] of cases) {
+      const attempt = parseProjectFile(bad(patch));
+      await expect(attempt).rejects.toThrow(field);
+      await expect(attempt).rejects.toThrow("damaged");
+    }
+  });
+
   it("names the file after the first record", () => {
     expect(projectFileName("pUC19")).toBe("pUC19.synapse.json");
     expect(projectFileName("sp|P1/x y")).toBe("sp_P1_x_y.synapse.json");

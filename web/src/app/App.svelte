@@ -7,7 +7,7 @@
   import type { EngineStatus } from "./engine/protocol";
   import RecordSwitcher from "./components/RecordSwitcher.svelte";
   import StartPage from "./components/StartPage.svelte";
-  import { labelOf, type ModuleId } from "./modules";
+  import { labelOf, type ModuleId, type NoticeItem } from "./modules";
   import { createAutosave } from "./persistence/autosave";
   import * as db from "./persistence/db";
   import {
@@ -51,21 +51,28 @@
     recentNames = await db.recentProjects().catch(() => []);
   }
 
-  /** Reads the browser's saved session and restores it; a failure is shown, never a silent blank. */
+  /** Reads the browser's saved session and restores it; any failure is shown, never a silent blank. */
   async function restoreSaved() {
-    let saved: SessionState | null = null;
     try {
-      saved = await db.loadSession();
-    } catch (error) {
-      session.addNotice({
-        level: "warning",
-        text: `The saved session could not be read from this browser: ${errorText(error)}`,
-      });
+      let saved: SessionState | null = null;
+      try {
+        saved = await db.loadSession();
+      } catch (error) {
+        const detail = errorText(error);
+        session.addNotice({
+          level: "error",
+          text: `The saved session could not be restored: ${detail}${/[.!?]$/.test(detail) ? "" : "."} Synapse starts with an empty session.`,
+        });
+      }
+      await refreshRecent();
+      session.onState = (state) => autosave.push(state);
+      if (saved && saved.records.length > 0) {
+        storageChecked = true;
+        await showRestored(() => session.restoreFrom(saved));
+      }
+    } finally {
+      storageChecked = true;
     }
-    await refreshRecent();
-    session.onState = (state) => autosave.push(state);
-    storageChecked = true;
-    if (saved && saved.records.length > 0) await showRestored(() => session.restoreFrom(saved));
   }
 
   async function showRestored(restore: () => Promise<boolean>) {
@@ -99,6 +106,16 @@
     }
   }
 
+  /** A parsed project waiting for the user's confirmation to replace the current session. */
+  let pendingProject: { name: string; state: SessionState; notices: NoticeItem[] } | null = $state(null);
+
+  async function applyProject(name: string, state: SessionState, notices: NoticeItem[]) {
+    await db.addRecentProject(name).catch(() => undefined);
+    await refreshRecent();
+    await showRestored(() => session.restoreFrom(state));
+    for (const notice of notices) session.addNotice(notice);
+  }
+
   async function openProject(file: File) {
     let parsed;
     try {
@@ -108,10 +125,18 @@
       session.addNotice({ level: "error", text: errorText(error) });
       return;
     }
-    await db.addRecentProject(file.name).catch(() => undefined);
-    await refreshRecent();
-    await showRestored(() => session.restoreFrom(parsed.state));
-    for (const notice of parsed.notices) session.addNotice(notice);
+    // A file that parses is valid; the current session is replaced only after the user agrees.
+    if (session.records.length > 0) {
+      pendingProject = { name: file.name, state: parsed.state, notices: parsed.notices };
+      return;
+    }
+    await applyProject(file.name, parsed.state, parsed.notices);
+  }
+
+  async function confirmOpen() {
+    const project = pendingProject;
+    pendingProject = null;
+    if (project) await applyProject(project.name, project.state, project.notices);
   }
 
   async function clearAll() {
@@ -208,6 +233,16 @@
 
 {#snippet view(id: ModuleId)}
   {#if session.records.length === 0 || startOpen}
+    {#if pendingProject}
+      <div class="confirm" role="alertdialog" aria-labelledby="open-title" aria-describedby="open-text">
+        <h3 id="open-title">Open this project?</h3>
+        <p id="open-text">Open this project? It replaces the sequences in this browser session.</p>
+        <div class="row">
+          <button class="btn" type="button" onclick={confirmOpen}>Open</button>
+          <button class="btn" type="button" onclick={() => (pendingProject = null)}>Cancel</button>
+        </div>
+      </div>
+    {/if}
     <StartPage
       onFiles={(files) => load(() => session.loadFiles(files))}
       onPaste={(text) => load(() => session.loadText("pasted-sequence.txt", text))}
@@ -239,6 +274,10 @@
   .btn:hover { background: var(--panel2); }
   .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .muted { color: var(--muted); margin: 0; }
+  .confirm { max-width: 46rem; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel2); }
+  .confirm h3 { font-size: 15px; margin: 0 0 6px; }
+  .confirm p { margin: 0 0 10px; color: var(--muted); }
+  .row { display: flex; gap: 8px; }
   .recent { margin: 0; padding-left: 18px; }
   .gate { max-width: 32rem; margin: 0 auto; padding: 48px 20px; }
   h1 { font-size: 22px; margin: 0 0 12px; }

@@ -8,9 +8,11 @@ test("the session survives a reload: record, circular topology and the selected 
   await page.goto("/app?test=1");
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
   await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
+  const hashBefore = await page.evaluate(() => (window as any).__session.results.overview?.input_sha256 ?? null);
+  expect(hashBefore).toBeTruthy();
   await page.evaluate(async () => {
     const s = (window as any).__session;
-    await s.run("orfs", { genetic_code: 11 });
+    await s.run("orfs", { genetic_code: 11, min_length: 300 });
     await s.selectOrf("--3:1625-2485");
   });
   // The autosave is debounced by 500 ms: wait until IndexedDB holds the ORF key.
@@ -43,6 +45,15 @@ test("the session survives a reload: record, circular topology and the selected 
     const s = (window as any).__session;
     return { length: s.selected.length, topology: s.selected.topology, orf: s.selectedOrf };
   });
+  const after = await page.evaluate(async () => {
+    const s = (window as any).__session;
+    await new Promise((r) => setTimeout(r, 0));
+    return { params: (await (window as any).__engine.call("session_state")).params, hash: s.results.overview?.input_sha256 };
+  });
+  expect(after.params.orfs).toEqual({ genetic_code: 11, min_length: 300 });
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__session.results.overview?.input_sha256 ?? null), { timeout: 30_000 })
+    .toBe(hashBefore);
   expect(restored.length).toBe(2686);
   expect(restored.topology).toBe("circular");
   expect(restored.orf.start).toBe(1625); // engine 0-based; the bar shows 1,626 later (Task 10)
@@ -82,4 +93,57 @@ test("Save project downloads <identifier>.synapse.json; Clear all data and Open 
   await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Load sequence" }).click();
   await expect(page.getByTestId("recent-projects")).toContainText("project.synapse.json", { timeout: 15_000 });
+});
+
+test("opening a project asks first; an invalid project leaves the session alone; a corrupt saved session shows an ERROR", async ({ page }, info) => {
+  test.setTimeout(180_000);
+  await page.goto("/app?test=1");
+  await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
+  const good = JSON.stringify({
+    format: "synapse-project", schema_version: 1, synapse_version: "0.2.0.dev0", saved_at: "2026-11-26T00:00:00Z",
+    records: [{ filename: "t.fasta", text: ">t\nACGTACGTAC\n", sha256: "" }],
+    session: { selected_record: 0, selected_orf_key: null, params: {}, declared: {} }, results: [],
+  });
+  const invalid = JSON.stringify({ ...JSON.parse(good), session: { selected_record: 5, selected_orf_key: null, params: {}, declared: {} } });
+  await page.getByRole("button", { name: "Load sequence" }).click();
+
+  // An invalid file: ERROR naming the field, nothing replaced.
+  let chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open project" }).click();
+  await (await chooser).setFiles({ name: "bad.synapse.json", mimeType: "application/json", buffer: Buffer.from(invalid) });
+  await expect(page.getByText("session.selected_record", { exact: false })).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__session.records.length)).toBe(1);
+
+  // A valid file: confirmation; Cancel keeps the session, Open replaces it.
+  chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open project" }).click();
+  await (await chooser).setFiles({ name: "t.synapse.json", mimeType: "application/json", buffer: Buffer.from(good) });
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("It replaces the sequences in this browser session.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__session.records[0].length)).toBe(2686);
+  chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open project" }).click();
+  await (await chooser).setFiles({ name: "t.synapse.json", mimeType: "application/json", buffer: Buffer.from(good) });
+  await page.getByRole("alertdialog").getByRole("button", { name: "Open", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__session.records[0]?.length), { timeout: 60_000 }).toBe(10);
+
+  // A corrupt stored session: ERROR, empty session, never a silent blank.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open("synapse");
+        open.onsuccess = () => {
+          const tx = open.result.transaction("session", "readwrite");
+          tx.objectStore("session").put({ version: 1, selected_record: 0 }, "current");
+          tx.oncomplete = () => resolve();
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByText("Synapse starts with an empty session.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Load a sequence" })).toBeVisible();
 });

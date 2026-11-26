@@ -28,6 +28,35 @@ describe("db", () => {
     expect(await db.loadSession()).toEqual(state(2));
   });
 
+  it("stamps version 1 and returns the plain state", async () => {
+    await db.saveSession(state(1));
+    const raw = await new Promise<any>((resolve) => {
+      const open = indexedDB.open("synapse");
+      open.onsuccess = () => {
+        const get = open.result.transaction("session").objectStore("session").get("current");
+        get.onsuccess = () => resolve(get.result);
+      };
+    });
+    expect(raw.version).toBe(1);
+    expect(await db.loadSession()).toEqual(state(1));
+  });
+
+  it("refuses an unknown version and a damaged shape with an error", async () => {
+    const put = (value: unknown) =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open("synapse");
+        open.onsuccess = () => {
+          const tx = open.result.transaction("session", "readwrite");
+          tx.objectStore("session").put(value, "current");
+          tx.oncomplete = () => resolve();
+        };
+      });
+    await put({ ...state(1), version: 2 });
+    await expect(db.loadSession()).rejects.toThrow("version");
+    await put({ version: 1, selected_record: 0 });
+    await expect(db.loadSession()).rejects.toThrow("damaged");
+  });
+
   it("clearAll removes the session and the recent projects", async () => {
     await db.saveSession(state(1));
     await db.addRecentProject("a.synapse.json");

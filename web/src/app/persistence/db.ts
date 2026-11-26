@@ -8,6 +8,8 @@ const SESSION = "session";
 const RECENT = "recent";
 const KEY = "current";
 const RECENT_LIMIT = 5;
+/** Stamped on the stored session; a session of another version is refused, not guessed at. */
+const STORED_VERSION = 1;
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -47,14 +49,28 @@ async function run<T>(
 }
 
 export async function saveSession(state: SessionState): Promise<void> {
-  await run([SESSION], "readwrite", (tx) => tx.objectStore(SESSION).put(state, KEY));
+  await run([SESSION], "readwrite", (tx) => tx.objectStore(SESSION).put({ version: STORED_VERSION, ...state }, KEY));
 }
 
 export async function loadSession(): Promise<SessionState | null> {
   const value = await run<SessionState | undefined>([SESSION], "readonly", (tx) =>
     tx.objectStore(SESSION).get(KEY),
   );
-  return value ?? null;
+  if (value === undefined) return null;
+  const stored = value as Partial<SessionState> & { version?: unknown };
+  if (stored === null || typeof stored !== "object" || stored.version !== STORED_VERSION) {
+    throw new Error("The saved session was written by an unknown version of Synapse.");
+  }
+  if (!Array.isArray(stored.records) || !stored.records.every((r) => typeof r?.text === "string" && typeof r?.filename === "string")) {
+    throw new Error("The saved session is damaged: its records are missing or invalid.");
+  }
+  return {
+    records: stored.records,
+    selected_record: stored.selected_record ?? null,
+    selected_orf_key: stored.selected_orf_key ?? null,
+    params: stored.params ?? {},
+    declared: stored.declared ?? {},
+  };
 }
 
 export async function clearAll(): Promise<void> {
