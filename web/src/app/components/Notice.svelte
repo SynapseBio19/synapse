@@ -1,11 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-  let { level, text }: { level: "error" | "warning" | "note"; text: string } = $props();
+  let { level, text, onDismiss }: {
+    level: "error" | "warning" | "note";
+    text: string;
+    onDismiss?: () => void;
+  } = $props();
   const WORDS = { error: "ERROR", warning: "WARNING", note: "NOTE" } as const;
 </script>
 
 <div class="notice {level}" role={level === "error" ? "alert" : "status"}>
   <b>{WORDS[level]}</b> {text}
+  {#if onDismiss}<button type="button" class="dismiss" onclick={onDismiss}>Dismiss</button>{/if}
 </div>
 
 <style>
@@ -15,4 +20,6 @@
   .warning b { color: var(--yellow); }
   .error { border-left-color: var(--red); background: #2d1115; }
   .error b { color: var(--red); }
+  .dismiss { float: right; background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 0 8px; font: inherit; font-size: 12px; cursor: pointer; }
+  .dismiss:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 </style>

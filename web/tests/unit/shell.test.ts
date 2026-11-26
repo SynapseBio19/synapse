@@ -1,0 +1,49 @@
+// @vitest-environment jsdom
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import Shell from "../../src/app/components/Shell.svelte";
+import { addNotice, cancelWithNotice, dismissNotice } from "../../src/app/notices";
+import type { NoticeItem } from "../../src/app/modules";
+
+afterEach(cleanup);
+
+const err: NoticeItem = { level: "error", text: "Restore failed" };
+
+describe("Shell notices", () => {
+  it("renders an error notice with role alert", () => {
+    render(Shell, { status: "ready", notices: [err], onCancel: () => {}, onDismiss: () => {} });
+    expect(screen.getByRole("alert").textContent).toContain("Restore failed");
+  });
+
+  it("calls onDismiss from the Dismiss button", async () => {
+    const onDismiss = vi.fn();
+    render(Shell, { status: "ready", notices: [err], onCancel: () => {}, onDismiss });
+    await fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(onDismiss).toHaveBeenCalledWith(err);
+  });
+});
+
+describe("notice list helpers", () => {
+  it("does not add an identical notice", () => {
+    const once = addNotice([], err);
+    expect(addNotice(once, { ...err })).toHaveLength(1);
+    expect(addNotice(once, { level: "warning", text: err.text })).toHaveLength(2);
+  });
+
+  it("dismisses a notice", () => {
+    expect(dismissNotice([err], err)).toEqual([]);
+  });
+
+  it("a rejecting cancel yields exactly one ERROR notice, even repeated", async () => {
+    const client = { cancel: () => Promise.reject(new Error("restore failed")) };
+    let list = await cancelWithNotice(client, []);
+    list = await cancelWithNotice(client, list);
+    expect(list).toEqual([{ level: "error", text: "restore failed" }]);
+  });
+
+  it("a successful cancel leaves the list unchanged", async () => {
+    const list = await cancelWithNotice({ cancel: async () => {} }, [err]);
+    expect(list).toEqual([err]);
+  });
+});

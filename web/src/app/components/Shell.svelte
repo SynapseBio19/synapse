@@ -7,10 +7,11 @@
   import Sidebar from "./Sidebar.svelte";
   import TopBar from "./TopBar.svelte";
 
-  let { status, notices = [], onCancel, recordSwitcher, view }: {
+  let { status, notices = [], onCancel, onDismiss, recordSwitcher, view }: {
     status: EngineStatus;
     notices?: NoticeItem[];
     onCancel: () => void;
+    onDismiss?: (notice: NoticeItem) => void;
     recordSwitcher?: Snippet;
     /** Later tasks render real modules here; unset modules show the placeholder. */
     view?: Snippet<[ModuleId]>;
@@ -25,7 +26,7 @@
     <Sidebar {current} onSelect={(id) => (current = id)} />
     <main>
       {#each notices as notice}
-        <Notice level={notice.level} text={notice.text} />
+        <Notice level={notice.level} text={notice.text} onDismiss={onDismiss && (() => onDismiss(notice))} />
       {/each}
       {#if view}
         {@render view(current)}

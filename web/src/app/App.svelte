@@ -6,6 +6,7 @@
   import { EngineClient } from "./engine/client";
   import type { EngineStatus } from "./engine/protocol";
   import type { NoticeItem } from "./modules";
+  import { cancelWithNotice, dismissNotice } from "./notices";
 
   let device: "unknown" | "phone" | "computer" = $state("unknown");
   let status: EngineStatus = $state("loading");
@@ -31,12 +32,7 @@
   });
 
   async function cancel() {
-    try {
-      await client?.cancel();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      notices = [...notices, { level: "error", text: message }];
-    }
+    notices = await cancelWithNotice(client, notices);
   }
 </script>
 
@@ -50,7 +46,12 @@
     <a href="/">Back to synapse-gen.com</a>
   </main>
 {:else if device === "computer"}
-  <Shell {status} {notices} onCancel={cancel} />
+  <Shell
+    {status}
+    {notices}
+    onCancel={cancel}
+    onDismiss={(notice) => (notices = dismissNotice(notices, notice))}
+  />
 {/if}
 
 <style>
