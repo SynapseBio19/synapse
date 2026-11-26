@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script lang="ts">
+  let { level, text }: { level: "error" | "warning" | "note"; text: string } = $props();
+  const WORDS = { error: "ERROR", warning: "WARNING", note: "NOTE" } as const;
+</script>
+
+<div class="notice {level}" role={level === "error" ? "alert" : "status"}>
+  <b>{WORDS[level]}</b> {text}
+</div>
+
+<style>
+  .notice { border-left: 4px solid var(--blue); background: #0c1a30; padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; color: var(--text); }
+  .notice b { color: var(--blue); margin-right: 4px; }
+  .warning { border-left-color: var(--yellow); background: #2a2208; }
+  .warning b { color: var(--yellow); }
+  .error { border-left-color: var(--red); background: #2d1115; }
+  .error b { color: var(--red); }
+</style>

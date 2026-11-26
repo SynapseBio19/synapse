@@ -19,9 +19,13 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/svelte": "^9.1.6",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.65",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/svelte": "^5.4.2",
     "@types/node": "^22.20.7",
     "astro": "^7.4.13",
+    "jsdom": "^31.0.1",
     "pyodide": "314.0.8",
     "svelte": "^5.59.2",
     "typescript": "^6.0.3",

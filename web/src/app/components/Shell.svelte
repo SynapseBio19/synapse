@@ -1,0 +1,49 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import type { EngineStatus } from "../engine/protocol";
+  import { labelOf, type ModuleId, type NoticeItem } from "../modules";
+  import Notice from "./Notice.svelte";
+  import Sidebar from "./Sidebar.svelte";
+  import TopBar from "./TopBar.svelte";
+
+  let { status, notices = [], onCancel, recordSwitcher, view }: {
+    status: EngineStatus;
+    notices?: NoticeItem[];
+    onCancel: () => void;
+    recordSwitcher?: Snippet;
+    /** Later tasks render real modules here; unset modules show the placeholder. */
+    view?: Snippet<[ModuleId]>;
+  } = $props();
+
+  let current: ModuleId = $state("overview");
+</script>
+
+<div class="shell" data-testid="app-root">
+  <TopBar {status} {onCancel} {recordSwitcher} />
+  <div class="wrap">
+    <Sidebar {current} onSelect={(id) => (current = id)} />
+    <main>
+      {#each notices as notice}
+        <Notice level={notice.level} text={notice.text} />
+      {/each}
+      {#if view}
+        {@render view(current)}
+      {:else}
+        <h1>{labelOf(current)}</h1>
+        <p class="muted">Available in a coming version of the web app</p>
+      {/if}
+    </main>
+  </div>
+  <!-- Raw engine state for tests and assistive tooling; the visible text is in the top bar. -->
+  <span class="sr-only" data-testid="engine-status">{status}</span>
+</div>
+
+<style>
+  .shell { display: flex; flex-direction: column; min-height: 100vh; }
+  .wrap { display: flex; flex: 1; min-height: 0; }
+  main { flex: 1; padding: 16px 20px; min-width: 0; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .muted { color: var(--muted); margin: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
