@@ -1,0 +1,30 @@
+{
+  "name": "synapse-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "build:engine": "node scripts/build-engine.mjs",
+    "dev": "npm run build:engine && astro dev",
+    "prebuild": "npm run build:engine",
+    "build": "astro build",
+    "preview": "astro preview",
+    "pretest:e2e": "npm run build:engine",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "astro check"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/svelte": "^9.1.6",
+    "@playwright/test": "1.65",
+    "@types/node": "^22.20.7",
+    "astro": "^7.4.13",
+    "pyodide": "314.0.8",
+    "svelte": "^5.59.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,16 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import "../styles/tokens.css";
+import App from "../app/App.svelte";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SYNAPSE App</title>
+  </head>
+  <body>
+    <App client:only="svelte" />
+  </body>
+</html>

@@ -24,3 +24,12 @@ Thumbs.db
 
 # Brainstorming mockups (local only)
 .superpowers/
+
+# Web application (web/): build output and generated engine assets.
+web/node_modules/
+web/dist/
+web/public/engine/
+web/public/examples/
+web/test-results/
+web/playwright-report/
+web/.astro/
