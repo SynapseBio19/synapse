@@ -19,7 +19,7 @@ describe("Shell notices", () => {
   it("calls onDismiss from the Dismiss button", async () => {
     const onDismiss = vi.fn();
     render(Shell, { status: "ready", notices: [err], onCancel: () => {}, onDismiss });
-    await fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Dismiss: Restore failed" }));
     expect(onDismiss).toHaveBeenCalledWith(err);
   });
 });

@@ -1,0 +1,104 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import { ACCEPTED_EXTENSIONS, EXAMPLES } from "../state/session.svelte";
+
+  let { onFiles, onPaste, onExample, recent }: {
+    onFiles: (files: File[]) => void;
+    onPaste: (text: string) => void;
+    onExample: (file: string) => void;
+    /** Task 8 renders the list of recent projects here. */
+    recent?: Snippet;
+  } = $props();
+
+  let pasted = $state("");
+  let over = $state(false);
+  let input: HTMLInputElement | undefined = $state();
+  const accept = ACCEPTED_EXTENSIONS.join(",");
+
+  function drop(event: DragEvent) {
+    event.preventDefault();
+    over = false;
+    const files = [...(event.dataTransfer?.files ?? [])];
+    if (files.length > 0) onFiles(files);
+  }
+</script>
+
+<section class="start" aria-labelledby="start-title">
+  <h1 id="start-title">Load a sequence</h1>
+
+  <div
+    class="drop"
+    class:over
+    role="group"
+    aria-label="Drop zone"
+    ondragover={(event) => { event.preventDefault(); over = true; }}
+    ondragleave={() => (over = false)}
+    ondrop={drop}
+  >
+    <p>Drop FASTA or GenBank files here ({ACCEPTED_EXTENSIONS.join(" ")}). A file can hold several records.</p>
+    <button class="btn primary" type="button" onclick={() => input?.click()}>Choose files</button>
+    <input
+      bind:this={input}
+      class="hidden"
+      type="file"
+      multiple
+      {accept}
+      tabindex="-1"
+      aria-label="Sequence files"
+      onchange={(event) => {
+        const files = [...(event.currentTarget.files ?? [])];
+        event.currentTarget.value = "";
+        if (files.length > 0) onFiles(files);
+      }}
+    />
+  </div>
+
+  <div class="card">
+    <label for="paste">Paste a sequence</label>
+    <textarea id="paste" rows="5" bind:value={pasted} spellcheck="false" placeholder="Plain sequence or FASTA text"></textarea>
+    <button class="btn" type="button" disabled={pasted.trim() === ""} onclick={() => onPaste(pasted)}>
+      Load pasted sequence
+    </button>
+  </div>
+
+  <div class="card">
+    <h2>Examples</h2>
+    <div class="row">
+      <button class="btn" type="button" onclick={() => onExample(EXAMPLES.puc19.file)}>{EXAMPLES.puc19.label}</button>
+      <button class="btn" type="button" onclick={() => onExample(EXAMPLES.testGene.file)}>{EXAMPLES.testGene.label}</button>
+    </div>
+  </div>
+
+  <div class="card" data-testid="recent-projects">
+    <h2>Recent projects</h2>
+    {#if recent}
+      {@render recent()}
+    {:else}
+      <p class="muted">No saved projects yet.</p>
+    {/if}
+  </div>
+
+  <p class="privacy">Your sequences stay in this browser. Nothing is uploaded unless you start a BLAST or literature search.</p>
+</section>
+
+<style>
+  .start { max-width: 46rem; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 20px; text-align: center; background: var(--panel); margin-bottom: 14px; }
+  .drop.over { border-color: var(--cyan); background: #08283a; }
+  .drop p { margin: 0 0 10px; color: var(--muted); }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  textarea { width: 100%; box-sizing: border-box; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: 13px ui-monospace, Consolas, monospace; margin-bottom: 8px; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .muted { color: var(--muted); margin: 0; }
+  .privacy { color: var(--muted); font-size: 13px; }
+  .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .btn:hover:not(:disabled) { background: var(--panel2); }
+  .btn.primary { background: var(--cyan); color: #04121c; border-color: var(--cyan); font-weight: 600; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn:focus-visible, textarea:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+</style>

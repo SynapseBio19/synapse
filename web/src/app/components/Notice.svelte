@@ -10,7 +10,7 @@
 
 <div class="notice {level}" role={level === "error" ? "alert" : "status"}>
   <b>{WORDS[level]}</b> {text}
-  {#if onDismiss}<button type="button" class="dismiss" onclick={onDismiss}>Dismiss</button>{/if}
+  {#if onDismiss}<button type="button" class="dismiss" aria-label={`Dismiss: ${text}`} onclick={onDismiss}>Dismiss</button>{/if}
 </div>
 
 <style>

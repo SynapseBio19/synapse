@@ -42,6 +42,8 @@ test.describe("desktop", () => {
     await page.goto("/app");
     const planner = page.locator('[aria-disabled="true"]', { hasText: "AI Experiment Planner" });
     await expect(planner).toContainText("Coming soon");
+    await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+    await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
     await page.getByRole("link", { name: "Literature" }).click();
     await expect(page.getByText("Available in a coming version of the web app")).toBeVisible();
   });

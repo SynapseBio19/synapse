@@ -4,9 +4,10 @@
   import type { EngineStatus } from "../engine/protocol";
   import JobStatus from "./JobStatus.svelte";
 
-  let { status, onCancel, recordSwitcher }: {
+  let { status, onCancel, onLoad, recordSwitcher }: {
     status: EngineStatus;
     onCancel: () => void;
+    onLoad?: () => void;
     recordSwitcher?: Snippet;
   } = $props();
 </script>
@@ -14,7 +15,7 @@
 <header>
   <div class="logo">SYN<span>A</span>PSE</div>
   {#if recordSwitcher}<div class="slot">{@render recordSwitcher()}</div>{/if}
-  <button class="btn" type="button">＋ Load sequence</button>
+  <button class="btn" type="button" onclick={onLoad}>＋ Load sequence</button>
   <div class="grow"></div>
   <span class="saved">Saved in this browser</span>
   <JobStatus {status} {onCancel} />

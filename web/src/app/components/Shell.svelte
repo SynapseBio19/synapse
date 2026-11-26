@@ -7,21 +7,22 @@
   import Sidebar from "./Sidebar.svelte";
   import TopBar from "./TopBar.svelte";
 
-  let { status, notices = [], onCancel, onDismiss, recordSwitcher, view }: {
+  let { status, notices = [], onCancel, onDismiss, onLoad, recordSwitcher, view, current = $bindable("overview") }: {
     status: EngineStatus;
     notices?: NoticeItem[];
     onCancel: () => void;
     onDismiss?: (notice: NoticeItem) => void;
+    /** The top bar's "Load sequence" button. */
+    onLoad?: () => void;
+    current?: ModuleId;
     recordSwitcher?: Snippet;
     /** Later tasks render real modules here; unset modules show the placeholder. */
     view?: Snippet<[ModuleId]>;
   } = $props();
-
-  let current: ModuleId = $state("overview");
 </script>
 
 <div class="shell" data-testid="app-root">
-  <TopBar {status} {onCancel} {recordSwitcher} />
+  <TopBar {status} {onCancel} {onLoad} {recordSwitcher} />
   <div class="wrap">
     <Sidebar {current} onSelect={(id) => (current = id)} />
     <main>
