@@ -14,7 +14,7 @@
 </div>
 
 <style>
-  .notice { border-left: 4px solid var(--blue); background: #0c1a30; padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; color: var(--text); }
+  .notice { border-left: 4px solid var(--blue); background: #0c1a30; padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; color: var(--text); white-space: pre-line; }
   .notice b { color: var(--blue); margin-right: 4px; }
   .warning { border-left-color: var(--yellow); background: #2a2208; }
   .warning b { color: var(--yellow); }

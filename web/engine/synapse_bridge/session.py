@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from core import api
+from core.alphabets import INVALID, classify_sequence
 from core.models import AnalysisResult, SequenceRecord
 from core.pipeline import SynapsePipeline, create_pipeline
 from core.report import to_jsonable
@@ -38,6 +39,8 @@ class Session:
     raw_orfs: dict[str, dict] = field(default_factory=dict)
     selected_orf_key: Optional[str] = None
     counter: int = 0
+    # Types declared by the user for AMBIGUOUS records, by record index.
+    declared: dict[int, str] = field(default_factory=dict)
 
 
 session = Session()
@@ -57,6 +60,12 @@ def _require_record() -> SequenceRecord:
 
 def _record_info(index: int, record: SequenceRecord) -> dict:
     source = record.source_path or ""
+    invalid: list = []
+    invalid_count = 0
+    if record.type_evidence == INVALID:
+        found = classify_sequence(record.sequence, record.declared_type).invalid_symbols
+        invalid = [[position, symbol] for position, symbol in found[:20]]
+        invalid_count = len(found)
     return {
         "index": index,
         "identifier": record.identifier,
@@ -65,6 +74,9 @@ def _record_info(index: int, record: SequenceRecord) -> dict:
         "topology": record.topology,
         "alphabet": record.alphabet or "",
         "type_evidence": record.type_evidence,
+        "type_reasons": list(record.type_reasons),
+        "invalid_symbols": invalid,
+        "invalid_symbol_count": invalid_count,
         "sha256": record.sequence_sha256,
         "source_name": os.path.basename(source.replace("\\", "/")),
     }
@@ -129,6 +141,28 @@ def _select_record(index: int) -> dict:
 @register("select_record")
 def select_record(index: int) -> dict:
     return _select_record(index)
+
+
+@register("list_records")
+def list_records() -> dict:
+    """The records the engine holds now; the page re-syncs from this after a cancel."""
+    return {
+        "records": [_record_info(i, record) for i, record in enumerate(session.records)],
+        "selected_record": session.selected_index,
+    }
+
+
+@register("declare_type")
+def declare_type(index: int, declared: str) -> dict:
+    """Declare DNA, RNA or PROTEIN for a record whose type is ambiguous (as the terminal does)."""
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(session.records):
+        raise ValueError(f"No record with index {index}.")
+    candidate = session.records[index].with_declared_type(declared)
+    if candidate.type_evidence == INVALID:
+        raise ValueError(f"Not possible: {candidate.type_reasons[0]}.")
+    session.records[index] = candidate
+    session.declared[index] = declared
+    return _record_info(index, candidate)
 
 
 def _new_result_id(module: str) -> str:
@@ -244,6 +278,7 @@ def session_state() -> dict:
         "selected_record": session.selected_index,
         "selected_orf_key": session.selected_orf_key,
         "params": to_jsonable(session.params),
+        "declared": {str(index): declared for index, declared in session.declared.items()},
     }
 
 
@@ -254,6 +289,11 @@ def restore(state: dict) -> dict:
     for source in state.get("records", []):
         infos.extend(_load(source["filename"], source["text"]))
     warnings: list[str] = []
+    for index, declared in (state.get("declared") or {}).items():
+        try:
+            declare_type(int(index), declared)
+        except ValueError:
+            warnings.append(f"The declared type of record {int(index) + 1} could not be restored.")
     params = state.get("params") or {}
     selected = state.get("selected_record")
     if selected is not None:

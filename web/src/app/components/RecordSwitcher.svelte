@@ -9,8 +9,12 @@
   } = $props();
 
   const fmt = (n: number) => n.toLocaleString("en-US");
-  const kind = (r: RecordInfo) => r.alphabet || "unrecognized symbols";
-  const label = (r: RecordInfo) => `${r.identifier} · ${fmt(r.length)} bp · ${r.topology} · ${kind(r)}`;
+  const kind = (r: RecordInfo) =>
+    r.type_evidence === "INVALID" ? "invalid symbols"
+    : r.type_evidence === "AMBIGUOUS" ? "type not determined"
+    : r.alphabet;
+  const size = (r: RecordInfo) => `${fmt(r.length)} ${r.alphabet === "PROTEIN" ? "aa" : "bp"}`;
+  const label = (r: RecordInfo) => `${r.identifier} · ${size(r)} · ${r.topology} · ${kind(r)}`;
 </script>
 
 {#if records.length > 0}
@@ -25,7 +29,7 @@
       {/each}
     </select>
     {#if selected}
-      <span class="chip">{fmt(selected.length)} bp</span>
+      <span class="chip">{size(selected)}</span>
       <span class="chip cyan">{selected.topology}</span>
       <span class="chip">{kind(selected)}</span>
     {/if}

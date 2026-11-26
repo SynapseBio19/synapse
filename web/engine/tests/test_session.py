@@ -196,6 +196,71 @@ class SessionTests(unittest.TestCase):
     def test_run_without_record_is_input_error(self):
         self.assertEqual(error_kind("run_overview"), "input")
 
+class TypeEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        session_module.reset()
+
+    def test_invalid_record_reports_reasons_and_symbols(self):
+        info = call("load_text", filename="p.txt", text="ACGT123!")["records"][0]
+        self.assertEqual(info["type_evidence"], "INVALID")
+        self.assertTrue(info["type_reasons"])
+        self.assertEqual(info["invalid_symbol_count"], 4)
+        self.assertEqual(info["invalid_symbols"][0], [5, "1"])
+        json.dumps(info)
+
+    def test_invalid_symbols_are_capped_at_20_but_counted(self):
+        info = call("load_text", filename="p.txt", text="A" + "1" * 30)["records"][0]
+        self.assertEqual(len(info["invalid_symbols"]), 20)
+        self.assertEqual(info["invalid_symbol_count"], 30)
+
+    def test_valid_record_has_no_invalid_symbols(self):
+        info = load_puc19()["records"][0]
+        self.assertEqual(info["invalid_symbols"], [])
+        self.assertEqual(info["invalid_symbol_count"], 0)
+        self.assertIsInstance(info["type_reasons"], list)
+
+    def _ambiguous_index(self):
+        infos = call("load_text", filename="dna.fasta", text=DNA.read_text(encoding="utf-8"))["records"]
+        return next(i for i in infos if i["identifier"] == "TEST_8_AMBIGUOUS")
+
+    def test_example_ambiguous_record_and_declare_type(self):
+        info = self._ambiguous_index()
+        self.assertEqual(info["type_evidence"], "AMBIGUOUS")
+        self.assertTrue(info["type_reasons"])
+        declared = call("declare_type", index=info["index"], declared="DNA")
+        self.assertNotEqual(declared["type_evidence"], "AMBIGUOUS")
+        self.assertEqual(declared["alphabet"], "DNA")
+        self.assertEqual(session_module.session.records[info["index"]].alphabet, "DNA")
+
+    def test_declare_impossible_type_is_input_error(self):
+        info = self._ambiguous_index()
+        reply = handle({"id": 1, "fn": "declare_type", "args": {"index": info["index"], "declared": "RNA"}})
+        # A sequence with T cannot be RNA.
+        self.assertEqual(reply["error"]["kind"], "input")
+        self.assertTrue(reply["error"]["message"].startswith("Not possible: "))
+        self.assertEqual(session_module.session.records[info["index"]].type_evidence, "AMBIGUOUS")
+
+    def test_declare_unknown_index_is_input_error(self):
+        self.assertEqual(error_kind("declare_type", index=3, declared="DNA"), "input")
+
+    def test_declared_type_survives_restore(self):
+        info = self._ambiguous_index()
+        call("declare_type", index=info["index"], declared="DNA")
+        state = json.loads(json.dumps(call("session_state")))
+        self.assertEqual(state["declared"], {str(info["index"]): "DNA"})
+        call("restore", state=state)
+        self.assertEqual(session_module.session.records[info["index"]].alphabet, "DNA")
+
+    def test_list_records_reports_what_the_engine_holds(self):
+        self.assertEqual(call("list_records"), {"records": [], "selected_record": None})
+        info = self._ambiguous_index()
+        call("declare_type", index=info["index"], declared="DNA")
+        call("select_record", index=1)
+        listed = call("list_records")
+        self.assertEqual(len(listed["records"]), len(session_module.session.records))
+        self.assertEqual(listed["selected_record"], 1)
+        self.assertEqual(listed["records"][info["index"]]["alphabet"], "DNA")
+
 
 if __name__ == "__main__":
     unittest.main()

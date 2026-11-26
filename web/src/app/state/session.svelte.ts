@@ -12,7 +12,12 @@ export interface RecordInfo {
   length: number;
   topology: "linear" | "circular";
   alphabet: string;
+  /** CONFIRMED, PROBABLE, DECLARED, AMBIGUOUS or INVALID: how the engine classified the letters. */
   type_evidence: string;
+  type_reasons: string[];
+  /** [1-based position, symbol] pairs, at most 20; only for INVALID records. */
+  invalid_symbols: [number, string][];
+  invalid_symbol_count: number;
   sha256: string;
   source_name: string;
 }
@@ -45,6 +50,7 @@ export interface ResultView {
 }
 
 export type RunModule = "overview" | "orfs";
+export type DeclaredType = "DNA" | "RNA" | "PROTEIN";
 
 export interface SessionClient {
   call(fn: string, args?: object): Promise<unknown>;
@@ -58,8 +64,19 @@ export const EXAMPLES = {
   testGene: { file: "dna.fasta", label: "Test gene with variants (example)" },
 } as const;
 
+const TYPE_SOURCE = "record-type";
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The overview and the ORF search need a determined DNA or RNA record. */
+export function isNucleotide(record: RecordInfo): boolean {
+  return (
+    record.type_evidence !== "INVALID" &&
+    record.type_evidence !== "AMBIGUOUS" &&
+    (record.alphabet === "DNA" || record.alphabet === "RNA")
+  );
 }
 
 export class Session {
@@ -68,11 +85,20 @@ export class Session {
   selectedOrf: SelectedOrf | null = $state(null);
   results: Record<string, ResultView> = $state({});
   notices: NoticeItem[] = $state([]);
+  /** Called once, after the first load has selected record 1 (the app opens a module). */
+  onFirstLoad: ((record: RecordInfo) => void) | null = null;
 
   private client: SessionClient | null;
+  private pending = $state(0);
+  private tail: Promise<unknown> = Promise.resolve();
 
   constructor(client: SessionClient | null = null) {
     this.client = client;
+  }
+
+  /** True while a load is running or waiting; the start page disables its load actions. */
+  get loading(): boolean {
+    return this.pending > 0;
   }
 
   attach(client: SessionClient | null): void {
@@ -94,49 +120,67 @@ export class Session {
     } catch (error) {
       this.addNotice({ level: "error", text: messageOf(error) });
     }
+    await this.resync();
   }
 
   async loadFiles(files: File[]): Promise<void> {
-    for (const file of files) {
-      const lower = file.name.toLowerCase();
-      if (!ACCEPTED_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
-        this.addNotice({
-          level: "error",
-          text: `${file.name} was not loaded: accepted file types are ${ACCEPTED_EXTENSIONS.join(", ")}.`,
-        });
-        continue;
+    await this.track(async () => {
+      for (const file of files) {
+        const lower = file.name.toLowerCase();
+        if (!ACCEPTED_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+          this.addNotice({
+            level: "error",
+            text: `${file.name} was not loaded: accepted file types are ${ACCEPTED_EXTENSIONS.join(", ")}.`,
+          });
+          continue;
+        }
+        let text: string;
+        try {
+          text = await file.text();
+        } catch (error) {
+          this.addNotice({ level: "error", text: `${file.name} could not be read: ${messageOf(error)}` });
+          continue;
+        }
+        await this.loadText(file.name, text);
       }
-      let text: string;
-      try {
-        text = await file.text();
-      } catch (error) {
-        this.addNotice({ level: "error", text: `${file.name} could not be read: ${messageOf(error)}` });
-        continue;
-      }
-      await this.loadText(file.name, text);
-    }
+    });
   }
 
   async loadExample(file: string): Promise<void> {
-    try {
-      const response = await fetch(`/app/examples/${file}`);
-      if (!response.ok) throw new Error(`The example ${file} could not be fetched (HTTP ${response.status}).`);
-      await this.loadText(file, await response.text());
-    } catch (error) {
-      this.addNotice({ level: "error", text: messageOf(error) });
-    }
+    await this.track(async () => {
+      try {
+        const response = await fetch(`/app/examples/${file}`);
+        if (!response.ok) throw new Error(`The example ${file} could not be fetched (HTTP ${response.status}).`);
+        await this.loadText(file, await response.text());
+      } catch (error) {
+        this.addNotice({ level: "error", text: messageOf(error) });
+      }
+    });
   }
 
-  /** Appends the records of one text; returns false when the engine rejected it. */
-  async loadText(name: string, text: string): Promise<boolean> {
+  /** Appends the records of one text; returns false when the engine rejected it. Loads run one at a time. */
+  loadText(name: string, text: string): Promise<boolean> {
+    this.pending += 1;
+    const run = this.tail.then(() => this.doLoad(name, text));
+    this.tail = run.catch(() => undefined);
+    return run.finally(() => (this.pending -= 1));
+  }
+
+  private async doLoad(name: string, text: string): Promise<boolean> {
     const client = this.requireClient();
     if (!client) return false;
     try {
-      const first = this.records.length === 0;
       const { records } = await this.call<{ records: RecordInfo[] }>(client, "load_text", { filename: name, text });
+      // Decided after the await: only the load that really starts from an empty session is the first.
+      const first = this.records.length === 0;
       this.records = [...this.records, ...records];
-      if (first && records.length > 0) await this.selectRecord(records[0].index);
-      else await this.syncRestoreState();
+      // Store the restore state before anything else can be cancelled.
+      await this.syncRestoreState();
+      if (first && records.length > 0) {
+        await this.selectRecord(records[0].index);
+        if (this.selected) this.onFirstLoad?.(this.selected);
+        await this.autoRun();
+      }
       return true;
     } catch (error) {
       this.report(error);
@@ -152,10 +196,27 @@ export class Session {
       this.selected = this.records.find((r) => r.index === info.index) ?? info;
       this.results = {};
       this.selectedOrf = null;
+      this.presentType(this.selected);
       await this.syncRestoreState();
     } catch (error) {
       this.report(error);
     }
+  }
+
+  /** Declares DNA, RNA or protein for an AMBIGUOUS record (as the terminal asks), then re-selects it. */
+  async declareType(index: number, declared: DeclaredType): Promise<void> {
+    const client = this.requireClient();
+    if (!client) return;
+    try {
+      const info = await this.call<RecordInfo>(client, "declare_type", { index, declared });
+      this.records = this.records.map((r) => (r.index === index ? info : r));
+      await this.syncRestoreState();
+    } catch (error) {
+      this.report(error);
+      return;
+    }
+    await this.selectRecord(index);
+    await this.autoRun();
   }
 
   async selectOrf(key: string | null): Promise<void> {
@@ -185,8 +246,66 @@ export class Session {
     }
   }
 
+  /** Like the terminal, a determined DNA or RNA record gets its overview straight away. */
+  private async autoRun(): Promise<void> {
+    if (this.selected && isNucleotide(this.selected)) await this.run("overview");
+  }
+
+  /** The terminal's messages for records whose type is not usable. */
+  private presentType(record: RecordInfo): void {
+    this.notices = this.notices.filter((n) => n.source !== TYPE_SOURCE);
+    if (record.type_evidence === "INVALID") {
+      const reason = record.type_reasons[0] ?? "the sequence contains symbols of no sequence alphabet";
+      const lines = [`${reason[0].toUpperCase()}${reason.slice(1)}.`];
+      for (const [position, symbol] of record.invalid_symbols.slice(0, 20)) {
+        lines.push(`Invalid character '${symbol}' at position ${position}`);
+      }
+      if (record.invalid_symbol_count > 20) lines.push(`... and ${record.invalid_symbol_count - 20} more`);
+      this.addNotice({ level: "error", text: lines.join("\n"), source: TYPE_SOURCE });
+    } else if (record.type_evidence === "AMBIGUOUS") {
+      const reason = record.type_reasons[0] ?? "the letters fit more than one type";
+      this.addNotice({
+        level: "note",
+        text: `The type of this sequence cannot be determined from its letters: ${reason}.`,
+        source: TYPE_SOURCE,
+      });
+    }
+  }
+
+  /** After a cancel the engine was restarted and restored: take records and selection from it. */
+  private async resync(): Promise<void> {
+    const client = this.client;
+    if (!client) return;
+    try {
+      const listed = await this.call<{ records: RecordInfo[]; selected_record: number | null }>(
+        client,
+        "list_records",
+      );
+      const previous = this.selected?.index ?? null;
+      this.records = listed.records;
+      this.selected = listed.records.find((r) => r.index === listed.selected_record) ?? null;
+      if (this.selected?.index !== previous) {
+        this.results = {};
+        this.selectedOrf = null;
+      }
+      const state = await this.call<{ selected_orf_key?: string | null }>(client, "session_state");
+      if (!state.selected_orf_key) this.selectedOrf = null;
+    } catch {
+      // The engine failed; its status already says so.
+    }
+  }
+
   private async syncRestoreState(): Promise<void> {
     if (this.client) this.client.setRestoreState(await this.call<object>(this.client, "session_state"));
+  }
+
+  private async track<T>(fn: () => Promise<T>): Promise<T> {
+    this.pending += 1;
+    try {
+      return await fn();
+    } finally {
+      this.pending -= 1;
+    }
   }
 
   private call<T>(client: SessionClient, fn: string, args?: object): Promise<T> {

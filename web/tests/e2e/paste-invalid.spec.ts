@@ -11,6 +11,7 @@ test("an invalid pasted sequence shows the engine's error and the session stays 
   const text = (await alert.innerText()).replace(/^ERROR\s+/, "").replace(/\s*Dismiss\s*$/, "");
   expect(text.length).toBeGreaterThan(5);
   await expect(alert).toContainText("symbols of no sequence alphabet");
+  await expect(alert).toContainText("Invalid character '!' at position 8");
   // The session stays usable: load a valid example next.
   await page.getByRole("button", { name: "Load sequence" }).click();
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
@@ -19,5 +20,7 @@ test("an invalid pasted sequence shows the engine's error and the session stays 
   await expect(switcher.locator("option")).toHaveCount(2, { timeout: 60_000 });
   await switcher.selectOption({ index: 1 });
   await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("alert")).toContainText(text);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await switcher.selectOption({ index: 0 });
+  await expect(page.getByRole("alert")).toContainText("symbols of no sequence alphabet");
 });

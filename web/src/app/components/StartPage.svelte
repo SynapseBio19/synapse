@@ -3,12 +3,14 @@
   import type { Snippet } from "svelte";
   import { ACCEPTED_EXTENSIONS, EXAMPLES } from "../state/session.svelte";
 
-  let { onFiles, onPaste, onExample, recent }: {
+  let { onFiles, onPaste, onExample, recent, disabled = false }: {
     onFiles: (files: File[]) => void;
     onPaste: (text: string) => void;
     onExample: (file: string) => void;
     /** Task 8 renders the list of recent projects here. */
     recent?: Snippet;
+    /** True while a load is pending; the load actions wait. */
+    disabled?: boolean;
   } = $props();
 
   let pasted = $state("");
@@ -37,12 +39,13 @@
     ondrop={drop}
   >
     <p>Drop FASTA or GenBank files here ({ACCEPTED_EXTENSIONS.join(" ")}). A file can hold several records.</p>
-    <button class="btn primary" type="button" onclick={() => input?.click()}>Choose files</button>
+    <button class="btn primary" type="button" {disabled} onclick={() => input?.click()}>Choose files</button>
     <input
       bind:this={input}
       class="hidden"
       type="file"
       multiple
+      {disabled}
       {accept}
       tabindex="-1"
       aria-label="Sequence files"
@@ -57,7 +60,7 @@
   <div class="card">
     <label for="paste">Paste a sequence</label>
     <textarea id="paste" rows="5" bind:value={pasted} spellcheck="false" placeholder="Plain sequence or FASTA text"></textarea>
-    <button class="btn" type="button" disabled={pasted.trim() === ""} onclick={() => onPaste(pasted)}>
+    <button class="btn" type="button" disabled={disabled || pasted.trim() === ""} onclick={() => onPaste(pasted)}>
       Load pasted sequence
     </button>
   </div>
@@ -65,8 +68,8 @@
   <div class="card">
     <h2>Examples</h2>
     <div class="row">
-      <button class="btn" type="button" onclick={() => onExample(EXAMPLES.puc19.file)}>{EXAMPLES.puc19.label}</button>
-      <button class="btn" type="button" onclick={() => onExample(EXAMPLES.testGene.file)}>{EXAMPLES.testGene.label}</button>
+      <button class="btn" type="button" {disabled} onclick={() => onExample(EXAMPLES.puc19.file)}>{EXAMPLES.puc19.label}</button>
+      <button class="btn" type="button" {disabled} onclick={() => onExample(EXAMPLES.testGene.file)}>{EXAMPLES.testGene.label}</button>
     </div>
   </div>
 

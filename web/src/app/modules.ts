@@ -61,4 +61,6 @@ export function labelOf(id: ModuleId): string {
 export interface NoticeItem {
   level: "error" | "warning" | "note";
   text: string;
+  /** Marks notices the session replaces itself, such as the type notice of the selected record. */
+  source?: string;
 }

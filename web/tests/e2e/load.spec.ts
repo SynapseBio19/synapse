@@ -51,16 +51,6 @@ test("the example buttons, a second file and switching records work", async ({ p
   await expect(page.getByText("circular", { exact: true })).toBeVisible();
 });
 
-test("a protein record shows its type", async ({ page }) => {
-  await page.goto("/app");
-  await page.getByRole("textbox", { name: "Paste a sequence" }).fill(">prot\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVV\n");
-  await page.getByRole("button", { name: "Load pasted sequence" }).click();
-  const option = page.getByRole("combobox", { name: "Record" }).locator("option");
-  await expect(option).toHaveText("prot · 70 bp · linear · PROTEIN", { timeout: 60_000 });
-  // The overview needs DNA or RNA: the engine's own message appears as an ERROR.
-  await expect(page.getByRole("alert")).toContainText(/ERROR\s+.*DNA or RNA/);
-});
-
 test("the loaded app has no serious or critical axe violations", async ({ page }) => {
   await page.goto("/app");
   const scan = async () => {

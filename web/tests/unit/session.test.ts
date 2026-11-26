@@ -6,32 +6,62 @@ import { Session, type RecordInfo } from "../../src/app/state/session.svelte";
 function info(index: number, identifier: string, over: Partial<RecordInfo> = {}): RecordInfo {
   return {
     index, identifier, description: "", length: 100 + index, topology: "linear", alphabet: "DNA",
-    type_evidence: "", sha256: "x", source_name: "f.fasta", ...over,
+    type_evidence: "CONFIRMED", type_reasons: [], invalid_symbols: [], invalid_symbol_count: 0,
+    sha256: "x", source_name: "f.fasta", ...over,
   };
 }
 
+/** Record infos from FASTA-ish text; names starting prot/bad/amb get that type. */
+function parse(text: string, start: number, filename: string): RecordInfo[] {
+  const names = [...text.matchAll(/^>(\S+)/gm)].map((m) => m[1]);
+  if (names.length === 0) names.push(`${filename}-1`);
+  return names.map((name, i) => {
+    const index = start + i;
+    if (name.startsWith("prot")) return info(index, name, { alphabet: "PROTEIN" });
+    if (name.startsWith("amb"))
+      return info(index, name, { alphabet: "", type_evidence: "AMBIGUOUS", type_reasons: ["it could be DNA or protein"] });
+    if (name.startsWith("bad")) {
+      const symbols: [number, string][] = Array.from({ length: 23 }, (_, k) => [k + 1, "!"]);
+      return info(index, name, {
+        alphabet: "", type_evidence: "INVALID", type_reasons: ["contains '!': symbols of no sequence alphabet"],
+        invalid_symbols: symbols.slice(0, 20), invalid_symbol_count: 23,
+      });
+    }
+    return info(index, name);
+  });
+}
+
 /** A fake client that numbers records like the bridge does and records every call. */
-function fakeClient(opts: { failLoadWith?: string; failRun?: string } = {}) {
-  const records: RecordInfo[] = [];
+function fakeClient(opts: { failLoadWith?: string; failRun?: string; failDeclare?: string } = {}) {
+  let records: RecordInfo[] = [];
+  let selectedIndex: number | null = null;
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
   const restore = vi.fn();
   const client = {
     calls,
     restore,
+    /** Test hook: what the engine holds after a cancel and restore. */
+    setEngineRecords(next: RecordInfo[], sel: number | null) { records = next; selectedIndex = sel; },
     setRestoreState: restore,
     cancel: vi.fn(async () => {}),
     async call(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {
       calls.push({ fn, args });
+      await Promise.resolve();
       if (fn === "load_text") {
         if (opts.failLoadWith) throw new EngineError("input", opts.failLoadWith);
-        const text = String(args.text);
-        const count = (text.match(/^>/gm) ?? []).length || 1;
-        const added = Array.from({ length: count }, (_, i) => info(records.length + i, `${args.filename}-${i + 1}`));
+        const added = parse(String(args.text), records.length, String(args.filename));
         records.push(...added);
         return { records: added };
       }
-      if (fn === "select_record") return records[args.index as number];
-      if (fn === "session_state") return { records: records.length };
+      if (fn === "select_record") { selectedIndex = args.index as number; return records[args.index as number]; }
+      if (fn === "session_state") return { records: records.length, selected_orf_key: null };
+      if (fn === "list_records") return { records: [...records], selected_record: selectedIndex };
+      if (fn === "declare_type") {
+        if (opts.failDeclare) throw new EngineError("input", opts.failDeclare);
+        const i = args.index as number;
+        records[i] = { ...records[i], alphabet: String(args.declared), type_evidence: "DECLARED", type_reasons: [] };
+        return records[i];
+      }
       if (fn === "run_overview" || fn === "run_orfs") {
         if (opts.failRun) throw new EngineError("input", opts.failRun);
         return { result_id: `${fn}-1`, module: fn, data: {} };
@@ -125,7 +155,8 @@ describe("Session selection and runs", () => {
     await session.loadText("a.fasta", ">a\nAC\n");
     await session.run("overview", { profile_window: 50, profile_step: 5 });
     expect(session.results.overview.result_id).toBe("run_overview-1");
-    expect(client.calls.at(-2)).toEqual({ fn: "run_overview", args: { profile_window: 50, profile_step: 5 } });
+    const runs = client.calls.filter((c) => c.fn === "run_overview");
+    expect(runs.at(-1)).toEqual({ fn: "run_overview", args: { profile_window: 50, profile_step: 5 } });
   });
 
   it("run turns an engine error into an ERROR notice", async () => {
@@ -155,5 +186,137 @@ describe("Session notices", () => {
     session.addNotice({ level: "note", text: "x" });
     session.addNotice({ level: "note", text: "x" });
     expect(session.notices).toHaveLength(1);
+  });
+});
+
+describe("Session record types", () => {
+  it("selecting an INVALID record shows the terminal's ERROR with at most 20 symbol lines", async () => {
+    const session = new Session(fakeClient());
+    await session.loadText("p.txt", ">bad1\n!!!\n");
+    expect(session.notices).toHaveLength(1);
+    const [notice] = session.notices;
+    expect(notice.level).toBe("error");
+    expect(notice.text.startsWith("Contains '!': symbols of no sequence alphabet.")).toBe(true);
+    expect(notice.text).toContain("Invalid character '!' at position 1");
+    expect(notice.text).toContain("Invalid character '!' at position 20");
+    expect(notice.text).not.toContain("at position 21");
+    expect(notice.text).toContain("... and 3 more");
+  });
+
+  it("the error also appears when the record is selected later, and goes away with another record", async () => {
+    const session = new Session(fakeClient());
+    await session.loadText("a.fasta", ">ok\nACGT\n>bad2\n!!\n");
+    expect(session.notices).toEqual([]);
+    await session.selectRecord(1);
+    expect(session.notices).toHaveLength(1);
+    await session.selectRecord(0);
+    expect(session.notices).toEqual([]);
+  });
+
+  it("an AMBIGUOUS record gets the NOTE; declaring a type re-selects it and runs the overview", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">amb1\nACGT\n");
+    expect(session.notices).toHaveLength(1);
+    expect(session.notices[0].level).toBe("note");
+    expect(session.notices[0].text).toBe(
+      "The type of this sequence cannot be determined from its letters: it could be DNA or protein.",
+    );
+    expect(client.calls.some((c) => c.fn === "run_overview")).toBe(false);
+    await session.declareType(0, "DNA");
+    expect(client.calls.find((c) => c.fn === "declare_type")?.args).toEqual({ index: 0, declared: "DNA" });
+    expect(session.selected?.alphabet).toBe("DNA");
+    expect(session.records[0].alphabet).toBe("DNA");
+    expect(session.notices).toEqual([]);
+    expect(session.results.overview).toBeDefined();
+  });
+
+  it("an impossible declaration becomes the engine's ERROR and the NOTE stays", async () => {
+    const session = new Session(fakeClient({ failDeclare: "Not possible: it contains T." }));
+    await session.loadText("a.fasta", ">amb1\nACGT\n");
+    await session.declareType(0, "RNA");
+    expect(session.notices.map((n) => n.level)).toEqual(["note", "error"]);
+    expect(session.notices[1].text).toBe("Not possible: it contains T.");
+  });
+
+  it("runs the overview after the first load only for DNA or RNA records", async () => {
+    const dna = fakeClient();
+    await new Session(dna).loadText("a.fasta", ">a\nACGT\n");
+    expect(dna.calls.filter((c) => c.fn === "run_overview")).toHaveLength(1);
+    for (const text of [">prot1\nMKV\n", ">bad1\n!\n", ">amb1\nAC\n"]) {
+      const client = fakeClient();
+      const session = new Session(client);
+      await session.loadText("x.fasta", text);
+      expect(client.calls.some((c) => c.fn === "run_overview")).toBe(false);
+    }
+  });
+
+  it("calls onFirstLoad once with the selected record", async () => {
+    const session = new Session(fakeClient());
+    const seen: string[] = [];
+    session.onFirstLoad = (record) => seen.push(record.identifier);
+    await session.loadText("a.fasta", ">prot1\nMKV\n");
+    await session.loadText("b.fasta", ">b\nAC\n");
+    expect(seen).toEqual(["prot1"]);
+  });
+});
+
+describe("Session concurrency and cancel", () => {
+  it("concurrent loads select record 1 once and run the overview once", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    let firsts = 0;
+    session.onFirstLoad = () => firsts++;
+    await Promise.all([
+      session.loadText("a.fasta", ">a\nAC\n"),
+      session.loadText("b.fasta", ">b\nGT\n"),
+    ]);
+    expect(session.records.map((r) => r.identifier)).toEqual(["a", "b"]);
+    expect(session.selected?.index).toBe(0);
+    expect(firsts).toBe(1);
+    expect(client.calls.filter((c) => c.fn === "run_overview")).toHaveLength(1);
+    expect(client.calls.filter((c) => c.fn === "select_record")).toHaveLength(1);
+  });
+
+  it("reports pending loads", async () => {
+    const session = new Session(fakeClient());
+    const done = session.loadText("a.fasta", ">a\nAC\n");
+    expect(session.loading).toBe(true);
+    await done;
+    expect(session.loading).toBe(false);
+  });
+
+  it("stores the restore state right after load_text, before select_record", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nAC\n");
+    const order = client.calls.map((c) => c.fn);
+    expect(order.indexOf("session_state")).toBeGreaterThan(order.indexOf("load_text"));
+    expect(order.indexOf("session_state")).toBeLessThan(order.indexOf("select_record"));
+  });
+
+  it("after a cancel the records, selection and selected ORF follow the engine", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nAC\n>b\nGT\n");
+    await session.selectOrf("k1");
+    // The restore lost the second record.
+    client.setEngineRecords([info(0, "a")], 0);
+    await session.cancel();
+    expect(session.records.map((r) => r.identifier)).toEqual(["a"]);
+    expect(session.selected?.identifier).toBe("a");
+    expect(session.selectedOrf).toBeNull();
+  });
+
+  it("after a failed restore the store is empty like the engine", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nAC\n");
+    client.cancel = vi.fn(async () => { throw new Error("restore failed"); });
+    client.setEngineRecords([], null);
+    await session.cancel();
+    expect(session.records).toEqual([]);
+    expect(session.selected).toBeNull();
+    expect(session.notices.some((n) => n.text === "restore failed")).toBe(true);
   });
 });
