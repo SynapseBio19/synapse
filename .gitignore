@@ -21,3 +21,6 @@ Thumbs.db
 
 # Downloaded benchmark references (scripts/benchmarks).
 /.cache/
+
+# Brainstorming mockups (local only)
+.superpowers/
