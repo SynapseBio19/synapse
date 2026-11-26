@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+import json
+import unittest
+
+from core import api
+from core.alphabets import SequenceTypeError
+from core.models import sha256_text
+from synapse_bridge import dispatch, result_view
+from synapse_bridge.dispatch import handle, register
+
+
+class DispatchTests(unittest.TestCase):
+    def setUp(self):
+        saved = dict(dispatch.REGISTRY)
+        self.addCleanup(lambda: (dispatch.REGISTRY.clear(), dispatch.REGISTRY.update(saved)))
+
+    def test_unknown_function(self):
+        reply = handle({"id": 1, "fn": "nope", "args": {}})
+        self.assertEqual(reply["error"]["kind"], "input")
+        self.assertEqual(reply["error"]["message"], "Unknown bridge function: nope")
+
+    def test_success_passes_args(self):
+        register("add")(lambda a, b: a + b)
+        self.assertEqual(handle({"id": 3, "fn": "add", "args": {"a": 1, "b": 2}}), {"id": 3, "ok": 3})
+
+    def test_value_error_is_input(self):
+        @register("bad")
+        def bad():
+            raise ValueError("bad")
+
+        self.assertEqual(
+            handle({"id": 2, "fn": "bad", "args": {}}),
+            {"id": 2, "error": {"kind": "input", "message": "bad"}},
+        )
+
+    def test_sequence_type_error_and_missing_file_are_input(self):
+        @register("seq")
+        def seq():
+            raise SequenceTypeError("not DNA", None)
+
+        @register("file")
+        def file():
+            raise FileNotFoundError("gone")
+
+        self.assertEqual(handle({"id": 1, "fn": "seq", "args": {}})["error"]["kind"], "input")
+        self.assertEqual(handle({"id": 1, "fn": "file", "args": {}})["error"]["kind"], "input")
+
+    def test_other_error_is_internal(self):
+        @register("boom")
+        def boom():
+            raise RuntimeError("x")
+
+        error = handle({"id": 4, "fn": "boom", "args": {}})["error"]
+        self.assertEqual(error["kind"], "internal")
+        self.assertIn("RuntimeError", error["message"])
+
+    def test_result_view_is_json(self):
+        seq = "ACGT" * 30
+        view = result_view(api.sequence_overview(seq), "r1", None)
+        json.dumps(view)
+        self.assertEqual(view["input_sha256"], sha256_text(seq))
+        self.assertEqual(view["result_id"], "r1")
+
+    def test_result_view_data_override(self):
+        result = api.sequence_overview("ACGT" * 30)
+        self.assertEqual(result_view(result, "r", {"x": (1, 2)})["data"], {"x": [1, 2]})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -135,6 +135,10 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: python -m pip install .
+        working-directory: .
+      - run: python -m unittest discover -s web/engine/tests -t web/engine
+        working-directory: .
       - run: npx playwright install --with-deps chromium
       - run: npm run check
       - run: npm run test:unit
