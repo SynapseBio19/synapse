@@ -243,6 +243,13 @@ stay unchanged; only the transport is replaced, at the HTTP layer
 
 ### 6.5 RNA secondary structure (ViennaRNA)
 
+**Decided 2026-11-26 after the spike (owner): not shipped on the website
+for now** (licence: no redistribution for a fee, commercial products need
+the authors' consent; see `2026-11-26-spike-findings.md` §5). The view
+shows the message below; the hairpin screen works.
+
+Original plan:
+
 ViennaRNA is not available for Pyodide. The spike checks (a) whether it
 can be built for WebAssembly with reasonable effort and (b) whether its
 licence permits redistribution on the website alongside AGPL code. If
