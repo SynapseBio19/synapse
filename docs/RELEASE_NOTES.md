@@ -83,6 +83,11 @@ Selected from docs/CHANGES.md; each fix has a test that failed before it.
 
 ### Before the first release (owner)
 
+**Owner decision of 2026-11-26: Synapse is released only when the web
+version on synapse-gen.com is finished and every analysis can be used
+there.** Until then the repository is public, but no version is tagged and
+no release is published. The steps below follow after the web version.
+
 1. ~~Choose the licence.~~ Done 2026-11-20: AGPL-3.0-or-later, copyright
    Ali Onur Bayraktar (`LICENSE`, `pyproject.toml`, `CITATION.cff`,
    README).
