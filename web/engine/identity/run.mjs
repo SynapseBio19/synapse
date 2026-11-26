@@ -26,6 +26,7 @@ py.FS.writeFile("/tmp/synapse.whl", wheel);
 
 const script = `
 import sys, zipfile, site, json, platform
+sys.dont_write_bytecode = True  # never write __pycache__ into the mounted repository
 sp = site.getsitepackages()[0]
 zipfile.ZipFile("/tmp/synapse.whl").extractall(sp)
 sys.path.append("/repo")
@@ -80,13 +81,15 @@ for name, fn in [(n, f) for secs in C.SECTIONS.values() for n, f in secs.items()
     notes = []
     if sorted(actual) != sorted(expected):
         notes.append("scenario keys differ: missing=%s extra=%s" % (sorted(set(expected) - set(actual))[:5], sorted(set(actual) - set(expected))[:5]))
+    missing = 0
     for key in sorted(expected):
         if key not in actual:
+            missing += 1
             continue
         d = _first_difference(actual[key], expected[key], key)
         if d:
             diffs.append([key, d])
-    report["sections"][name] = {"scenarios": len(expected), "differences": diffs, "notes": notes}
+    report["sections"][name] = {"scenarios": len(expected), "differences": diffs, "missing": missing, "notes": notes}
 json.dumps(report)
 `;
 
@@ -111,9 +114,10 @@ for (const [section, r] of Object.entries(report.sections)) {
   }
   const listed = expectedDiffs[section] || {};
   const differing = new Set(r.differences.map(([k]) => k));
-  console.log(`${section}: ${r.scenarios} scenarios, ${r.scenarios - r.differences.length} identical`);
+  const same = r.scenarios - r.differences.length - r.missing;
+  console.log(`${section}: ${r.scenarios} scenarios, ${same} identical`);
   total += r.scenarios;
-  identical += r.scenarios - r.differences.length;
+  identical += same;
   for (const n of r.notes) unexpected.push(`${section}: ${n}`);
   for (const [key, d] of r.differences) {
     if (key in listed) listedSeen.push(`${section}/${key}: ${d}`);
