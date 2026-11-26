@@ -29,6 +29,11 @@ class FakeWorker {
     if (!this.terminated) this.onmessage?.({ data });
   }
 
+  /** Deliver a message even after terminate(), like a late message in flight. */
+  emitLate(data: unknown) {
+    this.onmessage?.({ data });
+  }
+
   /** Reply to the call with this id like the Python dispatcher does. */
   reply(id: number, body: { ok: unknown } | { error: { kind: string; message: string } }) {
     this.emit({ id, kind: "result", json: JSON.stringify({ id, ...body }) });
@@ -198,8 +203,81 @@ describe("EngineClient", () => {
     await client.boot();
     const running = client.call("a").then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
     await tick();
-    await client.cancel();
+    await expect(client.cancel()).rejects.toMatchObject({ kind: "internal", message: "boom" });
     expect((await running).kind).toBe("cancelled");
     expect(client.status).toBe("failed");
+  });
+  it("a worker crash during a call fails the engine and rejects the call as internal", async () => {
+    const { client } = makeClient();
+    await client.boot();
+    const running = client.call("a").then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
+    await tick();
+    FakeWorker.instances[0].onerror?.({ message: "worker died" });
+    const error = await running;
+    expect(error).toBeInstanceOf(EngineError);
+    expect(error.kind).toBe("internal");
+    expect(client.status).toBe("failed");
+    await tick();
+    expect(client.status).toBe("failed");
+  });
+
+  it("a restore error reply rejects cancel as internal, keeps the engine ready and still runs queued calls", async () => {
+    const { client } = makeClient();
+    await client.boot();
+    client.setRestoreState({ records: [] });
+    const running = client.call("a").catch(() => undefined);
+    const queued = client.call("b");
+    await tick();
+    const cancelling = client.cancel().then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
+    await tick();
+    const fresh = FakeWorker.instances[1];
+    fresh.reply(fresh.calls()[0].id, { error: { kind: "input", message: "bad state" } });
+    const error = await cancelling;
+    await running;
+    expect(error).toBeInstanceOf(EngineError);
+    expect(error.kind).toBe("internal");
+    expect(error.message).toBe("The session could not be restored after cancelling: bad state");
+    expect(client.status).not.toBe("failed");
+    await tick();
+    expect(fresh.calls().map((m) => m.fn)).toEqual(["restore", "b"]);
+    fresh.reply(fresh.calls()[1].id, { ok: "B" });
+    await expect(queued).resolves.toBe("B");
+    await tick();
+    expect(client.status).toBe("ready");
+  });
+
+  it("a crash during the restore ends failed, not ready, and cancel rejects as internal", async () => {
+    const { client } = makeClient();
+    await client.boot();
+    client.setRestoreState({ records: [] });
+    const running = client.call("a").catch(() => undefined);
+    const queued = client.call("b").then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
+    await tick();
+    const cancelling = client.cancel().then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
+    await tick();
+    FakeWorker.instances[1].onerror?.({ message: "died while restoring" });
+    const error = await cancelling;
+    await running;
+    expect(error).toBeInstanceOf(EngineError);
+    expect(error.kind).toBe("internal");
+    expect(client.status).toBe("failed");
+    expect((await queued).kind).toBe("internal");
+    const later = await client.call("c").then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
+    expect(later).toBeInstanceOf(EngineError);
+    expect(client.status).toBe("failed");
+  });
+
+  it("ignores a reply delivered by the old worker after the cancel", async () => {
+    const { client } = makeClient();
+    await client.boot();
+    const old = FakeWorker.instances[0];
+    const running = client.call("a").catch((e: EngineError) => e);
+    await tick();
+    const callId = old.calls()[0].id;
+    const cancelling = client.cancel();
+    old.emitLate({ id: callId, kind: "result", json: JSON.stringify({ id: callId, ok: "late" }) });
+    await cancelling;
+    expect(((await running) as EngineError).kind).toBe("cancelled");
+    expect(client.status).toBe("ready");
   });
 });

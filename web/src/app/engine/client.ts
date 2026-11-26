@@ -73,7 +73,8 @@ export class EngineClient {
    * Terminates the worker, rejects the running call with kind "cancelled",
    * boots a fresh worker and restores the last session state. Calls that were
    * still queued are kept and run after the restore. Resolves once the engine
-   * is ready again. Without a running call there is nothing to cancel.
+   * is ready again; rejects with an internal EngineError if the restore failed
+   * (engine ready, session empty) or the engine failed (status "failed"). Without a running call there is nothing to cancel.
    */
   async cancel(): Promise<void> {
     if (!this.running || !this.worker) return;
@@ -85,19 +86,32 @@ export class EngineClient {
     this.running = false;
     this.booted = false;
     this.setStatus("restarting");
+    let restoreError: EngineError | undefined;
     try {
       await this.startWorker();
       if (this.restoreState !== undefined) {
-        // Sent before any queued call; an error leaves an empty session.
-        await this.send("restore", { state: this.restoreState }).catch(() => undefined);
+        // Sent before any queued call.
+        try {
+          await this.send("restore", { state: this.restoreState });
+        } catch (error) {
+          // A crash during the restore already failed the engine.
+          if (this.status === "failed" || !this.worker) throw error;
+          const detail = error instanceof Error ? error.message : String(error);
+          restoreError = new EngineError(
+            "internal",
+            `The session could not be restored after cancelling: ${detail}`,
+          );
+        }
       }
     } catch (error) {
-      this.fail(error);
-      return;
+      if (this.status !== "failed") this.fail(error);
+      throw error instanceof EngineError ? error : new EngineError("internal", String(error));
     }
     this.booted = true;
     this.setStatus("ready");
     this.pump();
+    // The worker is usable but its session is empty: tell the caller.
+    if (restoreError) throw restoreError;
   }
 
   private setStatus(status: EngineStatus): void {
@@ -151,10 +165,12 @@ export class EngineClient {
   }
 
   private send(fn: string, args: object): Promise<unknown> {
+    const worker = this.worker;
+    if (!worker) return Promise.reject(new EngineError("internal", "The engine is not running."));
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
       this.pending.set(id, { resolve, reject });
-      this.worker!.postMessage({ id, kind: "call", fn, args: JSON.stringify(args) } satisfies WorkerRequest);
+      worker.postMessage({ id, kind: "call", fn, args: JSON.stringify(args) } satisfies WorkerRequest);
     });
   }
 
