@@ -28,8 +28,8 @@ Thumbs.db
 # Web application (web/): build output and generated engine assets.
 web/node_modules/
 web/dist/
-web/public/engine/
-web/public/examples/
+web/public/app/engine/
+web/public/app/examples/
 web/test-results/
 web/playwright-report/
 web/.astro/

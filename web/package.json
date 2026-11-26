@@ -13,6 +13,7 @@
     "pretest:e2e": "npm run build:engine",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
+    "test:identity": "node engine/identity/run.mjs",
     "check": "astro check"
   },
   "devDependencies": {

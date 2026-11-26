@@ -7,8 +7,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "..");
-const engine = join(web, "public", "engine");
-const examples = join(web, "public", "examples");
+const engine = join(web, "public", "app", "engine");
+const examples = join(web, "public", "app", "examples");
 const python = process.env.PYTHON || "python";
 
 rmSync(engine, { recursive: true, force: true });
@@ -17,7 +17,7 @@ mkdirSync(engine, { recursive: true });
 mkdirSync(examples, { recursive: true });
 
 // 1. The Synapse wheel (no dependencies; the engine is standard-library only).
-execFileSync(python, ["-m", "pip", "wheel", "..", "--no-deps", "-w", "public/engine"], {
+execFileSync(python, ["-m", "pip", "wheel", "..", "--no-deps", "-w", "public/app/engine"], {
   cwd: web,
   stdio: "inherit",
 });

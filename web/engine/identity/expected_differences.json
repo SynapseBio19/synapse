@@ -1,0 +1,8 @@
+{
+  "blast": {
+    "default_root": "Reports a path: the wheel is installed in site-packages in Pyodide, the snapshot was taken on the source tree.",
+    "executable_candidate_bins_in_project": "Reports a path: the wheel is installed in site-packages in Pyodide, the snapshot was taken on the source tree.",
+    "user_path_relative": "Reports a path relative to the package location: site-packages in Pyodide, the source tree in the snapshot.",
+    "self_test": "The browser file system has no os.link, so the self-test check nested_runtime_alias fails there."
+  }
+}
