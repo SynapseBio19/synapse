@@ -51,6 +51,22 @@ export interface ResultView {
 }
 
 export type RunModule = "overview" | "orfs";
+
+/** The ORF search options and defaults, read from the engine (bridge `genetic_codes`). */
+export interface OrfOptions {
+  genetic_codes: { id: number; name: string }[];
+  start_codon_policies: string[];
+  rankings: string[];
+  defaults: {
+    genetic_code: number;
+    start_codon_policy: string;
+    min_length: number;
+    nested: boolean;
+    include_partial: boolean;
+    ranking: string;
+  };
+}
+
 /** What a module's view needs to know about its latest run. */
 export type RunStatus = "idle" | "running" | "done" | "cancelled" | "error";
 export type DeclaredType = "DNA" | "RNA" | "PROTEIN";
@@ -82,6 +98,12 @@ export function isNucleotide(record: RecordInfo): boolean {
   );
 }
 
+function sameParams(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) if (JSON.stringify(a[key]) !== JSON.stringify(b[key])) return false;
+  return true;
+}
+
 export class Session {
   records: RecordInfo[] = $state([]);
   selected: RecordInfo | null = $state(null);
@@ -101,6 +123,14 @@ export class Session {
   /** Bumped whenever the selected record or the session changes; a run of an older generation is stale. */
   private generation = 0;
   private inflight: Partial<Record<RunModule, { generation: number; promise: Promise<ResultView | null> }>> = {};
+  /** The parameters the engine stores per module (from its latest session state). */
+  private engineParams: Record<string, Record<string, unknown>> = $state({});
+  /**
+   * What each current result was computed for: the record's SHA-256 at run time (the engine's input_sha256 of an
+   * RNA record hashes its DNA-alphabet sequence, so it differs from the record's) and the parameters.
+   */
+  private resultFor: Partial<Record<RunModule, { sha256: string; params: Record<string, unknown> }>> = $state({});
+  private options: Promise<OrfOptions | null> | null = null;
 
   constructor(client: SessionClient | null = null) {
     this.client = client;
@@ -114,6 +144,7 @@ export class Session {
   private resetRuns(): void {
     this.generation += 1;
     this.runStatus = {};
+    this.resultFor = {};
   }
 
   statusOf(module: RunModule): RunStatus {
@@ -250,19 +281,27 @@ export class Session {
     }
   }
 
-  async run(module: RunModule, params: Record<string, unknown> = {}): Promise<ResultView | null> {
+  /**
+   * Runs a module for the selected record. A new ORF search replaces the ORF list in the engine and clears the
+   * selected ORF, unless `reselect` names an ORF key to select again in the new list.
+   */
+  async run(module: RunModule, params: Record<string, unknown> = {}, reselect?: string): Promise<ResultView | null> {
     const client = this.requireClient();
     if (!client) return null;
     const generation = this.generation;
+    const sha256 = this.selected?.sha256 ?? "";
     this.runStatus[module] = "running";
     try {
       const view = await this.call<ResultView>(client, module === "overview" ? "run_overview" : "run_orfs", params);
       // The selection changed while this ran: the result belongs to another record.
       if (generation !== this.generation) return null;
       this.results[module] = view;
+      this.resultFor[module] = { sha256, params: { ...params } };
       this.runStatus[module] = "done";
-      // A new ORF search replaces the ORF list in the engine; select again.
-      if (module === "orfs") this.selectedOrf = null;
+      if (module === "orfs") {
+        if (reselect) await this.selectOrf(reselect);
+        else this.selectedOrf = null;
+      }
       await this.syncRestoreState();
       return view;
     } catch (error) {
@@ -275,16 +314,69 @@ export class Session {
     }
   }
 
-  /** Runs the overview for the selected record unless a run for it is already under way. */
-  ensureOverview(): Promise<ResultView | null> {
-    const running = this.inflight.overview;
+  /** Starts a run of `module` unless one for the selected record is already under way (then returns that one). */
+  private ensure(module: RunModule, start: () => Promise<ResultView | null>): Promise<ResultView | null> {
+    const running = this.inflight[module];
     if (running && running.generation === this.generation) return running.promise;
     const generation = this.generation;
-    const promise = this.run("overview").finally(() => {
-      if (this.inflight.overview?.generation === generation) delete this.inflight.overview;
+    const promise = start().finally(() => {
+      if (this.inflight[module]?.generation === generation) delete this.inflight[module];
     });
-    this.inflight.overview = { generation, promise };
+    this.inflight[module] = { generation, promise };
     return promise;
+  }
+
+  /** Runs the overview for the selected record unless a run for it is already under way. */
+  ensureOverview(): Promise<ResultView | null> {
+    return this.ensure("overview", () => this.run("overview"));
+  }
+
+  /** The ORF search parameters the engine has stored (the last search, or a restored session's); {} if none. */
+  orfParams(): Record<string, unknown> {
+    return { ...(this.engineParams.orfs ?? {}) };
+  }
+
+  /** True when the ORF result belongs to the selected record and was computed with the stored parameters. */
+  hasCurrentOrfs(): boolean {
+    const done = this.resultFor.orfs;
+    if (!this.selected || !this.results.orfs || !done || done.sha256 !== this.selected.sha256) return false;
+    return sameParams(done.params, this.engineParams.orfs ?? {});
+  }
+
+  /**
+   * Runs the ORF search with the stored parameters unless one is under way, and keeps the selected ORF (after a
+   * restore the engine holds the selection, but the page has no ORF result yet).
+   */
+  ensureOrfs(): Promise<ResultView | null> {
+    return this.ensure("orfs", () => this.run("orfs", this.orfParams(), this.selectedOrf?.key));
+  }
+
+  /** The engine's genetic codes and ORF search options; asked once. */
+  orfOptions(): Promise<OrfOptions | null> {
+    if (!this.options) {
+      const client = this.requireClient();
+      if (!client) return Promise.resolve(null);
+      this.options = this.call<OrfOptions>(client, "genetic_codes").catch((error) => {
+        this.options = null;
+        this.report(error);
+        return null;
+      });
+    }
+    return this.options;
+  }
+
+  /** A page of the latest ORF result (beyond the first 500 that the run returns). */
+  async pageOrfs(resultId: string, offset: number, limit: number): Promise<{ items: unknown[]; total: number } | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<{ items: unknown[]; total: number }>(client, "page", {
+        result_id: resultId, field: "orfs", offset, limit,
+      });
+    } catch (error) {
+      this.report(error);
+      return null;
+    }
   }
 
   /** Like the terminal, a determined DNA or RNA record gets its overview straight away. */
@@ -340,6 +432,7 @@ export class Session {
   private async syncRestoreState(): Promise<void> {
     if (!this.client) return;
     const state = await this.call<SessionState>(this.client, "session_state");
+    this.engineParams = (state.params as Record<string, Record<string, unknown>> | undefined) ?? {};
     this.client.setRestoreState(state);
     this.onState?.(state);
   }

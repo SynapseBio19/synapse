@@ -446,3 +446,136 @@ describe("Session overview while switching records", () => {
     expect(session.statusOf("overview")).toBe("done");
   });
 });
+
+describe("Session ORF search", () => {
+  /** A fake engine that remembers the ORF params of the last run like the bridge's session_state. */
+  function orfClient(opts: { selectedKey?: string | null; storedParams?: Record<string, unknown> } = {}) {
+    const client = fakeClient();
+    const original = client.call.bind(client);
+    let stored: Record<string, unknown> | undefined = opts.storedParams;
+    let selectedKey: string | null = opts.selectedKey ?? null;
+    let hold: Promise<void> | null = null;
+    const control = {
+      client,
+      holdNextOrfRun() {
+        let release: () => void = () => {};
+        hold = new Promise<void>((resolve) => (release = resolve));
+        return () => release();
+      },
+    };
+    client.call = (async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "session_state") {
+        return { records: [], selected_record: 0, selected_orf_key: selectedKey, params: stored ? { orfs: stored } : {}, declared: {} };
+      }
+      if (fn === "restore") {
+        await original("load_text", { filename: "a.fasta", text: ">a\nACGT\n" });
+        return { records: [info(0, "a")], selected_record: 0, selected_orf: selectedKey ? { key: selectedKey } : null, warnings: [] };
+      }
+      if (fn === "run_orfs") {
+        if (hold) { const wait = hold; hold = null; await wait; }
+        client.calls.push({ fn, args });
+        stored = { ...args };
+        selectedKey = null;
+        return { result_id: `orfs-${client.calls.length}`, module: "orf", input_sha256: "x", parameters: {}, data: { orfs: [], orf_total: 0 } };
+      }
+      if (fn === "select_orf") {
+        client.calls.push({ fn, args });
+        selectedKey = (args.key as string | null) ?? null;
+        return selectedKey === null ? null : { key: selectedKey };
+      }
+      if (fn === "genetic_codes") {
+        client.calls.push({ fn, args });
+        return { genetic_codes: [{ id: 1, name: "Standard" }], start_codon_policies: ["atg_only"], rankings: ["length"], defaults: { genetic_code: 1 } };
+      }
+      if (fn === "page") {
+        client.calls.push({ fn, args });
+        return { items: [], total: 0 };
+      }
+      return original(fn, args);
+    }) as typeof client.call;
+    return control;
+  }
+  const saved = {
+    records: [{ filename: "a.fasta", text: ">a\nACGT\n" }],
+    selected_record: 0, selected_orf_key: "--3:1625-2485", params: { orfs: { genetic_code: 11, min_length: 300 } }, declared: {},
+  };
+  const runs = (client: { calls: { fn: string; args: Record<string, unknown> }[] }) => client.calls.filter((c) => c.fn === "run_orfs");
+
+  it("after a restore, ensureOrfs re-runs with the restored params and keeps the selected ORF", async () => {
+    const { client } = orfClient({ selectedKey: "--3:1625-2485", storedParams: { genetic_code: 11, min_length: 300 } });
+    const session = new Session(client);
+    await session.restoreFrom(saved);
+    expect(session.selectedOrf?.key).toBe("--3:1625-2485");
+    expect(session.hasCurrentOrfs()).toBe(false);
+    expect(session.orfParams()).toEqual({ genetic_code: 11, min_length: 300 });
+    await session.ensureOrfs();
+    expect(runs(client).map((c) => c.args)).toEqual([{ genetic_code: 11, min_length: 300 }]);
+    expect(session.selectedOrf?.key).toBe("--3:1625-2485");
+    expect(client.calls.at(-1)).toEqual({ fn: "select_orf", args: { key: "--3:1625-2485" } });
+    expect(session.hasCurrentOrfs()).toBe(true);
+    expect(session.statusOf("orfs")).toBe("done");
+  });
+
+  it("an explicit run replaces the ORF list and clears the selection", async () => {
+    const { client } = orfClient({ selectedKey: "--3:1625-2485", storedParams: { genetic_code: 11 } });
+    const session = new Session(client);
+    await session.restoreFrom(saved);
+    await session.run("orfs", { genetic_code: 4 });
+    expect(session.selectedOrf).toBeNull();
+    expect(session.orfParams()).toEqual({ genetic_code: 4 });
+    expect(session.hasCurrentOrfs()).toBe(true);
+  });
+
+  it("a result is not current for another record or when the stored params differ", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    expect(session.hasCurrentOrfs()).toBe(false);
+    await session.run("orfs", { genetic_code: 11 });
+    expect(session.hasCurrentOrfs()).toBe(true);
+    session.selected = { ...session.selected!, sha256: "other" };
+    expect(session.hasCurrentOrfs()).toBe(false);
+  });
+
+  it("ensureOrfs does not start a second run while one is in flight", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    await Promise.all([session.ensureOrfs(), session.ensureOrfs()]);
+    expect(runs(client)).toHaveLength(1);
+  });
+
+  it("a record switch during an ORF run gives the new record its own run and never sticks", async () => {
+    const control = orfClient();
+    const session = new Session(control.client);
+    await session.loadText("a.fasta", ">a\nACGT\n>b\nACGT\n");
+    const release = control.holdNextOrfRun();
+    const first = session.ensureOrfs();
+    expect(session.statusOf("orfs")).toBe("running");
+    await session.selectRecord(1);
+    expect(session.statusOf("orfs")).toBe("idle");
+    const second = session.ensureOrfs();
+    release();
+    await Promise.all([first, second]);
+    expect(runs(control.client)).toHaveLength(2);
+    expect(session.statusOf("orfs")).toBe("done");
+    expect(session.results.orfs).toBeTruthy();
+  });
+
+  it("orfOptions asks the engine once", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    const a = await session.orfOptions();
+    const b = await session.orfOptions();
+    expect(a?.genetic_codes).toEqual([{ id: 1, name: "Standard" }]);
+    expect(b).toBe(a);
+    expect(client.calls.filter((c) => c.fn === "genetic_codes")).toHaveLength(1);
+  });
+
+  it("pageOrfs asks the bridge for a page of the ORF result", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    await session.pageOrfs("orfs-1", 500, 500);
+    expect(client.calls.at(-1)).toEqual({ fn: "page", args: { result_id: "orfs-1", field: "orfs", offset: 500, limit: 500 } });
+  });
+});

@@ -57,8 +57,19 @@ test("the session survives a reload: record, circular topology and the selected 
     .toBe(hashBefore);
   expect(restored.length).toBe(2686);
   expect(restored.topology).toBe("circular");
-  expect(restored.orf.start).toBe(1625); // engine 0-based; the bar shows 1,626 later (Task 10)
+  expect(restored.orf.start).toBe(1625); // engine 0-based; the bar shows 1-based
   expect(restored.orf.stop).toBe(2485);
+  await expect(page.getByTestId("selected-orf-bar")).toContainText("1,626–2,486");
+
+  // Opening the ORF module recomputes the ORF result with the restored params and keeps the selection.
+  await page.getByRole("link", { name: "ORFs" }).click();
+  const kpis = page.locator("main").getByTestId("orf-kpis");
+  await expect(kpis.locator(".kpi", { hasText: "Genetic code" }).locator(".v")).toHaveText("11", { timeout: 60_000 });
+  const firstRow = page.getByRole("table", { name: "Detected ORFs" }).locator("tbody tr").first();
+  await expect(firstRow).toContainText("Selected");
+  await expect(page.getByLabel("Minimum length (nt, stop included)")).toHaveValue("300");
+  expect(await page.evaluate(() => (window as any).__session.selectedOrf?.key)).toBe("--3:1625-2485");
+  await expect(page.getByTestId("selected-orf-bar")).toContainText("1,626–2,486 · 861 bp · 286 aa · genetic code 11");
 
   const violations = (await new AxeBuilder({ page }).analyze()).violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")

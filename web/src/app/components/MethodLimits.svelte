@@ -3,7 +3,8 @@
   import type { ResultView } from "../state/session.svelte";
   import Notice from "./Notice.svelte";
 
-  let { view }: { view: ResultView } = $props();
+  /** `summary`: an optional one-line reading of the engine's parameters, shown above the table. */
+  let { view, summary }: { view: ResultView; summary?: string } = $props();
   let copied = $state(false);
   let copyFailed = $state(false);
 
@@ -31,6 +32,7 @@
 
 <details class="method" open>
   <summary>Method &amp; limits</summary>
+  {#if summary}<p class="lead">{summary}</p>{/if}
 
   <h4>Parameters</h4>
   {#if params.length > 0}
@@ -94,4 +96,5 @@
   .ok { color: var(--green); margin-left: 6px; }
   .bad { color: var(--red); margin-left: 6px; }
   .warnings { margin-top: 10px; }
+  .lead { margin: 8px 0 0; font-size: 13px; color: var(--text); }
 </style>

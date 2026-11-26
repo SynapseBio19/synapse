@@ -196,6 +196,41 @@ class SessionTests(unittest.TestCase):
     def test_run_without_record_is_input_error(self):
         self.assertEqual(error_kind("run_overview"), "input")
 
+    def test_genetic_codes_and_orf_options_come_from_the_engine(self):
+        import inspect
+
+        from analyses import orf as O
+        from core.seqtools import available_genetic_codes
+
+        options = call("genetic_codes")
+        json.dumps(options)
+        expected = [{"id": code.table_id, "name": code.name} for code in available_genetic_codes()]
+        self.assertEqual(options["genetic_codes"], expected)
+        self.assertEqual(len(options["genetic_codes"]), 27)
+        self.assertEqual(options["genetic_codes"][0], {"id": 1, "name": "Standard"})
+        self.assertEqual(options["genetic_codes"][-1]["id"], 33)
+        self.assertEqual(options["start_codon_policies"], list(O.START_CODON_POLICIES) + ["table_starts"])
+        self.assertEqual(options["rankings"], list(O.ORF_RANKING_MODES))
+        signature = inspect.signature(api.find_orfs).parameters
+        self.assertEqual(options["defaults"], {
+            "genetic_code": signature["genetic_code"].default,
+            "start_codon_policy": O.DEFAULT_START_CODON_POLICY,
+            "min_length": O.DEFAULT_MIN_ORF_LENGTH,
+            "nested": O.DEFAULT_REPORT_NESTED,
+            "include_partial": signature["include_partial"].default,
+            "ranking": O.DEFAULT_RANKING,
+        })
+        # Read-only: no session state is touched.
+        self.assertEqual(session_module.session.records, [])
+        self.assertIsNone(session_module.session.selected_index)
+
+    def test_every_start_codon_policy_is_accepted_by_the_engine(self):
+        load_puc19()
+        call("select_record", index=0)
+        for policy in call("genetic_codes")["start_codon_policies"]:
+            view = call("run_orfs", genetic_code=11, start_codon_policy=policy)
+            self.assertEqual(view["data"]["parameters"]["start_codon_policy"], policy)
+
 class TypeEvidenceTests(unittest.TestCase):
     def setUp(self):
         session_module.reset()

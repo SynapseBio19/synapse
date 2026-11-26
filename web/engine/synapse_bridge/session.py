@@ -221,6 +221,33 @@ def run_orfs(**find_orfs_kwargs: Any) -> dict:
     return result_view(result, result_id, data)
 
 
+@register("genetic_codes")
+def genetic_codes() -> dict:
+    """Read-only: the NCBI genetic codes and the ORF search options with the engine's defaults."""
+    import inspect
+
+    from analyses import orf as O
+    from core.seqtools import available_genetic_codes
+
+    signature = inspect.signature(api.find_orfs).parameters
+    return {
+        "genetic_codes": [{"id": code.table_id, "name": code.name} for code in available_genetic_codes()],
+        # The engine's own list of accepted policies (analyses/_orf/codes.py, start_codons_for and
+        # initiation_codons): the named START_CODON_POLICIES plus "table_starts".
+        "start_codon_policies": list(O.START_CODON_POLICIES) + ["table_starts"],
+        "rankings": list(O.ORF_RANKING_MODES),
+        # api.find_orfs passes None as "the module default" for these four.
+        "defaults": {
+            "genetic_code": signature["genetic_code"].default,
+            "start_codon_policy": O.DEFAULT_START_CODON_POLICY,
+            "min_length": O.DEFAULT_MIN_ORF_LENGTH,
+            "nested": O.DEFAULT_REPORT_NESTED,
+            "include_partial": signature["include_partial"].default,
+            "ranking": O.DEFAULT_RANKING,
+        },
+    }
+
+
 @register("page")
 def page(result_id: str, field: str, offset: int, limit: int) -> dict:
     if field != "orfs":

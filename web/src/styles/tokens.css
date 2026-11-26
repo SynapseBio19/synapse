@@ -11,6 +11,8 @@
   --yellow: #fbbf24;
   --blue: #60a5fa;
   --green: #34d399;
+  /* Reverse-strand ORFs in the maps (the draft's violet). */
+  --violet: #a78bfa;
   color-scheme: dark;
 }
 
