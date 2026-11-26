@@ -7,6 +7,7 @@
   import type { EngineStatus } from "./engine/protocol";
   import RecordSwitcher from "./components/RecordSwitcher.svelte";
   import StartPage from "./components/StartPage.svelte";
+  import OverviewView from "./modules/overview/OverviewView.svelte";
   import { labelOf, type ModuleId, type NoticeItem } from "./modules";
   import { createAutosave } from "./persistence/autosave";
   import * as db from "./persistence/db";
@@ -262,8 +263,12 @@
         <button type="button" class="btn" onclick={() => session.declareType(target, "PROTEIN")}>Protein</button>
       </div>
     {/if}
-    <h1 class="module">{labelOf(id)}</h1>
-    <p class="muted">Available in a coming version of the web app</p>
+    {#if id === "overview"}
+      <OverviewView />
+    {:else}
+      <h1 class="module">{labelOf(id)}</h1>
+      <p class="muted">Available in a coming version of the web app</p>
+    {/if}
   {/if}
 {/snippet}
 

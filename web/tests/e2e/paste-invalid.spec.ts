@@ -19,7 +19,7 @@ test("an invalid pasted sequence shows the engine's error and the session stays 
   const switcher = page.getByRole("combobox", { name: "Record" });
   await expect(switcher.locator("option")).toHaveCount(2, { timeout: 60_000 });
   await switcher.selectOption({ index: 1 });
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("alert")).toHaveCount(0);
   await switcher.selectOption({ index: 0 });
   await expect(page.getByRole("alert")).toContainText("symbols of no sequence alphabet");

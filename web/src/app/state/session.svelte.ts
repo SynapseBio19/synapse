@@ -51,6 +51,8 @@ export interface ResultView {
 }
 
 export type RunModule = "overview" | "orfs";
+/** What a module's view needs to know about its latest run. */
+export type RunStatus = "idle" | "running" | "done" | "cancelled" | "error";
 export type DeclaredType = "DNA" | "RNA" | "PROTEIN";
 
 export interface SessionClient {
@@ -85,6 +87,8 @@ export class Session {
   selected: RecordInfo | null = $state(null);
   selectedOrf: SelectedOrf | null = $state(null);
   results: Record<string, ResultView> = $state({});
+  /** The latest run's status per module; a record switch or restore resets it. */
+  runStatus: Partial<Record<RunModule, RunStatus>> = $state({});
   notices: NoticeItem[] = $state([]);
   /** Called once, after the first load has selected record 1 (the app opens a module). */
   onFirstLoad: ((record: RecordInfo) => void) | null = null;
@@ -94,6 +98,7 @@ export class Session {
   private client: SessionClient | null;
   private pending = $state(0);
   private tail: Promise<unknown> = Promise.resolve();
+  private inflight: Partial<Record<RunModule, Promise<ResultView | null>>> = {};
 
   constructor(client: SessionClient | null = null) {
     this.client = client;
@@ -102,6 +107,10 @@ export class Session {
   /** True while a load is running or waiting; the start page disables its load actions. */
   get loading(): boolean {
     return this.pending > 0;
+  }
+
+  statusOf(module: RunModule): RunStatus {
+    return this.runStatus[module] ?? "idle";
   }
 
   attach(client: SessionClient | null): void {
@@ -198,6 +207,7 @@ export class Session {
       const info = await this.call<RecordInfo>(client, "select_record", { index });
       this.selected = this.records.find((r) => r.index === info.index) ?? info;
       this.results = {};
+      this.runStatus = {};
       this.selectedOrf = null;
       this.presentType(this.selected);
       await this.syncRestoreState();
@@ -236,22 +246,37 @@ export class Session {
   async run(module: RunModule, params: Record<string, unknown> = {}): Promise<ResultView | null> {
     const client = this.requireClient();
     if (!client) return null;
+    this.runStatus[module] = "running";
     try {
       const view = await this.call<ResultView>(client, module === "overview" ? "run_overview" : "run_orfs", params);
       this.results[module] = view;
+      this.runStatus[module] = "done";
       // A new ORF search replaces the ORF list in the engine; select again.
       if (module === "orfs") this.selectedOrf = null;
       await this.syncRestoreState();
       return view;
     } catch (error) {
+      // A cancelled run is the user's own action: no notice, but the module offers "Run again".
+      this.runStatus[module] = (error as { kind?: string } | undefined)?.kind === "cancelled" ? "cancelled" : "error";
       this.report(error);
       return null;
     }
   }
 
+  /** Runs the overview for the selected record unless a run for it is already under way. */
+  ensureOverview(): Promise<ResultView | null> {
+    const running = this.inflight.overview;
+    if (running) return running;
+    const started = this.run("overview").finally(() => {
+      delete this.inflight.overview;
+    });
+    this.inflight.overview = started;
+    return started;
+  }
+
   /** Like the terminal, a determined DNA or RNA record gets its overview straight away. */
   private async autoRun(): Promise<void> {
-    if (this.selected && isNucleotide(this.selected)) await this.run("overview");
+    if (this.selected && isNucleotide(this.selected)) await this.ensureOverview();
   }
 
   /** The terminal's messages for records whose type is not usable. */
@@ -289,6 +314,7 @@ export class Session {
       this.selected = listed.records.find((r) => r.index === listed.selected_record) ?? null;
       if (this.selected?.index !== previous) {
         this.results = {};
+        this.runStatus = {};
         this.selectedOrf = null;
       }
       const state = await this.call<{ selected_orf_key?: string | null }>(client, "session_state");
@@ -335,6 +361,7 @@ export class Session {
       this.records = restored.records;
       this.selected = restored.records.find((r) => r.index === restored.selected_record) ?? null;
       this.results = {};
+      this.runStatus = {};
       this.selectedOrf = restored.selected_orf ?? null;
       this.notices = this.notices.filter((n) => n.source !== TYPE_SOURCE);
       for (const text of restored.warnings ?? []) this.addNotice({ level: "warning", text });
@@ -347,6 +374,7 @@ export class Session {
       this.selected = null;
       this.selectedOrf = null;
       this.results = {};
+      this.runStatus = {};
       client.setRestoreState(undefined);
       // Whatever the failed restore left in the engine goes too.
       await this.call(client, "restore", { state: { records: [], selected_record: null, selected_orf_key: null, params: {}, declared: {} } }).catch(() => undefined);

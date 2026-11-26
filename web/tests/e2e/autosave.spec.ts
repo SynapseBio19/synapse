@@ -7,7 +7,7 @@ test("the session survives a reload: record, circular topology and the selected 
   test.setTimeout(180_000);
   await page.goto("/app?test=1");
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   const hashBefore = await page.evaluate(() => (window as any).__session.results.overview?.input_sha256 ?? null);
   expect(hashBefore).toBeTruthy();
   await page.evaluate(async () => {
@@ -36,8 +36,8 @@ test("the session survives a reload: record, circular topology and the selected 
     .toBe("--3:1625-2485");
 
   await page.reload();
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByText("circular", { exact: true })).toBeVisible();
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText("circular", { exact: true }).first()).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => (window as any).__session.selectedOrf?.key ?? null), { timeout: 30_000 })
     .toBe("--3:1625-2485");
@@ -69,7 +69,7 @@ test("Save project downloads <identifier>.synapse.json; Clear all data and Open 
   test.setTimeout(180_000);
   await page.goto("/app?test=1");
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save project" }).click();
   const file = await download;
@@ -85,12 +85,12 @@ test("Save project downloads <identifier>.synapse.json; Clear all data and Open 
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("alertdialog").getByRole("button", { name: "Clear all data" }).click();
   await expect(page.getByRole("heading", { name: "Load a sequence" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("2,686 bp", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toHaveCount(0);
 
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Open project" }).click();
   await (await chooser).setFiles(path);
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Load sequence" }).click();
   await expect(page.getByTestId("recent-projects")).toContainText("project.synapse.json", { timeout: 15_000 });
 });
@@ -99,7 +99,7 @@ test("opening a project asks first; an invalid project leaves the session alone;
   test.setTimeout(180_000);
   await page.goto("/app?test=1");
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   const good = JSON.stringify({
     format: "synapse-project", schema_version: 1, synapse_version: "0.2.0.dev0", saved_at: "2026-11-26T00:00:00Z",
     records: [{ filename: "t.fasta", text: ">t\nACGTACGTAC\n", sha256: "" }],

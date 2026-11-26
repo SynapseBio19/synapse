@@ -372,3 +372,50 @@ describe("Session persistence", () => {
     expect(session.notices[0].text).toContain("empty session");
   });
 });
+
+describe("Session run status", () => {
+  it("tracks idle, running, done, cancelled and error per module", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    expect(session.statusOf("overview")).toBe("idle");
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    expect(session.statusOf("overview")).toBe("done");
+
+    const original = client.call.bind(client);
+    client.call = async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "run_overview") throw new EngineError("cancelled", "The run was cancelled.");
+      return original(fn, args);
+    };
+    await session.run("overview");
+    expect(session.statusOf("overview")).toBe("cancelled");
+    expect(session.notices).toEqual([]);
+
+    client.call = async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "run_overview") throw new EngineError("input", "No sequence is selected.");
+      return original(fn, args);
+    };
+    await session.run("overview");
+    expect(session.statusOf("overview")).toBe("error");
+    expect(session.notices[0].level).toBe("error");
+  });
+
+  it("ensureOverview does not start a second run while one is in flight", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const before = client.calls.filter((c) => c.fn === "run_overview").length;
+    session.results = {};
+    const first = session.ensureOverview();
+    const second = session.ensureOverview();
+    await Promise.all([first, second]);
+    expect(client.calls.filter((c) => c.fn === "run_overview").length).toBe(before + 1);
+  });
+
+  it("selecting another record resets the status", async () => {
+    const session = new Session(fakeClient());
+    await session.loadText("a.fasta", ">a\nACGT\n>b\nACGT\n");
+    expect(session.statusOf("overview")).toBe("done");
+    await session.selectRecord(1);
+    expect(session.statusOf("overview")).toBe("idle");
+  });
+});

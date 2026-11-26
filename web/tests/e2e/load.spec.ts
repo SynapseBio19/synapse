@@ -23,8 +23,8 @@ test("start page shows the privacy line and the recent-projects hook", async ({ 
 test("the pUC19 example loads and the top bar shows length and topology", async ({ page }) => {
   await page.goto("/app");
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("circular", { exact: true })).toBeVisible();
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("circular", { exact: true }).first()).toBeVisible();
   // The app opens Sequence overview after the first load.
   await expect(page.getByRole("link", { name: "Sequence overview" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Sequence overview" })).toBeVisible();
@@ -47,8 +47,8 @@ test("the example buttons, a second file and switching records work", async ({ p
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
   await expect(switcher.locator("option")).toHaveCount(15, { timeout: 60_000 });
   await switcher.selectOption({ index: 14 });
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible();
-  await expect(page.getByText("circular", { exact: true })).toBeVisible();
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("circular", { exact: true }).first()).toBeVisible();
 });
 
 test("the loaded app has no serious or critical axe violations", async ({ page }) => {
@@ -62,6 +62,6 @@ test("the loaded app has no serious or critical axe violations", async ({ page }
   await expect(page.getByRole("heading", { name: "Load a sequence" })).toBeVisible();
   expect(await scan()).toEqual([]);
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
-  await expect(page.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   expect(await scan()).toEqual([]);
 });
