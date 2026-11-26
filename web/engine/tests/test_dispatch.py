@@ -54,6 +54,16 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(error["kind"], "internal")
         self.assertIn("RuntimeError", error["message"])
 
+    def test_unhashable_or_non_string_fn_is_input_error(self):
+        for fn in (["x"], {"a": 1}, None, 5):
+            reply = handle({"id": 9, "fn": fn, "args": {}})
+            self.assertEqual(reply["error"]["kind"], "input")
+
+    def test_duplicate_registration_raises(self):
+        register("dup")(lambda: 1)
+        with self.assertRaises(ValueError):
+            register("dup")(lambda: 2)
+
     def test_result_view_is_json(self):
         seq = "ACGT" * 30
         view = result_view(api.sequence_overview(seq), "r1", None)

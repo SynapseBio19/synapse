@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from core import api
+from core.models import sha256_text
+from core.report import to_jsonable
+from synapse_bridge import session as session_module
+from synapse_bridge.dispatch import handle
+
+ROOT = Path(__file__).resolve().parents[3]
+PUC19 = ROOT / "data" / "examples" / "pUC19.fasta"
+DNA = ROOT / "data" / "examples" / "dna.fasta"
+
+
+def call(fn, **args):
+    reply = handle({"id": 1, "fn": fn, "args": args})
+    if "error" in reply:
+        raise AssertionError(reply["error"])
+    return reply["ok"]
+
+
+def error_kind(fn, **args):
+    return handle({"id": 1, "fn": fn, "args": args})["error"]["kind"]
+
+
+def load_puc19():
+    return call("load_text", filename="pUC19.fasta", text=PUC19.read_text(encoding="utf-8"))
+
+
+class SessionTests(unittest.TestCase):
+    def setUp(self):
+        session_module.reset()
+        self.record = api.load_records(str(PUC19))[0]
+
+    def test_load_puc19(self):
+        records = load_puc19()["records"]
+        self.assertEqual(len(records), 1)
+        info = records[0]
+        self.assertEqual(info["length"], 2686)
+        self.assertEqual(info["topology"], "circular")
+        self.assertEqual(info["source_name"], "pUC19.fasta")
+        self.assertEqual(info["index"], 0)
+        self.assertEqual(info["sha256"], sha256_text(self.record.sequence))
+        json.dumps(records)
+
+    def test_load_text_without_header(self):
+        text = "acgt acgt\n"
+        info = call("load_text", filename="paste", text=text)["records"][0]
+        self.assertEqual(info["identifier"], "pasted-sequence")
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "x.fasta")
+            with open(path, "w", encoding="utf-8") as out:
+                out.write(">pasted-sequence\n" + text)
+            expected = api.load_records(path)[0]
+        self.assertEqual(info["length"], expected.length)
+        self.assertEqual(info["sha256"], expected.sequence_sha256)
+
+    def test_load_appends_records(self):
+        load_puc19()
+        second = call("load_text", filename="dna.fasta", text=DNA.read_text(encoding="utf-8"))
+        self.assertEqual(second["records"][0]["index"], 1)
+        self.assertEqual(len(session_module.session.records), 1 + len(second["records"]))
+
+    def test_overview_matches_api(self):
+        load_puc19()
+        call("select_record", index=0)
+        view = call("run_overview")
+        expected = api.sequence_overview(self.record).data
+        self.assertEqual(view["data"]["gc_content"], expected["gc_content"])
+        self.assertEqual(view["data"]["gc_profile_statistics"],
+                         to_jsonable(expected["gc_profile_statistics"]))
+        profile = view["data"]["gc_profile"]
+        self.assertLessEqual(len(profile["points"]), 2000)
+        self.assertEqual(profile["shown"], len(profile["points"]))
+        self.assertEqual(profile["total_windows"], len(expected["gc_profile"]))
+        self.assertEqual(profile["points"][0], [1, expected["gc_profile"][0]["gc_content"]])
+        complexity = view["data"]["complexity_profile"]
+        self.assertEqual(complexity["total_windows"], len(expected["complexity_profile"]))
+        self.assertEqual(complexity["points"][0], [1, expected["complexity_profile"][0]["complexity"]])
+        json.dumps(view)
+
+    def test_overview_decimates_long_profiles(self):
+        load_puc19()
+        call("select_record", index=0)
+        profile = call("run_overview")["data"]["gc_profile"]
+        self.assertEqual(profile["total_windows"], 2587)
+        self.assertEqual(profile["shown"], 2000)
+        starts = [point[0] for point in profile["points"]]
+        self.assertEqual(starts, sorted(starts))
+        self.assertEqual(starts[0], 1)
+        self.assertEqual(starts[-1], 2587)
+
+    def test_orfs_match_api(self):
+        load_puc19()
+        call("select_record", index=0)
+        view = call("run_orfs", genetic_code=11)
+        first = view["data"]["orfs"][0]
+        self.assertEqual((first["strand"], first["start"], first["stop"], first["length"]),
+                         ("-", 1625, 2485, 861))
+        self.assertEqual(first["key"], "--3:1625-2485")
+        expected = to_jsonable(api.find_orfs(self.record, genetic_code=11).data)
+        data = dict(view["data"])
+        self.assertEqual(data.pop("orf_total"), len(expected["orfs"]))
+        shown = data.pop("orfs")
+        for orf in shown:
+            orf.pop("key")
+        self.assertEqual(shown, expected.pop("orfs")[:500])
+        self.assertEqual(data, expected)
+
+    def test_page(self):
+        load_puc19()
+        call("select_record", index=0)
+        view = call("run_orfs", genetic_code=11)
+        page = call("page", result_id=view["result_id"], field="orfs", offset=1, limit=3)
+        self.assertEqual(page["total"], view["data"]["orf_total"])
+        self.assertEqual(page["items"], view["data"]["orfs"][1:4])
+        self.assertEqual(error_kind("page", result_id=view["result_id"], field="orfs",
+                                    offset=0, limit=501), "input")
+        self.assertEqual(error_kind("page", result_id="nope", field="orfs",
+                                    offset=0, limit=5), "input")
+
+    def test_select_orf_feeds_pipeline(self):
+        load_puc19()
+        call("select_record", index=0)
+        view = call("run_orfs", genetic_code=11)
+        key = view["data"]["orfs"][0]["key"]
+        selected = call("select_orf", key=key)
+        self.assertEqual(selected["key"], key)
+        self.assertEqual(selected["rank"], 1)
+        self.assertEqual(selected["genetic_code"], 11)
+        self.assertEqual(session_module.session.pipeline.get_rna_source_dna()[1], "Selected ORF")
+        self.assertIsNone(call("select_orf", key=None))
+        self.assertNotEqual(session_module.session.pipeline.get_rna_source_dna()[1], "Selected ORF")
+
+    def test_select_record_clears_orf(self):
+        load_puc19()
+        call("select_record", index=0)
+        key = call("run_orfs")["data"]["orfs"][0]["key"]
+        call("select_orf", key=key)
+        call("select_record", index=0)
+        self.assertIsNone(call("session_state")["selected_orf_key"])
+        self.assertNotEqual(session_module.session.pipeline.get_rna_source_dna()[1], "Selected ORF")
+
+    def test_select_unknown_orf_is_input_error(self):
+        load_puc19()
+        call("select_record", index=0)
+        self.assertEqual(error_kind("select_orf", key="nope"), "input")
+
+    def test_restore_round_trip(self):
+        load_puc19()
+        call("select_record", index=0)
+        key = call("run_orfs", genetic_code=11)["data"]["orfs"][0]["key"]
+        call("select_orf", key=key)
+        state = call("session_state")
+        json.dumps(state)
+        self.assertEqual(state["selected_orf_key"], key)
+        self.assertEqual(state["selected_record"], 0)
+        self.assertEqual(state["params"]["orfs"]["genetic_code"], 11)
+        self.assertEqual(state["records"][0]["filename"], "pUC19.fasta")
+        restored = call("restore", state=state)
+        self.assertEqual(restored["records"][0]["sha256"], sha256_text(self.record.sequence))
+        self.assertEqual(restored["selected_record"], 0)
+        self.assertEqual(restored["selected_orf"]["key"], key)
+        self.assertEqual(restored["warnings"], [])
+        self.assertEqual(call("session_state")["selected_orf_key"], key)
+
+    def test_restore_missing_orf_warns(self):
+        load_puc19()
+        call("select_record", index=0)
+        state = call("session_state")
+        state["selected_orf_key"] = "+1:1-3"
+        state["params"] = {"orfs": {"genetic_code": 11}}
+        restored = call("restore", state=state)
+        self.assertIsNone(restored["selected_orf"])
+        self.assertEqual(len(restored["warnings"]), 1)
+
+    def test_orf_on_protein_record_is_input_error(self):
+        call("load_text", filename="p.fasta", text=">prot\nMKVLAAGIVGLLLAQPSQAWRHEDFKLMNPQ\n")
+        call("select_record", index=0)
+        self.assertEqual(error_kind("run_orfs"), "input")
+
+    def test_run_without_record_is_input_error(self):
+        self.assertEqual(error_kind("run_overview"), "input")
+
+
+if __name__ == "__main__":
+    unittest.main()

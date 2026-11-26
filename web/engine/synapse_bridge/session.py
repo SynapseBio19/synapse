@@ -1,0 +1,275 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The browser session: loaded records, the active pipeline and the module results."""
+
+from __future__ import annotations
+
+import itertools
+import os
+import tempfile
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+from core import api
+from core.models import AnalysisResult, SequenceRecord
+from core.pipeline import SynapsePipeline, create_pipeline
+from core.report import to_jsonable
+
+from .dispatch import register
+from .views import result_view
+
+MAX_PROFILE_POINTS = 2000
+MAX_ORFS_SHOWN = 500
+PASTED_HEADER = ">pasted-sequence\n"
+
+_upload_counter = itertools.count(1)
+
+
+@dataclass
+class Session:
+    records: list[SequenceRecord] = field(default_factory=list)
+    sources: list[dict] = field(default_factory=list)  # {"filename", "text"} per load
+    selected_index: Optional[int] = None
+    pipeline: Optional[SynapsePipeline] = None
+    results: dict[str, AnalysisResult] = field(default_factory=dict)
+    params: dict[str, dict] = field(default_factory=dict)
+    # ORFs of the last ORF run for the selected record, as JSON-safe dicts with keys.
+    orf_run: Optional[str] = None
+    orfs: list[dict] = field(default_factory=list)
+    raw_orfs: dict[str, dict] = field(default_factory=dict)
+    selected_orf_key: Optional[str] = None
+    counter: int = 0
+
+
+session = Session()
+
+
+def reset() -> None:
+    """Start over with an empty session."""
+    global session
+    session = Session()
+
+
+def _require_record() -> SequenceRecord:
+    if session.selected_index is None:
+        raise ValueError("No record is selected. Load a sequence and select a record first.")
+    return session.records[session.selected_index]
+
+
+def _record_info(index: int, record: SequenceRecord) -> dict:
+    source = record.source_path or ""
+    return {
+        "index": index,
+        "identifier": record.identifier,
+        "description": record.description,
+        "length": record.length,
+        "topology": record.topology,
+        "alphabet": record.alphabet or "",
+        "type_evidence": record.type_evidence,
+        "sha256": record.sequence_sha256,
+        "source_name": os.path.basename(source.replace("\\", "/")),
+    }
+
+
+def _has_header(text: str) -> bool:
+    lines = text.splitlines()
+    return any(line.startswith(">") or line.startswith("LOCUS") for line in lines)
+
+
+def _load(filename: str, text: str) -> list[dict]:
+    """Load one text, append its records to the session, return their infos."""
+    name = os.path.basename(str(filename).replace("\\", "/")) or "upload"
+    if not _has_header(text):
+        text = PASTED_HEADER + text
+    folder = os.path.join(tempfile.gettempdir(), "synapse-uploads")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, f"{next(_upload_counter)}-{name}")
+    with open(path, "w", encoding="utf-8", newline="") as out:
+        out.write(text)
+    try:
+        records = api.load_records(path)
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    infos = []
+    for record in records:
+        record.source_path = name
+        session.records.append(record)
+        infos.append(_record_info(len(session.records) - 1, record))
+    session.sources.append({"filename": name, "text": text})
+    return infos
+
+
+@register("load_text")
+def load_text(filename: str, text: str) -> dict:
+    return {"records": _load(filename, text)}
+
+
+def _select_record(index: int) -> dict:
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(session.records):
+        raise ValueError(f"No record with index {index}.")
+    record = session.records[index]
+    pipeline = create_pipeline(record.sequence, record.description or record.identifier,
+                               index, record.topology)
+    pipeline.attach_record(record)
+    session.selected_index = index
+    session.pipeline = pipeline
+    session.orf_run = None
+    session.orfs = []
+    session.raw_orfs = {}
+    session.selected_orf_key = None
+    return _record_info(index, record)
+
+
+@register("select_record")
+def select_record(index: int) -> dict:
+    return _select_record(index)
+
+
+def _new_result_id(module: str) -> str:
+    session.counter += 1
+    return f"{module}-{session.counter}"
+
+
+def _decimate(profile: list, value_key: str) -> dict:
+    total = len(profile)
+    if total <= MAX_PROFILE_POINTS:
+        picks = range(total)
+    else:
+        step = (total - 1) / (MAX_PROFILE_POINTS - 1)
+        picks = [round(i * step) for i in range(MAX_PROFILE_POINTS)]
+    points = [[profile[i]["start_1_based"], profile[i][value_key]] for i in picks]
+    return {"points": points, "total_windows": total, "shown": len(points)}
+
+
+@register("run_overview")
+def run_overview(profile_window: int = 100, profile_step: int = 1) -> dict:
+    record = _require_record()
+    result = api.sequence_overview(record, profile_window=profile_window, profile_step=profile_step)
+    session.pipeline.store_result(result)
+    result_id = _new_result_id("overview")
+    session.results[result_id] = result
+    session.params["overview"] = {"profile_window": profile_window, "profile_step": profile_step}
+    data = dict(result.data)
+    data["gc_profile"] = _decimate(data.get("gc_profile") or [], "gc_content")
+    data["complexity_profile"] = _decimate(data.get("complexity_profile") or [], "complexity")
+    return result_view(result, result_id, data)
+
+
+def _orf_key(orf: dict) -> str:
+    return f"{orf['strand']}{orf['frame']}:{orf['start']}-{orf['stop']}"
+
+
+@register("run_orfs")
+def run_orfs(**find_orfs_kwargs: Any) -> dict:
+    record = _require_record()
+    result = api.find_orfs(record, **find_orfs_kwargs)
+    session.pipeline.store_result(result)
+    result_id = _new_result_id("orfs")
+    session.results[result_id] = result
+    session.params["orfs"] = dict(find_orfs_kwargs)
+    raw = result.data.get("orfs", [])
+    data = to_jsonable(result.data)
+    orfs = data.get("orfs", [])
+    for orf in orfs:
+        orf["key"] = _orf_key(orf)
+    session.orf_run = result_id
+    session.orfs = orfs
+    session.raw_orfs = {orf["key"]: raw_orf for orf, raw_orf in zip(orfs, raw)}
+    _clear_selected_orf()  # a new search replaces the ORF list; select again
+    data["orf_total"] = len(orfs)
+    data["orfs"] = orfs[:MAX_ORFS_SHOWN]
+    return result_view(result, result_id, data)
+
+
+@register("page")
+def page(result_id: str, field: str, offset: int, limit: int) -> dict:
+    if field != "orfs":
+        raise ValueError(f"Field cannot be paged: {field}")
+    if result_id != session.orf_run:
+        raise ValueError(f"No ORF result with id {result_id}.")
+    if offset < 0 or not 1 <= limit <= MAX_ORFS_SHOWN:
+        raise ValueError(f"offset must be >= 0 and limit between 1 and {MAX_ORFS_SHOWN}.")
+    return {"items": session.orfs[offset:offset + limit], "total": len(session.orfs)}
+
+
+def _clear_selected_orf() -> None:
+    session.selected_orf_key = None
+    if session.pipeline is not None:
+        session.pipeline.set_selected_orf(None)
+
+
+def _selected_orf_view(key: str) -> dict:
+    orf = next(item for item in session.orfs if item["key"] == key)
+    return {
+        "key": key,
+        "rank": orf["rank"],
+        "strand": orf["strand"],
+        "frame": orf["frame"],
+        "start": orf["start"],
+        "stop": orf["stop"],
+        "length": orf["length"],
+        "protein_length": orf["protein_length"],
+        "genetic_code": orf["genetic_code"],
+        "status": orf["status"],
+    }
+
+
+@register("select_orf")
+def select_orf(key: Optional[str]) -> Optional[dict]:
+    if key is None:
+        _clear_selected_orf()
+        return None
+    _require_record()
+    raw = session.raw_orfs.get(key)
+    if raw is None:
+        raise ValueError(f"No ORF with key {key} in the current ORF search.")
+    # The terminal passes the chosen ORF with the search parameters attached.
+    result = session.results[session.orf_run]
+    raw["search_parameters"] = dict(result.data.get("parameters", {}))
+    session.pipeline.set_selected_orf(raw)
+    session.selected_orf_key = key
+    return _selected_orf_view(key)
+
+
+@register("session_state")
+def session_state() -> dict:
+    return {
+        "records": [dict(source) for source in session.sources],
+        "selected_record": session.selected_index,
+        "selected_orf_key": session.selected_orf_key,
+        "params": to_jsonable(session.params),
+    }
+
+
+@register("restore")
+def restore(state: dict) -> dict:
+    reset()
+    infos: list[dict] = []
+    for source in state.get("records", []):
+        infos.extend(_load(source["filename"], source["text"]))
+    warnings: list[str] = []
+    params = state.get("params") or {}
+    selected = state.get("selected_record")
+    if selected is not None:
+        _select_record(selected)
+    key = state.get("selected_orf_key")
+    selected_orf = None
+    if key is not None:
+        if selected is None:
+            warnings.append("The selected ORF could not be restored: no record was selected.")
+        else:
+            run_orfs(**(params.get("orfs") or {}))
+            try:
+                selected_orf = select_orf(key)
+            except ValueError:
+                warnings.append(f"The selected ORF {key} was not found again with the stored parameters.")
+    for module, module_params in params.items():
+        session.params.setdefault(module, dict(module_params))
+    return {
+        "records": infos,
+        "selected_record": session.selected_index,
+        "selected_orf": selected_orf,
+        "warnings": warnings,
+    }
