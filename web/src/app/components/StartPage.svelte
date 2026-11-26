@@ -3,11 +3,14 @@
   import type { Snippet } from "svelte";
   import { ACCEPTED_EXTENSIONS, EXAMPLES } from "../state/session.svelte";
 
-  let { onFiles, onPaste, onExample, recent, disabled = false }: {
+  let { onFiles, onPaste, onExample, onOpenProject, onClear, recent, disabled = false }: {
     onFiles: (files: File[]) => void;
     onPaste: (text: string) => void;
     onExample: (file: string) => void;
-    /** Task 8 renders the list of recent projects here. */
+    onOpenProject?: (file: File) => void;
+    /** Deletes the saved session after the confirmation here. */
+    onClear?: () => void;
+    /** The list of recent projects. */
     recent?: Snippet;
     /** True while a load is pending; the load actions wait. */
     disabled?: boolean;
@@ -16,7 +19,24 @@
   let pasted = $state("");
   let over = $state(false);
   let input: HTMLInputElement | undefined = $state();
+  let confirming = $state(false);
+  let cancelButton: HTMLButtonElement | undefined = $state();
+  $effect(() => {
+    if (confirming) cancelButton?.focus();
+  });
   const accept = ACCEPTED_EXTENSIONS.join(",");
+
+  /** A file picker made on demand, so the page keeps a single file input (the sequence files). */
+  function chooseProject() {
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = ".json,.synapse.json";
+    picker.onchange = () => {
+      const file = picker.files?.[0];
+      if (file) onOpenProject?.(file);
+    };
+    picker.click();
+  }
 
   function drop(event: DragEvent) {
     event.preventDefault();
@@ -82,6 +102,27 @@
     {/if}
   </div>
 
+  <div class="card">
+    <h2>Project</h2>
+    <div class="row">
+      <button class="btn" type="button" {disabled} onclick={chooseProject}>Open project</button>
+      <button class="btn" type="button" onclick={() => (confirming = true)}>Clear all data</button>
+    </div>
+    {#if confirming}
+      <div class="confirm" role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-text">
+        <h3 id="clear-title">Clear all data?</h3>
+        <p id="clear-text">
+          This deletes the session saved in this browser: your sequences, the selection and the recent projects. Project
+          files you saved are not affected. This cannot be undone.
+        </p>
+        <div class="row">
+          <button class="btn danger" type="button" onclick={() => { confirming = false; onClear?.(); }}>Clear all data</button>
+          <button class="btn" type="button" bind:this={cancelButton} onclick={() => (confirming = false)}>Cancel</button>
+        </div>
+      </div>
+    {/if}
+  </div>
+
   <p class="privacy">Your sequences stay in this browser. Nothing is uploaded unless you start a BLAST or literature search.</p>
 </section>
 
@@ -98,6 +139,10 @@
   textarea { width: 100%; box-sizing: border-box; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: 13px ui-monospace, Consolas, monospace; margin-bottom: 8px; resize: vertical; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   .muted { color: var(--muted); margin: 0; }
+  .confirm { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel2); }
+  .confirm h3 { font-size: 15px; margin: 0 0 6px; }
+  .confirm p { margin: 0 0 10px; color: var(--muted); }
+  .btn.danger { border-color: var(--red); }
   .privacy { color: var(--muted); font-size: 13px; }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .btn:hover:not(:disabled) { background: var(--panel2); }

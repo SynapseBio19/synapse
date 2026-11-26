@@ -320,3 +320,55 @@ describe("Session concurrency and cancel", () => {
     expect(session.notices.some((n) => n.text === "restore failed")).toBe(true);
   });
 });
+
+describe("Session persistence", () => {
+  const saved = {
+    records: [{ filename: "a.fasta", text: ">a\nACGT\n" }],
+    selected_record: 0, selected_orf_key: "+1:1-9", params: {}, declared: {},
+  };
+  function restoring(result: unknown) {
+    const client = fakeClient();
+    const call = client.call.bind(client);
+    client.call = (async (fn: string, args: Record<string, unknown> = {}) =>
+      fn === "restore" ? result : call(fn, args)) as typeof client.call;
+    return client;
+  }
+
+  it("passes every synced state to onState", async () => {
+    const client = fakeClient();
+    const session = new Session(client);
+    const states: unknown[] = [];
+    session.onState = (s) => states.push(s);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    expect(states.length).toBeGreaterThan(0);
+  });
+
+  it("restoreFrom takes records, selection, ORF and warnings from the engine", async () => {
+    const session = new Session(restoring({
+      records: [info(0, "a")], selected_record: 0, selected_orf: { key: "+1:1-9" },
+      warnings: ["The selected ORF +1:1-9 was not found again with the stored parameters."],
+    }));
+    await session.restoreFrom(saved);
+    expect(session.records.map((r) => r.identifier)).toEqual(["a"]);
+    expect(session.selected?.index).toBe(0);
+    expect(session.selectedOrf?.key).toBe("+1:1-9");
+    expect(session.notices).toEqual([
+      { level: "warning", text: "The selected ORF +1:1-9 was not found again with the stored parameters." },
+    ]);
+  });
+
+  it("a failing restore shows an ERROR and leaves an empty session", async () => {
+    const client = fakeClient();
+    client.call = (async (fn: string) => {
+      if (fn === "restore") throw new EngineError("internal", "boom");
+      return { records: [], selected_record: null };
+    }) as typeof client.call;
+    const session = new Session(client);
+    await session.restoreFrom(saved);
+    expect(session.records).toEqual([]);
+    expect(session.notices).toHaveLength(1);
+    expect(session.notices[0].level).toBe("error");
+    expect(session.notices[0].text).toContain("boom");
+    expect(session.notices[0].text).toContain("empty session");
+  });
+});

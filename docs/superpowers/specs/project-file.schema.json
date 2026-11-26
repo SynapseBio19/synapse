@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://synapse-gen.com/schema/project-file-1.json",
+  "title": "Synapse project file",
+  "description": "A Synapse web session saved as *.synapse.json. Results carry metadata only; they are recomputed from the records and parameters on open.",
+  "type": "object",
+  "required": ["format", "schema_version", "synapse_version", "saved_at", "records", "session", "results"],
+  "properties": {
+    "format": { "const": "synapse-project" },
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "synapse_version": { "type": "string" },
+    "saved_at": { "type": "string", "description": "ISO 8601 timestamp" },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["filename", "text", "sha256"],
+        "properties": {
+          "filename": { "type": "string" },
+          "text": { "type": "string", "description": "The sequence file text as loaded (UTF-8)." },
+          "sha256": { "type": "string", "description": "SHA-256 (hex) of the UTF-8 bytes of text." }
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "required": ["selected_record", "selected_orf_key", "params", "declared"],
+      "properties": {
+        "selected_record": { "type": ["integer", "null"], "description": "0-based record index." },
+        "selected_orf_key": { "type": ["string", "null"] },
+        "params": { "type": "object", "description": "Per-module parameters of the last runs." },
+        "declared": {
+          "type": "object",
+          "description": "User-declared sequence types (DNA, RNA or PROTEIN) per record index, as string keys."
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["module", "parameters", "input_sha256", "synapse_version"],
+        "properties": {
+          "module": { "type": "string" },
+          "parameters": { "type": "object" },
+          "input_sha256": { "type": "string" },
+          "synapse_version": { "type": "string" }
+        }
+      }
+    }
+  }
+}

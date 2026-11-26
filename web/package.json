@@ -25,6 +25,7 @@
     "@testing-library/svelte": "^5.4.2",
     "@types/node": "^22.20.7",
     "astro": "^7.4.13",
+    "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
     "pyodide": "314.0.8",
     "svelte": "^5.59.2",

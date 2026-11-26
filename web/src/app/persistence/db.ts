@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The session in the browser's IndexedDB: database "synapse", store "session", key "current".
+// Nothing leaves the browser.
+import type { SessionState } from "./projectFile";
+
+const DB_NAME = "synapse";
+const SESSION = "session";
+const RECENT = "recent";
+const KEY = "current";
+const RECENT_LIMIT = 5;
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("This browser does not provide IndexedDB."));
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(SESSION)) db.createObjectStore(SESSION);
+      if (!db.objectStoreNames.contains(RECENT)) db.createObjectStore(RECENT, { keyPath: "name" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("IndexedDB could not be opened."));
+  });
+}
+
+/** Runs one transaction and resolves with the request's result once the transaction has committed. */
+async function run<T>(
+  stores: string[],
+  mode: IDBTransactionMode,
+  work: (tx: IDBTransaction) => IDBRequest<T> | void,
+): Promise<T | undefined> {
+  const db = await open();
+  try {
+    return await new Promise<T | undefined>((resolve, reject) => {
+      const tx = db.transaction(stores, mode);
+      const request = work(tx);
+      tx.oncomplete = () => resolve(request ? request.result : undefined);
+      tx.onerror = () => reject(tx.error ?? new Error("An IndexedDB transaction failed."));
+      tx.onabort = () => reject(tx.error ?? new Error("An IndexedDB transaction was aborted."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveSession(state: SessionState): Promise<void> {
+  await run([SESSION], "readwrite", (tx) => tx.objectStore(SESSION).put(state, KEY));
+}
+
+export async function loadSession(): Promise<SessionState | null> {
+  const value = await run<SessionState | undefined>([SESSION], "readonly", (tx) =>
+    tx.objectStore(SESSION).get(KEY),
+  );
+  return value ?? null;
+}
+
+export async function clearAll(): Promise<void> {
+  await run([SESSION, RECENT], "readwrite", (tx) => {
+    tx.objectStore(SESSION).clear();
+    tx.objectStore(RECENT).clear();
+  });
+}
+
+/** Remembers an opened project name; only the last 5 are kept. */
+export async function addRecentProject(name: string): Promise<void> {
+  const db = await open();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([RECENT], "readwrite");
+      const store = tx.objectStore(RECENT);
+      store.put({ name, openedAt: Date.now() });
+      const all = store.getAll();
+      all.onsuccess = () => {
+        const rows = (all.result as { name: string; openedAt: number }[]).sort((a, b) => b.openedAt - a.openedAt);
+        for (const row of rows.slice(RECENT_LIMIT)) store.delete(row.name);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("An IndexedDB transaction failed."));
+      tx.onabort = () => reject(tx.error ?? new Error("An IndexedDB transaction was aborted."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** The last 5 opened project names, newest first. */
+export async function recentProjects(): Promise<string[]> {
+  const rows =
+    (await run<{ name: string; openedAt: number }[]>([RECENT], "readonly", (tx) =>
+      tx.objectStore(RECENT).getAll(),
+    )) ?? [];
+  return rows
+    .sort((a, b) => b.openedAt - a.openedAt)
+    .slice(0, RECENT_LIMIT)
+    .map((row) => row.name);
+}
+
+export const db = { saveSession, loadSession, clearAll, addRecentProject, recentProjects };

@@ -7,13 +7,16 @@
   import Sidebar from "./Sidebar.svelte";
   import TopBar from "./TopBar.svelte";
 
-  let { status, notices = [], onCancel, onDismiss, onLoad, recordSwitcher, view, current = $bindable("overview") }: {
+  let { status, notices = [], onCancel, onDismiss, onLoad, onSave, canSave = false, recordSwitcher, view, current = $bindable("overview") }: {
     status: EngineStatus;
     notices?: NoticeItem[];
     onCancel: () => void;
     onDismiss?: (notice: NoticeItem) => void;
     /** The top bar's "Load sequence" button. */
     onLoad?: () => void;
+    /** The top bar's "Save project" button. */
+    onSave?: () => void;
+    canSave?: boolean;
     current?: ModuleId;
     recordSwitcher?: Snippet;
     /** Later tasks render real modules here; unset modules show the placeholder. */
@@ -22,7 +25,7 @@
 </script>
 
 <div class="shell" data-testid="app-root">
-  <TopBar {status} {onCancel} {onLoad} {recordSwitcher} />
+  <TopBar {status} {onCancel} {onLoad} {onSave} {canSave} {recordSwitcher} />
   <div class="wrap">
     <Sidebar {current} onSelect={(id) => (current = id)} />
     <main>

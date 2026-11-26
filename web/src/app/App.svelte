@@ -8,13 +8,123 @@
   import RecordSwitcher from "./components/RecordSwitcher.svelte";
   import StartPage from "./components/StartPage.svelte";
   import { labelOf, type ModuleId } from "./modules";
-  import { session } from "./state/session.svelte";
+  import { createAutosave } from "./persistence/autosave";
+  import * as db from "./persistence/db";
+  import {
+    buildProjectFile,
+    fetchSynapseVersion,
+    parseProjectFile,
+    projectFileName,
+    type SessionState,
+  } from "./persistence/projectFile";
+  import { session, type RecordInfo } from "./state/session.svelte";
 
   let device: "unknown" | "phone" | "computer" = $state("unknown");
   let status: EngineStatus = $state("loading");
   let current: ModuleId = $state("overview");
   let startOpen = $state(false);
   let client: EngineClient | null = null;
+  /** False until the browser's saved session has been read; the load actions wait for it. */
+  let storageChecked = $state(false);
+  let recentNames: string[] = $state([]);
+  const autosave = createAutosave<SessionState>(
+    (state) => db.saveSession(state),
+    500,
+    (error) =>
+      session.addNotice({
+        level: "warning",
+        text: `The session could not be saved in this browser: ${errorText(error)}`,
+      }),
+  );
+
+  function errorText(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  /** The module the terminal would open for this record: the overview, or Protein for a protein record. */
+  function moduleFor(record: RecordInfo): ModuleId {
+    const usable = record.type_evidence !== "INVALID" && record.type_evidence !== "AMBIGUOUS";
+    return usable && record.alphabet === "PROTEIN" ? "protein" : "overview";
+  }
+
+  async function refreshRecent() {
+    recentNames = await db.recentProjects().catch(() => []);
+  }
+
+  /** Reads the browser's saved session and restores it; a failure is shown, never a silent blank. */
+  async function restoreSaved() {
+    let saved: SessionState | null = null;
+    try {
+      saved = await db.loadSession();
+    } catch (error) {
+      session.addNotice({
+        level: "warning",
+        text: `The saved session could not be read from this browser: ${errorText(error)}`,
+      });
+    }
+    await refreshRecent();
+    session.onState = (state) => autosave.push(state);
+    storageChecked = true;
+    if (saved && saved.records.length > 0) await showRestored(() => session.restoreFrom(saved));
+  }
+
+  async function showRestored(restore: () => Promise<boolean>) {
+    if ((await restore()) && session.selected) {
+      startOpen = false;
+      current = moduleFor(session.selected);
+    }
+  }
+
+  async function saveProject() {
+    try {
+      const state = await session.currentState();
+      if (!state || state.records.length === 0) return;
+      const results = Object.values(session.results).map((r) => ({
+        module: r.module,
+        parameters: r.parameters,
+        input_sha256: r.input_sha256,
+        synapse_version: r.synapse_version,
+      }));
+      const file = await buildProjectFile(state, { synapseVersion: await fetchSynapseVersion(), results });
+      const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = projectFileName(session.records[0]?.identifier ?? "");
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (error) {
+      session.addNotice({ level: "error", text: `The project could not be saved: ${errorText(error)}` });
+    }
+  }
+
+  async function openProject(file: File) {
+    let parsed;
+    try {
+      const version = await fetchSynapseVersion().catch(() => undefined);
+      parsed = await parseProjectFile(await file.text(), version);
+    } catch (error) {
+      session.addNotice({ level: "error", text: errorText(error) });
+      return;
+    }
+    await db.addRecentProject(file.name).catch(() => undefined);
+    await refreshRecent();
+    await showRestored(() => session.restoreFrom(parsed.state));
+    for (const notice of parsed.notices) session.addNotice(notice);
+  }
+
+  async function clearAll() {
+    autosave.cancel();
+    session.onState = null;
+    try {
+      await db.clearAll();
+    } catch (error) {
+      session.addNotice({ level: "error", text: `The saved data could not be cleared: ${errorText(error)}` });
+      return;
+    }
+    location.reload();
+  }
 
   onMount(() => {
     // The gate decides before any Worker exists: phones never boot the engine.
@@ -31,16 +141,24 @@
     // nucleotide records, the Protein module for a protein record.
     session.onFirstLoad = (record) => {
       startOpen = false;
-      const usable = record.type_evidence !== "INVALID" && record.type_evidence !== "AMBIGUOUS";
-      current = usable && record.alphabet === "PROTEIN" ? "protein" : "overview";
+      current = moduleFor(record);
     };
     const off = client.onStatus((next) => (status = next));
     if (import.meta.env.DEV || new URLSearchParams(location.search).get("test") === "1") {
       (window as unknown as { __engine: EngineClient; __session: typeof session }).__engine = client;
       (window as unknown as { __session: typeof session }).__session = session;
     }
+    // The restore call waits in the engine queue until the engine has booted.
     client.boot().catch(() => undefined);
-    return off;
+    void restoreSaved();
+    const flush = () => {
+      if (document.visibilityState === "hidden") void autosave.flush();
+    };
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      off();
+      document.removeEventListener("visibilitychange", flush);
+    };
   });
 
   /** A load that leaves records behind closes the start page. */
@@ -67,6 +185,8 @@
     onCancel={() => session.cancel()}
     onDismiss={(notice) => session.dismissNotice(notice)}
     onLoad={() => (startOpen = true)}
+    onSave={saveProject}
+    canSave={session.records.length > 0}
     {recordSwitcher}
     {view}
   />
@@ -76,13 +196,26 @@
   <RecordSwitcher records={session.records} selected={session.selected} onSelect={(i) => session.selectRecord(i)} />
 {/snippet}
 
+{#snippet recentList()}
+  {#if recentNames.length > 0}
+    <ul class="recent">
+      {#each recentNames as name}<li>{name}</li>{/each}
+    </ul>
+  {:else}
+    <p class="muted">No saved projects yet.</p>
+  {/if}
+{/snippet}
+
 {#snippet view(id: ModuleId)}
   {#if session.records.length === 0 || startOpen}
     <StartPage
       onFiles={(files) => load(() => session.loadFiles(files))}
       onPaste={(text) => load(() => session.loadText("pasted-sequence.txt", text))}
       onExample={(file) => load(() => session.loadExample(file))}
-      disabled={session.loading}
+      onOpenProject={openProject}
+      onClear={clearAll}
+      recent={recentList}
+      disabled={session.loading || !storageChecked}
     />
   {:else}
     {#if session.selected?.type_evidence === "AMBIGUOUS"}
@@ -106,6 +239,7 @@
   .btn:hover { background: var(--panel2); }
   .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .muted { color: var(--muted); margin: 0; }
+  .recent { margin: 0; padding-left: 18px; }
   .gate { max-width: 32rem; margin: 0 auto; padding: 48px 20px; }
   h1 { font-size: 22px; margin: 0 0 12px; }
   p { color: var(--muted); line-height: 1.5; }

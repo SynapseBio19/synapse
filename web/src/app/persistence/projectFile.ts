@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The project file (*.synapse.json): building, reading and checking it.
+import type { NoticeItem } from "../modules";
+
+export const PROJECT_FORMAT = "synapse-project";
+export const SCHEMA_VERSION = 1;
+
+/** What the engine bridge's session_state returns; the restore state of the session. */
+export interface SessionState {
+  records: { filename: string; text: string }[];
+  selected_record: number | null;
+  selected_orf_key: string | null;
+  params: Record<string, unknown>;
+  /** User-declared sequence types per record index (string keys). */
+  declared: Record<string, string>;
+}
+
+export interface ResultMeta {
+  module: string;
+  parameters: Record<string, unknown>;
+  input_sha256: string;
+  synapse_version: string;
+}
+
+export interface ProjectFile {
+  format: typeof PROJECT_FORMAT;
+  schema_version: number;
+  synapse_version: string;
+  saved_at: string;
+  records: { filename: string; text: string; sha256: string }[];
+  session: {
+    selected_record: number | null;
+    selected_orf_key: string | null;
+    params: Record<string, unknown>;
+    declared: Record<string, string>;
+  };
+  results: ResultMeta[];
+}
+
+export interface ProjectMeta {
+  synapseVersion: string;
+  savedAt?: string;
+  results?: ResultMeta[];
+}
+
+export class ProjectFileError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ProjectFileError";
+  }
+}
+
+const NOT_A_PROJECT = "This is not a Synapse project file.";
+
+/** SHA-256 (hex) of the UTF-8 bytes of the text. */
+export async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function buildProjectFile(state: SessionState, meta: ProjectMeta): Promise<ProjectFile> {
+  const records = await Promise.all(
+    state.records.map(async (r) => ({ filename: r.filename, text: r.text, sha256: await sha256Hex(r.text) })),
+  );
+  return {
+    format: PROJECT_FORMAT,
+    schema_version: SCHEMA_VERSION,
+    synapse_version: meta.synapseVersion,
+    saved_at: meta.savedAt ?? new Date().toISOString(),
+    records,
+    session: {
+      selected_record: state.selected_record,
+      selected_orf_key: state.selected_orf_key,
+      params: state.params,
+      declared: state.declared,
+    },
+    results: meta.results ?? [],
+  };
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Reads a project file. Throws ProjectFileError (shown as an ERROR) for another format, a newer schema or a
+ * damaged file; returns WARNING and NOTE notices otherwise. `currentVersion` enables the version NOTE.
+ */
+export async function parseProjectFile(
+  text: string,
+  currentVersion?: string,
+): Promise<{ state: SessionState; notices: NoticeItem[] }> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new ProjectFileError(NOT_A_PROJECT);
+  }
+  if (!isObject(raw) || raw.format !== PROJECT_FORMAT) throw new ProjectFileError(NOT_A_PROJECT);
+  const schema = raw.schema_version;
+  if (typeof schema !== "number" || !Number.isInteger(schema) || schema < 1) {
+    throw new ProjectFileError("This Synapse project file is damaged: its schema version is missing or invalid.");
+  }
+  if (schema > SCHEMA_VERSION) {
+    throw new ProjectFileError(
+      `This project file was written by a newer version of Synapse (schema ${schema}). Update Synapse to open it.`,
+    );
+  }
+  const session = raw.session;
+  if (!Array.isArray(raw.records) || !isObject(session)) {
+    throw new ProjectFileError("This Synapse project file is damaged: its records or session are missing.");
+  }
+  const notices: NoticeItem[] = [];
+  const records: SessionState["records"] = [];
+  for (const entry of raw.records as unknown[]) {
+    if (!isObject(entry) || typeof entry.filename !== "string" || typeof entry.text !== "string") {
+      throw new ProjectFileError("This Synapse project file is damaged: a record has no file name or text.");
+    }
+    records.push({ filename: entry.filename, text: entry.text });
+    if (typeof entry.sha256 === "string" && (await sha256Hex(entry.text)) !== entry.sha256) {
+      notices.push({
+        level: "warning",
+        text: `The text of record file ${entry.filename} does not match its stored SHA-256. The project file may have been changed after it was saved.`,
+      });
+    }
+  }
+  const version = raw.synapse_version;
+  if (typeof version === "string" && currentVersion !== undefined && version !== currentVersion) {
+    notices.push({
+      level: "note",
+      text: `This project was saved with Synapse ${version}; this is Synapse ${currentVersion}. Results are recomputed from the stored sequences and parameters.`,
+    });
+  }
+  const selectedRecord = session.selected_record;
+  const selectedOrf = session.selected_orf_key;
+  return {
+    state: {
+      records,
+      selected_record: typeof selectedRecord === "number" ? selectedRecord : null,
+      selected_orf_key: typeof selectedOrf === "string" ? selectedOrf : null,
+      params: isObject(session.params) ? session.params : {},
+      declared: isObject(session.declared) ? (session.declared as Record<string, string>) : {},
+    },
+    notices,
+  };
+}
+
+/** `<first record identifier>.synapse.json`, with characters that file systems reject replaced. */
+export function projectFileName(identifier: string): string {
+  const base = identifier.replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "");
+  return `${base || "project"}.synapse.json`;
+}
+
+/** The Synapse version of the engine build, from the self-hosted manifest. */
+export async function fetchSynapseVersion(): Promise<string> {
+  const response = await fetch("/app/engine/manifest.json");
+  if (!response.ok) throw new Error(`The engine manifest could not be fetched (HTTP ${response.status}).`);
+  return String(((await response.json()) as { synapseVersion: string }).synapseVersion);
+}

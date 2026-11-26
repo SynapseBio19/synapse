@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  buildProjectFile,
+  parseProjectFile,
+  projectFileName,
+  sha256Hex,
+  type SessionState,
+} from "../../src/app/persistence/projectFile";
+
+const state: SessionState = {
+  records: [
+    { filename: "pUC19.fasta", text: ">pUC19\nACGTACGT\n" },
+    { filename: "b.fasta", text: ">b\nGGCC\n" },
+  ],
+  selected_record: 0,
+  selected_orf_key: "--3:1625-2485",
+  params: { orfs: { genetic_code: 11 } },
+  declared: { "1": "DNA" },
+};
+const meta = {
+  synapseVersion: "0.2.0.dev0",
+  savedAt: "2026-11-26T10:00:00.000Z",
+  results: [
+    { module: "orfs", parameters: { genetic_code: 11 }, input_sha256: "abc", synapse_version: "0.2.0.dev0" },
+  ],
+};
+
+describe("project file", () => {
+  it("round-trips build to parse without notices", async () => {
+    const file = await buildProjectFile(state, meta);
+    expect(file.format).toBe("synapse-project");
+    expect(file.schema_version).toBe(1);
+    expect(file.saved_at).toBe(meta.savedAt);
+    expect(file.records[0].sha256).toBe(await sha256Hex(state.records[0].text));
+    expect(file.session).toEqual({
+      selected_record: 0,
+      selected_orf_key: "--3:1625-2485",
+      params: { orfs: { genetic_code: 11 } },
+      declared: { "1": "DNA" },
+    });
+    expect(file.results).toEqual(meta.results);
+    const parsed = await parseProjectFile(JSON.stringify(file), "0.2.0.dev0");
+    expect(parsed.state).toEqual(state);
+    expect(parsed.notices).toEqual([]);
+  });
+
+  it("hashes the UTF-8 text with SHA-256", async () => {
+    expect(await sha256Hex("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  });
+
+  it("refuses a newer schema with the exact message", async () => {
+    const file = { ...(await buildProjectFile(state, meta)), schema_version: 2 };
+    await expect(parseProjectFile(JSON.stringify(file))).rejects.toThrow(
+      "This project file was written by a newer version of Synapse (schema 2). Update Synapse to open it.",
+    );
+  });
+
+  it("refuses another format and text that is not JSON", async () => {
+    const file = { ...(await buildProjectFile(state, meta)), format: "something-else" };
+    await expect(parseProjectFile(JSON.stringify(file))).rejects.toThrow("not a Synapse project file");
+    await expect(parseProjectFile("not json")).rejects.toThrow("not a Synapse project file");
+  });
+
+  it("warns about a record whose text no longer matches, naming it", async () => {
+    const file = await buildProjectFile(state, meta);
+    file.records[1].text = ">b\nGGCA\n";
+    const { notices, state: parsed } = await parseProjectFile(JSON.stringify(file));
+    expect(notices).toHaveLength(1);
+    expect(notices[0].level).toBe("warning");
+    expect(notices[0].text).toContain("b.fasta");
+    expect(parsed.records[1].text).toBe(">b\nGGCA\n");
+  });
+
+  it("gives a NOTE for another Synapse version", async () => {
+    const file = { ...(await buildProjectFile(state, meta)), synapse_version: "0.1.0" };
+    const { notices } = await parseProjectFile(JSON.stringify(file), "0.2.0.dev0");
+    expect(notices).toEqual([
+      {
+        level: "note",
+        text: "This project was saved with Synapse 0.1.0; this is Synapse 0.2.0.dev0. Results are recomputed from the stored sequences and parameters.",
+      },
+    ]);
+  });
+
+  it("names the file after the first record", () => {
+    expect(projectFileName("pUC19")).toBe("pUC19.synapse.json");
+    expect(projectFileName("sp|P1/x y")).toBe("sp_P1_x_y.synapse.json");
+    expect(projectFileName("")).toBe("project.synapse.json");
+  });
+
+  it("matches the published JSON Schema (structural check)", async () => {
+    const schema = JSON.parse(readFileSync("../docs/superpowers/specs/project-file.schema.json", "utf8"));
+    const file = await buildProjectFile(state, meta);
+    expect(validate(schema, file, schema)).toEqual([]);
+    const broken = { ...file, schema_version: "1" } as unknown;
+    expect(validate(schema, broken, schema)).not.toEqual([]);
+    const { records: _records, ...missing } = file;
+    expect(validate(schema, missing, schema)).not.toEqual([]);
+  });
+});
+
+/** A small structural validator: type, const, required, properties, items, minimum. */
+function validate(node: any, value: any, root: any, path = "$"): string[] {
+  const errors: string[] = [];
+  if (node.$ref) return validate(resolve(root, node.$ref), value, root, path);
+  const kind =
+    value === null ? "null" : Array.isArray(value) ? "array" : Number.isInteger(value) ? "integer" : typeof value;
+  const types = node.type === undefined ? null : Array.isArray(node.type) ? node.type : [node.type];
+  if (types && !types.some((t: string) => t === kind || (t === "number" && kind === "integer")))
+    errors.push(`${path}: expected ${types.join("|")}, got ${kind}`);
+  if ("const" in node && value !== node.const) errors.push(`${path}: expected ${node.const}`);
+  if (node.minimum !== undefined && typeof value === "number" && value < node.minimum)
+    errors.push(`${path}: below minimum`);
+  if (node.required && kind === "object")
+    for (const key of node.required) if (!(key in value)) errors.push(`${path}.${key}: missing`);
+  if (node.properties && kind === "object")
+    for (const [key, sub] of Object.entries(node.properties))
+      if (key in value) errors.push(...validate(sub, value[key], root, `${path}.${key}`));
+  if (node.items && kind === "array")
+    value.forEach((item: any, i: number) => errors.push(...validate(node.items, item, root, `${path}[${i}]`)));
+  return errors;
+}
+function resolve(root: any, ref: string): any {
+  return ref.replace(/^#\//, "").split("/").reduce((n, k) => n[k], root);
+}

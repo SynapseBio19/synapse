@@ -3,6 +3,7 @@
 // It talks to the engine only through EngineClient-shaped calls.
 import type { NoticeItem } from "../modules";
 import { addNotice, dismissNotice } from "../notices";
+import type { SessionState } from "../persistence/projectFile";
 
 export interface RecordInfo {
   /** 0-based bridge index; the screen shows index + 1. */
@@ -87,6 +88,8 @@ export class Session {
   notices: NoticeItem[] = $state([]);
   /** Called once, after the first load has selected record 1 (the app opens a module). */
   onFirstLoad: ((record: RecordInfo) => void) | null = null;
+  /** Called with the engine's session state after every successful load, selection or run (the autosave). */
+  onState: ((state: SessionState) => void) | null = null;
 
   private client: SessionClient | null;
   private pending = $state(0);
@@ -296,7 +299,63 @@ export class Session {
   }
 
   private async syncRestoreState(): Promise<void> {
-    if (this.client) this.client.setRestoreState(await this.call<object>(this.client, "session_state"));
+    if (!this.client) return;
+    const state = await this.call<SessionState>(this.client, "session_state");
+    this.client.setRestoreState(state);
+    this.onState?.(state);
+  }
+
+  /** The engine's current session state (for saving a project file). */
+  async currentState(): Promise<SessionState | null> {
+    const client = this.requireClient();
+    return client ? this.call<SessionState>(client, "session_state") : null;
+  }
+
+  /**
+   * Replaces the session by a saved one (the browser autosave or an opened project file). A failing restore
+   * shows an ERROR and leaves an empty session; the engine's warnings become WARNING notices.
+   */
+  restoreFrom(state: SessionState): Promise<boolean> {
+    this.pending += 1;
+    const run = this.tail.then(() => this.doRestore(state));
+    this.tail = run.catch(() => undefined);
+    return run.finally(() => (this.pending -= 1));
+  }
+
+  private async doRestore(state: SessionState): Promise<boolean> {
+    const client = this.requireClient();
+    if (!client) return false;
+    try {
+      const restored = await this.call<{
+        records: RecordInfo[];
+        selected_record: number | null;
+        selected_orf: SelectedOrf | null;
+        warnings?: string[];
+      }>(client, "restore", { state });
+      this.records = restored.records;
+      this.selected = restored.records.find((r) => r.index === restored.selected_record) ?? null;
+      this.results = {};
+      this.selectedOrf = restored.selected_orf ?? null;
+      this.notices = this.notices.filter((n) => n.source !== TYPE_SOURCE);
+      for (const text of restored.warnings ?? []) this.addNotice({ level: "warning", text });
+      if (this.selected) this.presentType(this.selected);
+      await this.syncRestoreState();
+      await this.autoRun();
+      return true;
+    } catch (error) {
+      this.records = [];
+      this.selected = null;
+      this.selectedOrf = null;
+      this.results = {};
+      client.setRestoreState(undefined);
+      // Whatever the failed restore left in the engine goes too.
+      await this.call(client, "restore", { state: { records: [], selected_record: null, selected_orf_key: null, params: {}, declared: {} } }).catch(() => undefined);
+      this.addNotice({
+        level: "error",
+        text: `The saved session could not be restored: ${messageOf(error)} Synapse starts with an empty session.`,
+      });
+      return false;
+    }
   }
 
   private async track<T>(fn: () => Promise<T>): Promise<T> {

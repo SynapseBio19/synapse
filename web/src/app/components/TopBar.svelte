@@ -4,10 +4,13 @@
   import type { EngineStatus } from "../engine/protocol";
   import JobStatus from "./JobStatus.svelte";
 
-  let { status, onCancel, onLoad, recordSwitcher }: {
+  let { status, onCancel, onLoad, onSave, canSave = false, recordSwitcher }: {
     status: EngineStatus;
     onCancel: () => void;
     onLoad?: () => void;
+    /** Downloads the project file. */
+    onSave?: () => void;
+    canSave?: boolean;
     recordSwitcher?: Snippet;
   } = $props();
 </script>
@@ -19,7 +22,7 @@
   <div class="grow"></div>
   <span class="saved">Saved in this browser</span>
   <JobStatus {status} {onCancel} />
-  <button class="btn" type="button">Save project</button>
+  <button class="btn" type="button" disabled={!canSave} onclick={onSave}>Save project</button>
 </header>
 
 <style>
@@ -30,6 +33,7 @@
   .grow { flex: 1; }
   .saved { color: var(--muted); font-size: 13px; }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
-  .btn:hover { background: var(--panel2); }
+  .btn:hover:not(:disabled) { background: var(--panel2); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 </style>
