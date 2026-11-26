@@ -269,3 +269,78 @@ loudly, because the suite blocks the network.
   analysis that way). Floats may differ in the last digit between Python
   versions (`math.log2`, compensated `sum()` since 3.12); the snapshot
   comparison allows 1e-12.
+
+## 10. Web layer (`web/`, Phase 11, plan 1)
+
+The browser version runs the unchanged Python package in the visitor's
+browser. Nothing under `analyses/`, `core/`, `ui/`, `fileio/` or `data/`
+was changed for it, and none of them imports web code. Design:
+`docs/superpowers/specs/2026-11-26-web-app-design.md`; measurements that
+led to it: `docs/superpowers/specs/2026-11-26-spike-findings.md`.
+
+```
+web/
+  src/pages/            Astro pages: index.astro (placeholder), app.astro (the application)
+  src/app/              Svelte application (shell, modules, state, persistence)
+    engine/             EngineClient (page side), engine.worker.ts, protocol.ts
+    state/              session store (the one place that calls the engine)
+    modules/            overview/, orf/ (one folder per analysis view)
+    persistence/        autosave (IndexedDB), project file (.synapse.json)
+  engine/synapse_bridge/  Python side of the bridge (runs inside Pyodide)
+  engine/identity/      the identity job (run.mjs, expected_differences.json)
+  engine/tests/         native unittest tests of the bridge
+  scripts/build-engine.mjs  assembles web/public/app/engine/ and examples/
+  tests/unit, tests/e2e     Vitest and Playwright
+```
+
+- **Layers.** Page (Svelte) to `EngineClient` to a module Web Worker to
+  Pyodide to `synapse_bridge` to the Synapse package. Arguments and
+  results cross each boundary as JSON strings. The page never imports
+  Pyodide; the worker is the only code that does.
+- **Bridge.** `synapse_bridge/dispatch.py` holds a registry of named
+  functions (`register`, duplicates are refused) and `handle`, which takes
+  `{id, fn, args}` and never raises: it returns `{id, ok}` or
+  `{id, error: {kind, message}}` with kind `input` (a user-correctable
+  problem, from `ValueError` or `FileNotFoundError`) or `internal`.
+  `session.py` is the one module-level session (records, selected record,
+  results, selected ORF). It calls the same `core.pipeline` and
+  `analyses` functions as the terminal and converts RNA `U` to `T` before
+  the pipeline, like the terminal does. `views.py` turns engine results
+  into the JSON the page draws. Large lists are paged through the
+  registered function `page`, so one message never carries a whole genome
+  result. Registered functions: `load_text`, `select_record`,
+  `list_records`, `declare_type`, `run_overview`, `run_orfs`,
+  `genetic_codes`, `page`, `select_orf`, `session_state`, `restore`.
+- **Worker and client.** `EngineClient` boots the worker, serializes
+  calls and reports a status (`loading`, `ready`, `busy`, `restarting`,
+  `failed`). Cancelling a running analysis terminates the worker, starts
+  a new one and restores the session from the state the page keeps
+  (`session_state`, `restore`); a failed restore is reported as an error
+  and not hidden.
+- **Self-hosted engine.** `npm run build:engine` builds the Synapse wheel
+  (`pip wheel`, so it needs Python; set `PYTHON` if `python` is not on
+  PATH), copies the pinned Pyodide runtime from `node_modules`, the bridge
+  sources and the example files into `web/public/app/engine/` and
+  `web/public/app/examples/` (both git-ignored), and writes
+  `manifest.json` (wheel name, Pyodide version, file list). The browser
+  loads nothing from a third-party host.
+- **Persistence.** The session is autosaved to IndexedDB (key `current`,
+  version 1) and can be exported and imported as a project file whose
+  schema is validated before anything replaces the open session. Sequences
+  stay in the browser.
+- **Identity job.** `web/engine/identity/run.mjs` runs the characterization
+  scenarios of `tests/` inside Pyodide (under Node), installed from the
+  built wheel, and compares each result with the committed snapshots using
+  the comparison function of the native test. Scenarios that legitimately
+  differ in the browser (paths, `os.link`) are listed with a reason in
+  `expected_differences.json`; anything else, and any missing scenario,
+  fails the job. `--self-check` alters a copy of a snapshot and must fail.
+  CI job `web` runs the bridge tests, `npm run check`, the unit tests, the
+  end-to-end tests and the identity job.
+- **Tests of the web layer.** Native: `web/engine/tests`. Vitest:
+  `web/tests/unit`. Playwright: `web/tests/e2e` (includes an axe
+  accessibility scan of the main views).
+- **Limits of plan 1.** Two analysis views exist (sequence overview and
+  ORFs). The other analyses, the public website pages, BLAST and
+  literature search from the browser follow in plans 2 to 5
+  (`docs/PHASE11_CONTINUATION.md`).

@@ -3428,3 +3428,29 @@ in `docs/BENCHMARKS.md` (more than 600 s before, 137 s after) is measured.
   translated to the new IDs with the one-to-one map of old and new
   commits; no old ID remains.
 - From here on the rule "no history rewrite" applies again.
+
+## Phase 11, plan 1 – web foundation (2026-11-27)
+
+Branch `web/01-foundation`, from `main` at `44b51a9`. **No scientific result
+and no default changed.** `analyses/`, `core/`, `tests/` and the golden and
+characterization snapshots are unchanged; the Python suite passes as before.
+
+- Added `web/`: the browser application (Astro, Svelte, TypeScript), the
+  Python bridge to the unchanged package (`web/engine/synapse_bridge`), the
+  engine assembly script, and Vitest, Playwright and identity tests. The
+  engine runs in Pyodide inside a Web Worker, self-hosted. Layers, bridge,
+  worker and identity job: `docs/ARCHITECTURE.md` section 10.
+- Two analysis views: sequence overview and ORF analysis, each with its
+  method and limits; autosave in the browser; project files.
+- CI: a job `web` was added to `.github/workflows/ci.yml`. It has only been
+  run locally, not on GitHub.
+- Behaviors of the web layer decided during the work, where they differ from
+  the written plan, are listed in `docs/PHASE11_CONTINUATION.md` (rulings).
+- Evidence that the browser engine gives the same results: the identity job
+  ran 636 characterization scenarios inside Pyodide; 632 were identical and
+  4 differ in the browser for listed reasons (all in the BLAST
+  environment checks: install paths and `os.link`); 0 unexpected. The
+  numbers are from the run of 2026-11-27 (see
+  `docs/PHASE11_CONTINUATION.md`, "Test results").
+- Not done in this plan: the other analyses in the browser, the public
+  website, BLAST and literature search from the browser, any deployment.

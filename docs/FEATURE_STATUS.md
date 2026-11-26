@@ -534,3 +534,23 @@ explicitly not implemented.
    status, check the row against line coverage (Phase 7, 2026-11-17: the
    check found rows marked "Execution-tested" whose functions no test ran,
    and rows marked "Reachable" whose views tests had driven).
+
+---
+
+## 19. Web application (Phase 11, plan 1; branch `web/01-foundation`, not published)
+
+Sections 1 to 18 describe the terminal software. This section lists what
+exists in the browser version under `web/`. It runs the same engine, so the
+scientific status of an analysis is the one in its section above; the rows
+here state only the status of the web interface and the bridge.
+
+| Web feature | Engine behind it | Implementation | Execution | Notes |
+|---|---|---|---|---|
+| Engine in the browser (Pyodide, Web Worker, cancel with restore) | all | Implemented | Execution-tested (Vitest, Playwright, `web/engine/tests`) | Self-hosted; no third-party host is contacted. |
+| Same results as native CPython | characterization scenarios | Implemented | Integration-tested: identity job, 636 scenarios inside Pyodide | 4 listed differences, all BLAST environment checks (paths, `os.link`); 0 unexpected. Run locally under Node, not in a browser page. |
+| Sequence loading (paste, file, examples), record switcher, type declaration | section 1, `core.alphabets` | Implemented | Execution-tested | Mirrors the terminal's type rules. |
+| Sequence overview with method and limits | section 2 | Implemented | Execution-tested | The sequence tab (viewer, motif search) is plan 2. |
+| ORF analysis (six-frame and circular maps, table, selection, CSV) | section 3 | Implemented | Execution-tested | Handing an ORF on to RNA or protein is plan 2. |
+| Autosave in the browser; project file (export, import, validation) | none | Implemented | Execution-tested | Not tested with browsers other than the one named in `docs/PHASE11_CONTINUATION.md`. |
+| RNA, protein, restriction, cloning, primer, mutation, variants, reports, literature, BLAST in the browser | sections 4 to 13 | Not implemented | Not applicable | Plans 2 to 4. CRISPR and the AI Experiment Planner stay excluded (owner decision). |
+| Public website and deployment | none | Not implemented | Not applicable | Plan 5. |

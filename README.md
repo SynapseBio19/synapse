@@ -88,6 +88,25 @@ On Linux and macOS the interpreter is `.venv/bin/python`. NCBI BLAST+ is a
 separate download from NCBI and is needed only for local BLAST and the
 tests that use it.
 
+## Web version (in development)
+
+A browser version is being built under `web/`. It runs the unchanged
+Python package in the browser (Pyodide), so results are meant to be the
+same as the terminal's, and sequences do not leave the computer. Plan 1
+of 5 is done: the application shell, sequence loading, the sequence
+overview, ORF analysis, autosave in the browser and project files. Nothing
+is published yet and the other analyses are not available in the browser.
+Details: `docs/ARCHITECTURE.md` section 10 and `docs/PHASE11_CONTINUATION.md`.
+
+```bash
+cd web && npm ci && npm run dev
+```
+
+`npm run dev` first runs `npm run build:engine`, which builds the Synapse
+wheel with `python -m pip wheel`. It needs Python on the PATH; if `python`
+is not the right command, set the environment variable `PYTHON` to the
+interpreter. The terminal version above does not need Node.js.
+
 ## Dependencies
 
 | Kind | What | Needed for |
