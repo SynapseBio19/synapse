@@ -46,16 +46,22 @@
     const x0 = 1, x1 = Math.max(length, x0 + 1);
     const px = (x: number) => L + ((x - x0) / (x1 - x0)) * (W - L - R);
     const py = (y: number) => H - B - ((y - lo) / (hi - lo)) * (H - T - B);
-    let path = "";
-    let open = false;
+    // Runs of resolved windows; a run of one window has no line and is drawn as a marker.
+    const runs: [number, number][][] = [];
+    let current: [number, number][] | null = null;
     for (const [x, y] of points) {
-      if (y === null) { open = false; continue; }
-      path += `${open ? "L" : "M"}${px(x).toFixed(1)},${py(y).toFixed(1)}`;
-      open = true;
+      if (y === null) { current = null; continue; }
+      if (!current) { current = []; runs.push(current); }
+      current.push([x, y]);
     }
+    const path = runs
+      .filter((r) => r.length > 1)
+      .map((r) => r.map(([x, y], i) => `${i === 0 ? "M" : "L"}${px(x).toFixed(1)},${py(y).toFixed(1)}`).join(""))
+      .join("");
+    const dots = runs.filter((r) => r.length === 1).map(([[x, y]]) => ({ x: px(x), y: py(y) }));
     const yTicks = [0, 1, 2, 3, 4].map((i) => lo + ((hi - lo) * i) / 4);
     const xTicks = [0, 1, 2, 3, 4].map((i) => (i === 0 ? x0 : Math.round(x0 + ((x1 - x0) * i) / 4)));
-    return { px, py, path, yTicks, xTicks };
+    return { px, py, path, dots, yTicks, xTicks };
   });
   const fmt = (v: number | null) => (v === null ? "n/a" : `${formatFixed(v, digits)}${unit ? " " + unit : ""}`);
   const pos = (p: Position | null | undefined) => (p ? `${formatInt(p.start)}–${formatInt(p.end)}` : "");
@@ -85,6 +91,7 @@
         <line x1={L} x2={W - R} y1={geom.py(reference)} y2={geom.py(reference)} class="ref" />
       {/if}
       <path d={geom.path} class="line" />
+      {#each geom.dots as d}<circle cx={d.x} cy={d.y} r="2.5" class="dot" />{/each}
       <text x={(L + W - R) / 2} y={H - 6} text-anchor="middle" class="label">Position (bp, 1-based window start)</text>
       <text transform="translate(12 {(T + H - B) / 2}) rotate(-90)" text-anchor="middle" class="label">{yLabel}</text>
     </svg>
@@ -110,6 +117,7 @@
   .grid { stroke: var(--line); }
   .axis { stroke: var(--muted); }
   .line { fill: none; stroke: var(--cyan); stroke-width: 1.6; }
+  .dot { fill: var(--cyan); }
   .ref { stroke: var(--yellow); stroke-width: 1.2; stroke-dasharray: 5 4; }
   .tick { fill: var(--muted); font-size: 11px; }
   .label { fill: var(--muted); font-size: 12px; }

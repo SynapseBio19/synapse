@@ -33,3 +33,12 @@ describe("GcProfile with unresolved windows", () => {
     expect(container.textContent).toContain("No windows could be resolved");
   });
 });
+
+describe("GcProfile isolated windows", () => {
+  it("draws a resolved window between two unresolved ones as a marker", () => {
+    const points: [number, number | null][] = [[1, null], [2, 55], [3, null], [4, 50], [5, 52], [6, null]];
+    const { container } = render(GcProfile, { ...base, points });
+    expect(container.querySelectorAll("circle.dot")).toHaveLength(1);
+    expect(container.querySelector("path.line")!.getAttribute("d")).toMatch(/^M[\d.,]+L[\d.,]+$/);
+  });
+});
