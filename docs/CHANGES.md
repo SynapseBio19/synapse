@@ -3442,8 +3442,11 @@ characterization snapshots are unchanged; the Python suite passes as before.
   worker and identity job: `docs/ARCHITECTURE.md` section 10.
 - Two analysis views: sequence overview and ORF analysis, each with its
   method and limits; autosave in the browser; project files.
-- CI: a job `web` was added to `.github/workflows/ci.yml`. It has only been
-  run locally, not on GitHub.
+- CI: a job `web` was added to `.github/workflows/ci.yml`. Its first run on
+  GitHub (commit `52012e7`) failed in one browser test that timed out on the
+  slower runner; the cause was an app behavior (a finishing load closed a
+  start page the user had opened again), fixed in the follow-up commit with
+  a test that fails without the fix.
 - Behaviors of the web layer decided during the work, where they differ from
   the written plan, are listed in `docs/PHASE11_CONTINUATION.md` (rulings).
 - Evidence that the browser engine gives the same results: the identity job

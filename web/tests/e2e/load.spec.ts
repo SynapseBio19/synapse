@@ -38,7 +38,26 @@ test("dropping dna.fasta gives 14 records in the switcher, each with its type", 
   await expect(switcher.locator("option").first()).toHaveText(/TEST_8_.* · [\d,]+ bp · (linear|circular) · DNA/);
 });
 
+test("a start page opened again during a running load stays open", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/app?test=1");
+  await page.getByRole("button", { name: "Test gene with variants (example)" }).click();
+  // "Load sequence" right away, while the example is still loading (engine boot, load, overview).
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  expect(await page.evaluate(() => (window as unknown as { __session: { loading: boolean } }).__session.loading)).toBe(true);
+  const switcher = page.getByRole("combobox", { name: "Record" });
+  await expect(switcher.locator("option")).toHaveCount(14, { timeout: 60_000 });
+  await page.waitForFunction(
+    () => (window as unknown as { __session: { loading: boolean } }).__session.loading === false,
+    undefined,
+    { timeout: 60_000 },
+  );
+  await expect(page.getByRole("button", { name: "pUC19 plasmid (example)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "pUC19 plasmid (example)" })).toBeEnabled();
+});
+
 test("the example buttons, a second file and switching records work", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto("/app");
   await page.getByRole("button", { name: "Test gene with variants (example)" }).click();
   const switcher = page.getByRole("combobox", { name: "Record" });

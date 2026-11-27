@@ -1,21 +1,25 @@
 # Phase 11 continuation: web plan 1 of 5 (foundation)
 
-**Date:** 2026-11-27. **Branch:** `web/01-foundation` (from `main` at
-`44b51a9`). **Last updated:** in the final-review fix wave, on top of
-`9e4b0be`; this text is part of the last commit of that wave (see "Final
-review" below; `git log` shows the current tip). Resume from here.
+**Date:** 2026-11-27. **Branch:** built on `web/01-foundation` (from `main`
+at `44b51a9`), fast-forward merged into `main` at `52012e7` and pushed to
+GitHub with the owner's approval; the work branch is deleted. A follow-up
+commit fixes the one CI failure (see "First CI run on GitHub"). Resume from
+here; `git log` shows the current tip.
 
 ## What has and has not happened
 
-- **Nothing of the web work is pushed to GitHub.** The branch exists only on
-  the owner's PC. `main` is untouched.
-- **The CI job `web` has never run on GitHub.** Its commands were run only
-  locally. Risks that only GitHub can settle: the action versions in the job
-  (`setup-node@v7`) and `pip wheel` build isolation on the runner.
-- **Playwright ran locally against Microsoft Edge** (`PW_CHANNEL=msedge`).
-  Chromium is not installed on this PC; CI installs it
-  (`npx playwright install --with-deps chromium`). No test has run in
-  Chromium, Firefox or Safari.
+- **The web work is on GitHub** (`main`, pushed 2026-11-27).
+- **First CI run on GitHub** (commit `52012e7`): every job passed except the
+  browser tests of job `web`. One test ("the example buttons, a second file
+  and switching records work") timed out on the slower runner: a load that
+  finished after the user had re-opened the start page closed it again, and
+  the test's 30-second limit was shorter than its own 60-second waits. The
+  follow-up commit fixes the app (the start page stays open when the user
+  opened it during a load) and adds a test that fails without the fix. The
+  identity step had not run in that CI run because it comes after the browser
+  tests.
+- **Playwright ran locally against Microsoft Edge** (`PW_CHANNEL=msedge`);
+  on GitHub it runs in Chromium. No test has run in Firefox or Safari.
 - The identity job runs the engine under Node, not in a browser page. In a
   real browser the engine ran only in the Playwright tests and in the spike
   (`docs/superpowers/specs/2026-11-26-spike-findings.md`).
@@ -180,9 +184,6 @@ the unpruned bridge results, the worker-protocol "fatal" comment (see
 - A drop outside the drop zone navigates away and loses the session; the
   drop zone flickers on dragleave; the drop handler is untested.
 - A clear can race an in-flight save.
-- A load that finishes after the user re-opened the start page ("Load
-  sequence" while the example's overview still runs) closes the start page
-  again; the e2e test now waits for the overview first.
 - A late Open can replace a newer session (`pendingProject` survives a
   later load); the open-project dialog does not take focus.
 - A project file without `sha256` is accepted; project files have no size
@@ -252,8 +253,6 @@ the unpruned bridge results, the worker-protocol "fatal" comment (see
 **Process and documentation**
 - The RED run of the e2e tests (Task 5) and of the bridge dispatcher
   (Task 2) was not captured before the code was written.
-- CI job `web` has not run on GitHub (`setup-node@v7`, `pip wheel` build
-  isolation); see "What has and has not happened" above.
 - The summary table of `docs/FEATURE_STATUS.md` still says 659 automated
   tests; the suite has 722 (pre-existing line, not rewritten in task 11).
 

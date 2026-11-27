@@ -95,8 +95,8 @@ Python package in the browser (Pyodide), so results are meant to be the
 same as the terminal's, and sequences do not leave the computer. Plan 1
 of 5 is done: the application shell, sequence loading, the sequence
 overview, ORF analysis, autosave in the browser and project files. The web
-version is not deployed yet, its branch has not been pushed, and the
-other analyses are not available in the browser.
+version is not deployed yet, and the other analyses are not available in
+the browser.
 Details: `docs/ARCHITECTURE.md` section 10 and `docs/PHASE11_CONTINUATION.md`.
 
 ```bash

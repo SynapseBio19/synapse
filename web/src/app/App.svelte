@@ -164,8 +164,8 @@
     session.attach(client);
     // After the first load the app opens a module, as the terminal does: the overview for
     // nucleotide records, the Protein module for a protein record.
+    // The start page itself is closed by load() when the load finishes.
     session.onFirstLoad = (record) => {
-      startOpen = false;
       current = moduleFor(record);
     };
     const off = client.onStatus((next) => (status = next));
@@ -186,10 +186,22 @@
     };
   });
 
-  /** A load that leaves records behind closes the start page. */
+  /** Counts the user's openings of the start page ("Load sequence"). */
+  let startOpenings = 0;
+
+  function openStart() {
+    startOpenings += 1;
+    startOpen = true;
+  }
+
+  /**
+   * A load that leaves records behind closes the start page, unless the user opened the start
+   * page again while the load was still running (they want to load something else).
+   */
   async function load(action: () => Promise<unknown>) {
+    const openings = startOpenings;
     await action();
-    if (session.records.length > 0) startOpen = false;
+    if (session.records.length > 0 && startOpenings === openings) startOpen = false;
   }
 </script>
 
@@ -209,7 +221,7 @@
     notices={session.notices}
     onCancel={() => session.cancel()}
     onDismiss={(notice) => session.dismissNotice(notice)}
-    onLoad={() => (startOpen = true)}
+    onLoad={openStart}
     onSave={saveProject}
     canSave={session.records.length > 0}
     {saveStatus}
