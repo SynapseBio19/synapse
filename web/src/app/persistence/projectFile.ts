@@ -132,15 +132,14 @@ export async function parseProjectFile(
       text: `This project was saved with Synapse ${version}; this is Synapse ${currentVersion}. Results are recomputed from the stored sequences and parameters.`,
     });
   }
+  // Record indices count records across all files in load order, not files, so only their type is checked
+  // here; the bridge rejects an out-of-range index after loading (shown as an input ERROR).
   const damaged = (field: string) =>
     new ProjectFileError(`This Synapse project file is damaged: ${field} is invalid.`);
   const selectedRecord = session.selected_record;
   if (
     selectedRecord !== null &&
-    (typeof selectedRecord !== "number" ||
-      !Number.isInteger(selectedRecord) ||
-      selectedRecord < 0 ||
-      selectedRecord >= records.length)
+    (typeof selectedRecord !== "number" || !Number.isInteger(selectedRecord) || selectedRecord < 0)
   ) {
     throw damaged("session.selected_record");
   }
@@ -152,7 +151,7 @@ export async function parseProjectFile(
   }
   if (!isObject(session.declared)) throw damaged("session.declared");
   for (const [index, type] of Object.entries(session.declared)) {
-    if (!/^[0-9]+$/.test(index) || Number(index) >= records.length || !DECLARED.includes(type as string)) {
+    if (!/^[0-9]+$/.test(index) || !DECLARED.includes(type as string)) {
       throw damaged("session.declared");
     }
   }

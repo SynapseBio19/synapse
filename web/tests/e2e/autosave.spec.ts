@@ -107,6 +107,43 @@ test("Save project downloads <identifier>.synapse.json; Clear all data and Open 
   await expect(page.getByTestId("recent-projects")).toContainText("project.synapse.json", { timeout: 15_000 });
 });
 
+test("a project with a later record of a multi-record file selected and declared opens again", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await page.goto("/app?test=1");
+  await page.getByRole("button", { name: "Test gene with variants (example)" }).click();
+  const switcher = page.getByRole("combobox", { name: "Record" });
+  await expect(switcher.locator("option")).toHaveCount(14, { timeout: 60_000 });
+  // Record 13 (engine index 12) of the one file dna.fasta is TEST_8_AMBIGUOUS.
+  await switcher.selectOption({ index: 12 });
+  await expect(page.getByRole("group", { name: "Declare the type" })).toBeVisible();
+  await page.getByRole("button", { name: "DNA", exact: true }).click();
+  await expect(switcher.locator("option").nth(12)).toHaveText(/^TEST_8_AMBIGUOUS · .* · DNA$/);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save project" }).click();
+  const path = info.outputPath("multi.synapse.json");
+  await (await download).saveAs(path);
+  const saved = JSON.parse(readFileSync(path, "utf8"));
+  expect(saved.records).toHaveLength(1);
+  expect(saved.session.selected_record).toBe(12);
+  expect(saved.session.declared).toEqual({ "12": "DNA" });
+
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await page.getByRole("button", { name: "Clear all data" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Clear all data" }).click();
+  await expect(page.getByRole("heading", { name: "Load a sequence" })).toBeVisible({ timeout: 30_000 });
+
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open project" }).click();
+  await (await chooser).setFiles(path);
+  await expect(switcher.locator("option")).toHaveCount(14, { timeout: 60_000 });
+  await expect(switcher).toHaveValue("12");
+  await expect(switcher.locator("option").nth(12)).toHaveText(/^TEST_8_AMBIGUOUS · .* · DNA$/);
+  expect(await page.evaluate(() => (window as any).__session.selected?.index)).toBe(12);
+  await expect(page.getByText("damaged")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("opening a project asks first; an invalid project leaves the session alone; a corrupt saved session shows an ERROR", async ({ page }, info) => {
   test.setTimeout(180_000);
   await page.goto("/app?test=1");
@@ -117,7 +154,7 @@ test("opening a project asks first; an invalid project leaves the session alone;
     records: [{ filename: "t.fasta", text: ">t\nACGTACGTAC\n", sha256: "" }],
     session: { selected_record: 0, selected_orf_key: null, params: {}, declared: {} }, results: [],
   });
-  const invalid = JSON.stringify({ ...JSON.parse(good), session: { selected_record: 5, selected_orf_key: null, params: {}, declared: {} } });
+  const invalid = JSON.stringify({ ...JSON.parse(good), session: { selected_record: -1, selected_orf_key: null, params: {}, declared: {} } });
   await page.getByRole("button", { name: "Load sequence" }).click();
 
   // An invalid file: ERROR naming the field, nothing replaced.
@@ -142,6 +179,19 @@ test("opening a project asks first; an invalid project leaves the session alone;
   await (await chooser).setFiles({ name: "t.synapse.json", mimeType: "application/json", buffer: Buffer.from(good) });
   await page.getByRole("alertdialog").getByRole("button", { name: "Open", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__session.records[0]?.length), { timeout: 60_000 }).toBe(10);
+
+  // A record index past the loaded records parses (indices count records, not files); the engine rejects it
+  // after loading and the app shows that as an ERROR with an empty session.
+  const outOfRange = JSON.stringify({ ...JSON.parse(good), session: { selected_record: 5, selected_orf_key: null, params: {}, declared: {} } });
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open project" }).click();
+  await (await chooser).setFiles({ name: "range.synapse.json", mimeType: "application/json", buffer: Buffer.from(outOfRange) });
+  await page.getByRole("alertdialog").getByRole("button", { name: "Open", exact: true }).click();
+  const rangeAlert = page.getByRole("alert").filter({ hasText: "No record with index 5." });
+  await expect(rangeAlert).toContainText("ERROR", { timeout: 60_000 });
+  await expect(rangeAlert).toContainText("Synapse starts with an empty session.");
+  expect(await page.evaluate(() => (window as any).__session.records.length)).toBe(0);
 
   // A corrupt stored session: ERROR, empty session, never a silent blank.
   await page.evaluate(

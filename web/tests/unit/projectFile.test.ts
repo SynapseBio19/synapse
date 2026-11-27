@@ -93,8 +93,8 @@ describe("project file", () => {
     };
     const cases: [(f: any) => void, string][] = [
       [(f) => (f.session.selected_record = 1.5), "session.selected_record"],
-      [(f) => (f.session.selected_record = 2), "session.selected_record"],
       [(f) => (f.session.selected_record = -1), "session.selected_record"],
+      [(f) => (f.session.selected_record = "0"), "session.selected_record"],
       [(f) => (f.session.selected_orf_key = 7), "session.selected_orf_key"],
       [(f) => (f.session.params = []), "session.params"],
       [(f) => (f.session.params = { orfs: 5 }), "session.params.orfs"],
@@ -107,6 +107,22 @@ describe("project file", () => {
       await expect(attempt).rejects.toThrow(field);
       await expect(attempt).rejects.toThrow("damaged");
     }
+  });
+
+  it("accepts record indices past the file count: they count records across all files", async () => {
+    // One file holding three records: index 2 is its third record, valid although there is one file.
+    // The bridge checks the range after loading (an out-of-range index is an input ERROR there).
+    const multi: SessionState = {
+      records: [{ filename: "three.fasta", text: ">a\nACGT\n>b\nGGCC\n>c\nTTAA\n" }],
+      selected_record: 2,
+      selected_orf_key: null,
+      params: {},
+      declared: { "1": "RNA", "2": "DNA" },
+    };
+    const file = await buildProjectFile(multi, meta);
+    const parsed = await parseProjectFile(JSON.stringify(file), "0.2.0.dev0");
+    expect(parsed.state).toEqual(multi);
+    expect(parsed.notices).toEqual([]);
   });
 
   it("names the file after the first record", () => {
