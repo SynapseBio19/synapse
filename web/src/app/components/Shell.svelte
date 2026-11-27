@@ -3,12 +3,15 @@
   import type { Snippet } from "svelte";
   import type { EngineStatus } from "../engine/protocol";
   import { labelOf, type ModuleId, type NoticeItem } from "../modules";
+  import type { SaveStatus } from "../persistence/autosave";
   import Notice from "./Notice.svelte";
   import Sidebar from "./Sidebar.svelte";
   import TopBar from "./TopBar.svelte";
 
-  let { status, notices = [], onCancel, onDismiss, onLoad, onSave, canSave = false, recordSwitcher, view, current = $bindable("overview") }: {
+  let { status, notices = [], onCancel, onDismiss, onLoad, onSave, canSave = false, recordSwitcher, view, current = $bindable("overview"), saveStatus = "saved" }: {
     status: EngineStatus;
+    /** The autosave state shown in the top bar. */
+    saveStatus?: SaveStatus;
     notices?: NoticeItem[];
     onCancel: () => void;
     onDismiss?: (notice: NoticeItem) => void;
@@ -25,7 +28,7 @@
 </script>
 
 <div class="shell" data-testid="app-root">
-  <TopBar {status} {onCancel} {onLoad} {onSave} {canSave} {recordSwitcher} />
+  <TopBar {status} {onCancel} {onLoad} {onSave} {canSave} {recordSwitcher} {saveStatus} />
   <div class="wrap">
     <Sidebar {current} onSelect={(id) => (current = id)} />
     <main>

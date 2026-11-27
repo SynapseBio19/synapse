@@ -1,14 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-  let { level, text, onDismiss }: {
+  let { level, text, onDismiss, id }: {
     level: "error" | "warning" | "note";
     text: string;
     onDismiss?: () => void;
+    /** For a notice that describes a form field (aria-describedby). */
+    id?: string;
   } = $props();
   const WORDS = { error: "ERROR", warning: "WARNING", note: "NOTE" } as const;
 </script>
 
-<div class="notice {level}" role={level === "error" ? "alert" : "status"}>
+<div class="notice {level}" {id} role={level === "error" ? "alert" : "status"}>
   <b>{WORDS[level]}</b> {text}
   {#if onDismiss}<button type="button" class="dismiss" aria-label={`Dismiss: ${text}`} onclick={onDismiss}>Dismiss</button>{/if}
 </div>

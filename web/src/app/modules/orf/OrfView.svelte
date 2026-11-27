@@ -64,10 +64,21 @@
     });
   });
 
+  /** True after a search was blocked because the minimum length is empty or not a number. */
+  let minLengthMissing = $state(false);
+
   function find(event?: SubmitEvent) {
     event?.preventDefault();
     if (!form) return;
-    const params: Record<string, unknown> = { ...form, min_length: Number(form.min_length), genetic_code: Number(form.genetic_code) };
+    // Never coerce: Number(null) and Number("") are 0, which the engine would accept as a minimum length.
+    const raw: unknown = form.min_length;
+    const minLength = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" ? Number(raw) : NaN;
+    if (!Number.isFinite(minLength)) {
+      minLengthMissing = true;
+      return;
+    }
+    minLengthMissing = false;
+    const params: Record<string, unknown> = { ...form, min_length: minLength, genetic_code: Number(form.genetic_code) };
     void session.run("orfs", params);
   }
 
@@ -145,7 +156,19 @@
       </div>
       <div class="field">
         <label for="{uid}-min">Minimum length (nt, stop included)</label>
-        <input id="{uid}-min" type="number" min="3" step="1" bind:value={form.min_length} />
+        <input
+          id="{uid}-min"
+          type="number"
+          min="3"
+          step="1"
+          required
+          aria-describedby={minLengthMissing ? `${uid}-min-note` : undefined}
+          bind:value={form.min_length}
+          oninput={() => (minLengthMissing = false)}
+        />
+        {#if minLengthMissing}
+          <Notice id="{uid}-min-note" level="note" text="Enter a minimum length." />
+        {/if}
       </div>
       <div class="field">
         <label for="{uid}-rank">Ranking</label>
@@ -251,6 +274,7 @@
   .settings input[type="number"] { width: 7rem; }
   .settings :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .settings .muted { margin: 0; }
+  .settings .field :global(.notice) { margin: 0; padding: 4px 8px; font-size: 12px; max-width: 14rem; }
   .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
   h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
   .tools { display: flex; gap: 8px; font-weight: 400; }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createAutosave } from "../../src/app/persistence/autosave";
+import { clearAllData, createAutosave, type SaveStatus } from "../../src/app/persistence/autosave";
 import * as db from "../../src/app/persistence/db";
 import type { SessionState } from "../../src/app/persistence/projectFile";
 
@@ -117,5 +117,71 @@ describe("autosave", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(errors).toHaveLength(1);
     vi.useRealTimers();
+  });
+
+  it("reports saving, saved and failed, so the top bar never claims a save that failed", async () => {
+    vi.useFakeTimers();
+    const statuses: SaveStatus[] = [];
+    let fail = false;
+    const autosave = createAutosave<SessionState>(
+      async () => {
+        if (fail) throw new Error("quota");
+      },
+      500,
+      () => undefined,
+      (s) => statuses.push(s),
+    );
+    expect(autosave.status).toBe("saved");
+    autosave.push(state(1));
+    expect(autosave.status).toBe("saving");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(autosave.status).toBe("saved");
+    fail = true;
+    autosave.push(state(2));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(autosave.status).toBe("failed");
+    // A cancelled change keeps the last outcome; the next good save clears the failure.
+    autosave.push(state(3));
+    autosave.cancel();
+    expect(autosave.status).toBe("failed");
+    fail = false;
+    autosave.push(state(4));
+    await autosave.flush();
+    expect(autosave.status).toBe("saved");
+    expect(statuses).toEqual(["saving", "saved", "saving", "failed", "saving", "failed", "saving", "saved"]);
+    vi.useRealTimers();
+  });
+});
+
+describe("Clear all data", () => {
+  function target() {
+    const onState = vi.fn();
+    return { onState: onState as ((s: SessionState) => void) | null, currentState: vi.fn(async () => state(7)), original: onState };
+  }
+
+  it("detaches the autosave while clearing and reports success", async () => {
+    const t = target();
+    const saved: SessionState[] = [];
+    const autosave = createAutosave<SessionState>(async (s) => void saved.push(s), 500);
+    autosave.push(state(1));
+    let during: unknown = "unset";
+    const ok = await clearAllData(t, autosave, async () => void (during = t.onState), () => undefined);
+    expect(ok).toBe(true);
+    expect(during).toBeNull();
+    await autosave.flush();
+    expect(saved).toEqual([]);
+  });
+
+  it("a failed clear restores the autosave, shows the error and saves the current session again", async () => {
+    const t = target();
+    const saved: SessionState[] = [];
+    const errors: unknown[] = [];
+    const autosave = createAutosave<SessionState>(async (s) => void saved.push(s), 500);
+    const ok = await clearAllData(t, autosave, async () => { throw new Error("blocked"); }, (e) => errors.push(e));
+    expect(ok).toBe(false);
+    expect(t.onState).toBe(t.original);
+    expect((errors[0] as Error).message).toBe("blocked");
+    await autosave.flush();
+    expect(saved).toEqual([state(7)]);
   });
 });

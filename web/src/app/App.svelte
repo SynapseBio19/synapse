@@ -11,7 +11,7 @@
   import OrfView from "./modules/orf/OrfView.svelte";
   import SelectedOrfBar from "./components/SelectedOrfBar.svelte";
   import { labelOf, type ModuleId, type NoticeItem } from "./modules";
-  import { createAutosave } from "./persistence/autosave";
+  import { clearAllData, createAutosave, type SaveStatus } from "./persistence/autosave";
   import * as db from "./persistence/db";
   import {
     buildProjectFile,
@@ -30,6 +30,7 @@
   /** False until the browser's saved session has been read; the load actions wait for it. */
   let storageChecked = $state(false);
   let recentNames: string[] = $state([]);
+  let saveStatus: SaveStatus = $state("saved");
   const autosave = createAutosave<SessionState>(
     (state) => db.saveSession(state),
     500,
@@ -38,6 +39,7 @@
         level: "warning",
         text: `The session could not be saved in this browser: ${errorText(error)}`,
       }),
+    (next) => (saveStatus = next),
   );
 
   function errorText(error: unknown): string {
@@ -143,15 +145,10 @@
   }
 
   async function clearAll() {
-    autosave.cancel();
-    session.onState = null;
-    try {
-      await db.clearAll();
-    } catch (error) {
-      session.addNotice({ level: "error", text: `The saved data could not be cleared: ${errorText(error)}` });
-      return;
-    }
-    location.reload();
+    const cleared = await clearAllData(session, autosave, () => db.clearAll(), (error) =>
+      session.addNotice({ level: "error", text: `The saved data could not be cleared: ${errorText(error)}` }),
+    );
+    if (cleared) location.reload();
   }
 
   onMount(() => {
@@ -215,6 +212,7 @@
     onLoad={() => (startOpen = true)}
     onSave={saveProject}
     canSave={session.records.length > 0}
+    {saveStatus}
     {recordSwitcher}
     {view}
   />

@@ -24,6 +24,17 @@ describe("Shell notices", () => {
   });
 });
 
+describe("Top bar save status", () => {
+  it("follows the autosave: saved, saving and not saved", async () => {
+    const view = render(Shell, { status: "ready", onCancel: () => {}, saveStatus: "saved" });
+    expect(screen.getByTestId("save-status").textContent).toBe("Saved in this browser");
+    await view.rerender({ status: "ready", onCancel: () => {}, saveStatus: "saving" });
+    expect(screen.getByTestId("save-status").textContent).toBe("Saving…");
+    await view.rerender({ status: "ready", onCancel: () => {}, saveStatus: "failed" });
+    expect(screen.getByTestId("save-status").textContent).toBe("Not saved — see the message");
+  });
+});
+
 describe("notice list helpers", () => {
   it("does not add an identical notice", () => {
     const once = addNotice([], err);

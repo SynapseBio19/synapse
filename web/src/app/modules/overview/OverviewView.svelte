@@ -19,7 +19,8 @@
     sequence_complexity: number;
     nucleotide_counts: Record<string, number>;
     nucleotide_percentages: Record<string, number>;
-    molecular_weight: { min: number; max: number; ambiguous: boolean; method: string };
+    /** The engine's estimate; ds_min/ds_max (= min/max) are double-stranded DNA values, ss_* single-stranded. */
+    molecular_weight: { ds_min: number; ds_max: number; min: number; max: number; ambiguous: boolean; method: string };
     summary: { cpg_islands: number; homopolymer_regions: number };
     homopolymers: { base: string; start_1_based: number; end_1_based: number; length: number }[];
     ambiguous_bases: Record<string, number>;
@@ -56,9 +57,18 @@
   const mwText = $derived.by(() => {
     const mw = data?.molecular_weight;
     if (!mw) return "";
-    const lo = formatInt(Math.round(mw.min)), hi = formatInt(Math.round(mw.max));
+    const lo = formatInt(Math.round(mw.ds_min ?? mw.min)), hi = formatInt(Math.round(mw.ds_max ?? mw.max));
     return lo === hi ? `${lo} Da` : `${lo}–${hi} Da`;
   });
+  // The terminal labels this "Estimated dsDNA MW". The engine runs the overview of an RNA record in the DNA
+  // alphabet (core/api.py _sequence_of, U as T, with a warning), so for RNA its value is that of the DNA form.
+  const mwNote = $derived(
+    data
+      ? record?.alphabet === "RNA"
+        ? `${data.molecular_weight.method}, for the DNA form of this RNA (U read as T)`
+        : data.molecular_weight.method
+      : undefined,
+  );
   const gcNote = $derived.by(() => {
     const r = data?.gc_content_range;
     return r?.ambiguous ? `Range with ambiguous bases: ${formatPercent(r.gc_min)} to ${formatPercent(r.gc_max)}` : undefined;
@@ -79,7 +89,7 @@
     <KpiCard label="Length" value={formatBp(data.length)} />
     <KpiCard label="GC content" value={formatPercent(data.gc_content)} note={gcNote} />
     <KpiCard label="Topology" value={record.topology} />
-    <KpiCard label="Molecular weight" value={mwText} note={data.molecular_weight.method} />
+    <KpiCard label="Molecular weight (dsDNA)" value={mwText} note={mwNote} />
     <KpiCard label="CpG islands" value={formatInt(data.summary.cpg_islands)} />
   </div>
 

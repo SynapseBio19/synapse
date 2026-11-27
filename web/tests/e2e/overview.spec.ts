@@ -11,7 +11,13 @@ test("pUC19: KPI cards, profiles and Method & limits come from the engine", asyn
   await expect(cards.getByText("2,686 bp", { exact: true })).toBeVisible({ timeout: 90_000 });
   await expect(cards.getByText("50.63 %", { exact: true })).toBeVisible();
   await expect(cards.getByText("circular", { exact: true })).toBeVisible();
-  await expect(cards.getByText("Molecular weight")).toBeVisible();
+  // The engine's min/max are its double-stranded estimate (ds_min/ds_max), as the terminal's "Estimated dsDNA MW".
+  const mwCard = cards.locator(".kpi", { hasText: "Molecular weight (dsDNA)" });
+  await expect(mwCard.locator(".l")).toHaveText("Molecular weight (dsDNA)");
+  const mw = await page.evaluate(() => (window as any).__session.results.overview.data.molecular_weight);
+  expect(mw.min).toBe(mw.ds_min);
+  await expect(mwCard.locator(".v")).toHaveText(`${Math.round(mw.ds_min).toLocaleString("en-US")} Da`);
+  await expect(mwCard.locator(".n")).toHaveText(mw.method);
   await expect(cards.getByText("CpG islands")).toBeVisible();
 
   // Composition with A/C/G/T labels, and both profiles drawn as SVG.

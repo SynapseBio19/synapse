@@ -2,10 +2,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { EngineStatus } from "../engine/protocol";
+  import type { SaveStatus } from "../persistence/autosave";
   import JobStatus from "./JobStatus.svelte";
 
-  let { status, onCancel, onLoad, onSave, canSave = false, recordSwitcher }: {
+  let { status, onCancel, onLoad, onSave, canSave = false, recordSwitcher, saveStatus = "saved" }: {
     status: EngineStatus;
+    /** The autosave state: the label never claims a save that failed. */
+    saveStatus?: SaveStatus;
     onCancel: () => void;
     onLoad?: () => void;
     /** Downloads the project file. */
@@ -13,6 +16,11 @@
     canSave?: boolean;
     recordSwitcher?: Snippet;
   } = $props();
+  const SAVE_LABELS: Record<SaveStatus, string> = {
+    saved: "Saved in this browser",
+    saving: "Saving…",
+    failed: "Not saved — see the message",
+  };
 </script>
 
 <header>
@@ -20,7 +28,7 @@
   {#if recordSwitcher}<div class="slot">{@render recordSwitcher()}</div>{/if}
   <button class="btn" type="button" onclick={onLoad}>＋ Load sequence</button>
   <div class="grow"></div>
-  <span class="saved">Saved in this browser</span>
+  <span class="saved" class:failed={saveStatus === "failed"} data-testid="save-status">{SAVE_LABELS[saveStatus]}</span>
   <JobStatus {status} {onCancel} />
   <button class="btn" type="button" disabled={!canSave} onclick={onSave}>Save project</button>
 </header>
@@ -32,6 +40,7 @@
   .logo span { color: var(--cyan); }
   .grow { flex: 1; }
   .saved { color: var(--muted); font-size: 13px; }
+  .saved.failed { color: var(--yellow); }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .btn:hover:not(:disabled) { background: var(--panel2); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
