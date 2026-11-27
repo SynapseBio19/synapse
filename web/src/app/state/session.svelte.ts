@@ -543,6 +543,18 @@ export class Session {
     // A cancelled run is the user's own action, not an error.
     if ((error as { kind?: string } | undefined)?.kind === "cancelled") return;
     this.addNotice({ level: "error", text: messageOf(error) });
+    // The engine stopped during this call and the client restarts it (the cancel path): once it is back, take
+    // records and selection from it, as after a cancel; a restore that failed is an ERROR of its own.
+    const restart = (error as { restart?: Promise<void> } | undefined)?.restart;
+    if (restart) {
+      void restart.then(
+        () => this.resync(),
+        (failure) => {
+          this.addNotice({ level: "error", text: messageOf(failure) });
+          return this.resync();
+        },
+      );
+    }
   }
 }
 

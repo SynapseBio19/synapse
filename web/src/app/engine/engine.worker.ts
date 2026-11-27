@@ -65,6 +65,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     const json = pyodide.runPython("_call(_request_text)") as string;
     post({ id: request.id, kind: "result", json });
   } catch (error) {
+    // handle() never raises for a Python error, so this is Pyodide itself failing: the page restarts the worker.
     post({ id: request.id, kind: "fatal", message: error instanceof Error ? error.message : String(error) });
   }
 };

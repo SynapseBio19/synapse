@@ -145,6 +145,25 @@ class SessionTests(unittest.TestCase):
         self.assertIsNone(call("session_state")["selected_orf_key"])
         self.assertNotEqual(session_module.session.pipeline.get_rna_source_dna()[1], "Selected ORF")
 
+    def test_results_keep_only_the_latest_per_module(self):
+        load_puc19()
+        call("select_record", index=0)
+        call("run_overview")
+        call("run_orfs", genetic_code=11)
+        latest = call("run_orfs", genetic_code=11, min_length=300)
+        held = session_module.session.results
+        self.assertEqual(sorted(held), sorted(["overview-1", latest["result_id"]]))
+        # The current ORF run still pages and selects.
+        page = call("page", result_id=latest["result_id"], field="orfs", offset=0, limit=2)
+        self.assertEqual(page["items"], latest["data"]["orfs"][:2])
+        self.assertEqual(call("select_orf", key=latest["data"]["orfs"][0]["key"])["rank"], 1)
+        # A record switch drops the results of the previous record.
+        call("select_record", index=0)
+        self.assertEqual(session_module.session.results, {})
+        call("run_orfs")
+        modules = [result_id.split("-")[0] for result_id in session_module.session.results]
+        self.assertEqual(modules, ["orfs"])
+
     def test_select_unknown_orf_is_input_error(self):
         load_puc19()
         call("select_record", index=0)

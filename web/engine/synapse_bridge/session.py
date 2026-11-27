@@ -31,6 +31,8 @@ class Session:
     sources: list[dict] = field(default_factory=list)  # {"filename", "text"} per load
     selected_index: Optional[int] = None
     pipeline: Optional[SynapsePipeline] = None
+    # The latest result per module for the selected record, by result id; older ones are dropped so the
+    # wasm heap does not keep every run of the session. The pipeline keeps its own copy (store_result).
     results: dict[str, AnalysisResult] = field(default_factory=dict)
     params: dict[str, dict] = field(default_factory=dict)
     # ORFs of the last ORF run for the selected record, as JSON-safe dicts with keys.
@@ -131,6 +133,7 @@ def _select_record(index: int) -> dict:
     pipeline.attach_record(record)
     session.selected_index = index
     session.pipeline = pipeline
+    session.results = {}
     session.orf_run = None
     session.orfs = []
     session.raw_orfs = {}
@@ -170,6 +173,15 @@ def _new_result_id(module: str) -> str:
     return f"{module}-{session.counter}"
 
 
+def _keep_result(module: str, result: AnalysisResult) -> str:
+    """Hold `result` as the module's only result; return its new id."""
+    result_id = _new_result_id(module)
+    prefix = f"{module}-"
+    session.results = {key: value for key, value in session.results.items() if not key.startswith(prefix)}
+    session.results[result_id] = result
+    return result_id
+
+
 def _decimate(profile: list, value_key: str) -> dict:
     total = len(profile)
     if total <= MAX_PROFILE_POINTS:
@@ -186,8 +198,7 @@ def run_overview(profile_window: int = 100, profile_step: int = 1) -> dict:
     record = _require_record()
     result = api.sequence_overview(record, profile_window=profile_window, profile_step=profile_step)
     session.pipeline.store_result(result)
-    result_id = _new_result_id("overview")
-    session.results[result_id] = result
+    result_id = _keep_result("overview", result)
     session.params["overview"] = {"profile_window": profile_window, "profile_step": profile_step}
     data = dict(result.data)
     data["gc_profile"] = _decimate(data.get("gc_profile") or [], "gc_content")
@@ -204,8 +215,7 @@ def run_orfs(**find_orfs_kwargs: Any) -> dict:
     record = _require_record()
     result = api.find_orfs(record, **find_orfs_kwargs)
     session.pipeline.store_result(result)
-    result_id = _new_result_id("orfs")
-    session.results[result_id] = result
+    result_id = _keep_result("orfs", result)
     session.params["orfs"] = dict(find_orfs_kwargs)
     raw = result.data.get("orfs", [])
     data = to_jsonable(result.data)

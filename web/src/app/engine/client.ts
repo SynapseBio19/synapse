@@ -9,6 +9,8 @@ export type { EngineStatus } from "./protocol";
 interface Pending {
   resolve(value: unknown): void;
   reject(error: unknown): void;
+  /** True for a bridge call, unset for a boot. */
+  call?: boolean;
 }
 
 interface Queued extends Pending {
@@ -78,10 +80,17 @@ export class EngineClient {
    */
   async cancel(): Promise<void> {
     if (!this.running || !this.worker) return;
-    this.worker.terminate();
+    await this.restart(new EngineError("cancelled", "The run was cancelled."), "after cancelling");
+  }
+
+  /**
+   * The cancel path: terminates the worker, rejects what is still pending with `reason`, boots a fresh worker and
+   * restores the last session state before the queued calls run.
+   */
+  private async restart(reason: EngineError, context: string): Promise<void> {
+    this.worker?.terminate();
     this.worker = undefined;
-    const cancelled = new EngineError("cancelled", "The run was cancelled.");
-    for (const entry of this.pending.values()) entry.reject(cancelled);
+    for (const entry of this.pending.values()) entry.reject(reason);
     this.pending.clear();
     this.running = false;
     this.booted = false;
@@ -94,13 +103,10 @@ export class EngineClient {
         try {
           await this.send("restore", { state: this.restoreState });
         } catch (error) {
-          // A crash during the restore already failed the engine.
+          // A crash or a fatal reply during the restore already failed the engine.
           if (this.status === "failed" || !this.worker) throw error;
           const detail = error instanceof Error ? error.message : String(error);
-          restoreError = new EngineError(
-            "internal",
-            `The session could not be restored after cancelling: ${detail}`,
-          );
+          restoreError = new EngineError("internal", `The session could not be restored ${context}: ${detail}`);
         }
       }
     } catch (error) {
@@ -153,7 +159,24 @@ export class EngineClient {
     if (message.kind === "booted") {
       entry.resolve({ ready_s: message.ready_s });
     } else if (message.kind === "fatal") {
-      entry.reject(new EngineError("internal", message.message));
+      if (!entry.call) {
+        // The boot failed: boot() or the restart fails the engine.
+        entry.reject(new EngineError("internal", message.message));
+      } else if (!this.booted) {
+        // The restore of a restart broke the fresh runtime too: the engine has failed.
+        const error = new EngineError("internal", message.message);
+        this.fail(error);
+        entry.reject(error);
+      } else {
+        // Pyodide itself broke during a call: every later call would reach a dead runtime. Restart it the way a
+        // cancel does; the queued calls run after the restore.
+        const restart = this.restart(
+          new EngineError("internal", `The engine stopped and was restarted: ${message.message}`),
+          "after the restart",
+        );
+        restart.catch(() => undefined);
+        entry.reject(new EngineError("internal", `The engine stopped and was restarted: ${message.message}`, restart));
+      }
     } else {
       const reply = JSON.parse(message.json) as {
         ok?: unknown;
@@ -169,7 +192,7 @@ export class EngineClient {
     if (!worker) return Promise.reject(new EngineError("internal", "The engine is not running."));
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
-      this.pending.set(id, { resolve, reject });
+      this.pending.set(id, { resolve, reject, call: true });
       worker.postMessage({ id, kind: "call", fn, args: JSON.stringify(args) } satisfies WorkerRequest);
     });
   }

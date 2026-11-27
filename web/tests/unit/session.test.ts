@@ -661,6 +661,58 @@ describe("Session ORF search", () => {
     expect(session.statusOf("orfs")).toBe("cancelled");
   });
 
+  it("a run the engine stopped on shows the ERROR and resyncs once the engine was restarted", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    await session.run("orfs", { genetic_code: 11 });
+    expect(session.hasCurrentOrfs()).toBe(true);
+    let finish!: () => void;
+    const restart = new Promise<void>((resolve) => (finish = resolve));
+    const original = client.call;
+    client.call = (async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "run_overview")
+        throw new EngineError("internal", "The engine stopped and was restarted: out of memory", restart);
+      return original(fn, args);
+    }) as typeof client.call;
+    await session.run("overview");
+    expect(session.notices).toEqual([
+      { level: "error", text: "The engine stopped and was restarted: out of memory" },
+    ]);
+    const listed = client.calls.filter((c) => c.fn === "list_records").length;
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // Like after a cancel: the engine no longer holds the ORF result, so the page drops it.
+    expect(client.calls.filter((c) => c.fn === "list_records").length).toBe(listed + 1);
+    expect(session.results.orfs).toBeUndefined();
+    expect(session.records.map((r) => r.identifier)).toEqual(["a"]);
+  });
+
+  it("a restart that could not restore the session adds its ERROR and empties the store like the engine", async () => {
+    const { client } = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const restart = Promise.reject(
+      new EngineError("internal", "The session could not be restored after the restart: bad state"),
+    );
+    restart.catch(() => undefined);
+    const original = client.call;
+    client.call = (async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "run_overview")
+        throw new EngineError("internal", "The engine stopped and was restarted: out of memory", restart);
+      return original(fn, args);
+    }) as typeof client.call;
+    client.setEngineRecords([], null);
+    await session.run("overview");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.notices.map((n) => n.text)).toEqual([
+      "The engine stopped and was restarted: out of memory",
+      "The session could not be restored after the restart: bad state",
+    ]);
+    expect(session.records).toEqual([]);
+    expect(session.selected).toBeNull();
+  });
+
   it("pageOrfs asks the bridge for a page of the ORF result", async () => {
     const { client } = orfClient();
     const session = new Session(client);

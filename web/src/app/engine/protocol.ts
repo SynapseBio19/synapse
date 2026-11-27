@@ -8,10 +8,17 @@ export type EngineErrorKind = "input" | "internal" | "cancelled";
 
 export class EngineError extends Error {
   readonly kind: EngineErrorKind;
-  constructor(kind: EngineErrorKind, message: string) {
+  /**
+   * Set when the engine stopped during this call and the client restarted it: settles once the restart and the
+   * restore are done (rejects with an internal EngineError when the session could not be restored or the
+   * engine failed).
+   */
+  readonly restart?: Promise<void>;
+  constructor(kind: EngineErrorKind, message: string, restart?: Promise<void>) {
     super(message);
     this.name = "EngineError";
     this.kind = kind;
+    if (restart) this.restart = restart;
   }
 }
 
@@ -23,5 +30,7 @@ export type WorkerResponse =
   | { id: number; kind: "booted"; ready_s: number }
   // `json` is the JSON text of {id, ok} or {id, error: {kind, message}}.
   | { id: number; kind: "result"; json: string }
-  // Boot or transport failure; the worker cannot be used any more.
+  // A JavaScript-level failure: the boot failed, or Pyodide itself broke during a call (the Python bridge catches
+  // every Python exception, so this is e.g. a wasm out-of-memory). The worker cannot be used any more: after a
+  // boot the engine fails; after a call the client restarts the worker and restores the last session state.
   | { id: number; kind: "fatal"; message: string };

@@ -267,6 +267,90 @@ describe("EngineClient", () => {
     expect(client.status).toBe("failed");
   });
 
+  it("a fatal reply to a call rejects it, restarts the worker, restores and runs the next call", async () => {
+    const { client, statuses } = makeClient();
+    await client.boot();
+    const state = { records: [{ filename: "x.fasta", text: ">x\nACGT\n" }] };
+    client.setRestoreState(state);
+    const running = client.call("run_orfs").then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
+    const queued = client.call("list_records");
+    await tick();
+    const old = FakeWorker.instances[0];
+    old.emit({ id: old.calls()[0].id, kind: "fatal", message: "RangeError: out of memory" });
+    const error = await running;
+    expect(error).toBeInstanceOf(EngineError);
+    expect(error.kind).toBe("internal");
+    expect(error.message).toBe("The engine stopped and was restarted: RangeError: out of memory");
+    expect(error.restart).toBeInstanceOf(Promise);
+    await tick();
+    expect(old.terminated).toBe(true);
+    const fresh = FakeWorker.instances[1];
+    expect(fresh.posted.map((m) => m.kind)).toEqual(["boot", "call"]);
+    expect(fresh.calls()[0].fn).toBe("restore");
+    expect(JSON.parse(fresh.calls()[0].args!)).toEqual({ state });
+    fresh.reply(fresh.calls()[0].id, { ok: {} });
+    await error.restart;
+    // The queued call runs on the new worker after the restore; later calls work too.
+    await tick();
+    expect(fresh.calls().map((m) => m.fn)).toEqual(["restore", "list_records"]);
+    fresh.reply(fresh.calls()[1].id, { ok: "listed" });
+    await expect(queued).resolves.toBe("listed");
+    const next = client.call("session_state");
+    await tick();
+    fresh.reply(fresh.calls()[2].id, { ok: "state" });
+    await expect(next).resolves.toBe("state");
+    await tick();
+    expect(client.status).toBe("ready");
+    expect(statuses).toEqual(["ready", "busy", "restarting", "ready", "busy", "ready", "busy", "ready"]);
+  });
+
+  it("a fatal reply whose restart fails leaves the engine failed", async () => {
+    let count = 0;
+    const client = new EngineClient(() => {
+      const worker = new FakeWorker();
+      if (++count === 2) {
+        worker.autoBoot = false;
+        const post = worker.postMessage.bind(worker);
+        worker.postMessage = (m) => {
+          post(m);
+          queueMicrotask(() => worker.emit({ id: m.id, kind: "fatal", message: "no pyodide" }));
+        };
+      }
+      return worker as unknown as Worker;
+    });
+    await client.boot();
+    const running = client.call("a").then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
+    await tick();
+    const old = FakeWorker.instances[0];
+    old.emit({ id: old.calls()[0].id, kind: "fatal", message: "wasm trap" });
+    const error = await running;
+    expect(error.message).toBe("The engine stopped and was restarted: wasm trap");
+    await expect(error.restart).rejects.toMatchObject({ kind: "internal", message: "no pyodide" });
+    expect(client.status).toBe("failed");
+    await expect(client.call("b")).rejects.toBeInstanceOf(EngineError);
+  });
+
+  it("a fatal reply to the restore after a restart fails the engine", async () => {
+    let count = 0;
+    const client = new EngineClient(() => {
+      const worker = new FakeWorker();
+      count += 1;
+      return worker as unknown as Worker;
+    });
+    await client.boot();
+    client.setRestoreState({ records: [] });
+    const running = client.call("a").catch((e: EngineError) => e);
+    await tick();
+    const cancelling = client.cancel().then(() => { throw new Error("expected a rejection"); }, (e: EngineError) => e);
+    await tick();
+    const fresh = FakeWorker.instances[1];
+    fresh.emit({ id: fresh.calls()[0].id, kind: "fatal", message: "wasm trap" });
+    expect((await cancelling).kind).toBe("internal");
+    await running;
+    expect(count).toBe(2);
+    expect(client.status).toBe("failed");
+  });
+
   it("ignores a reply delivered by the old worker after the cancel", async () => {
     const { client } = makeClient();
     await client.boot();
