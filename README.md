@@ -106,7 +106,12 @@ cd web && npm ci && npm run dev
 `npm run dev` first runs `npm run build:engine`, which builds the Synapse
 wheel with `python -m pip wheel`. It needs Python on the PATH; if `python`
 is not the right command, set the environment variable `PYTHON` to the
-interpreter. The terminal version above does not need Node.js.
+interpreter. The terminal version above does not need Node.js. The web
+version needs Node.js 22.23.4 or newer (CI uses Node 24). The Astro
+development tools send anonymous usage data to Astro unless telemetry
+is turned off; set `ASTRO_TELEMETRY_DISABLED=1` (as CI does) or run
+`npx astro telemetry disable` once. The application itself contacts no
+third-party host.
 
 ## Dependencies
 

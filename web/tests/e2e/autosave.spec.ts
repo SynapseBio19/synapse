@@ -149,6 +149,8 @@ test("opening a project asks first; an invalid project leaves the session alone;
   await page.goto("/app?test=1");
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
   await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
+  // The example load ends after its overview run; re-opening the start page before that would be closed again.
+  await expect(page.getByTestId("kpi-cards")).toBeVisible({ timeout: 60_000 });
   const good = JSON.stringify({
     format: "synapse-project", schema_version: 1, synapse_version: "0.2.0.dev0", saved_at: "2026-11-26T00:00:00Z",
     records: [{ filename: "t.fasta", text: ">t\nACGTACGTAC\n", sha256: "" }],

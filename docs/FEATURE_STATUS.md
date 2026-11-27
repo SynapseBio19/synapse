@@ -546,7 +546,7 @@ here state only the status of the web interface and the bridge.
 
 | Web feature | Engine behind it | Implementation | Execution | Notes |
 |---|---|---|---|---|
-| Engine in the browser (Pyodide, Web Worker, cancel with restore) | all | Implemented | Execution-tested (Vitest, Playwright, `web/engine/tests`) | Self-hosted; no third-party host is contacted. |
+| Engine in the browser (Pyodide, Web Worker, cancel with restore) | all | Implemented | Execution-tested (Vitest, Playwright, `web/engine/tests`) | Self-hosted; no third-party host is contacted: the e2e test `web/tests/e2e/privacy.spec.ts` records every request of the page and its engine worker from boot through loading pUC19 and an ORF run and finds only same-origin ones. A fatal engine failure during a call restarts and restores the worker. |
 | Same results as native CPython | characterization scenarios | Implemented | Integration-tested: identity job, 636 scenarios inside Pyodide | 4 listed differences, all BLAST environment checks (paths, `os.link`); 0 unexpected. Run locally under Node, not in a browser page. |
 | Sequence loading (paste, file, examples), record switcher, type declaration | section 1, `core.alphabets` | Implemented | Execution-tested | Mirrors the terminal's type rules. |
 | Sequence overview with method and limits | section 2 | Implemented | Execution-tested | The sequence tab (viewer, motif search) is plan 2. |

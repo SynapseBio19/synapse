@@ -1,8 +1,9 @@
 # Phase 11 continuation: web plan 1 of 5 (foundation)
 
 **Date:** 2026-11-27. **Branch:** `web/01-foundation` (from `main` at
-`44b51a9`). **HEAD when this was written:** `70fc72f`, plus the documentation
-commit `0a409d5` and its follow-ups. Resume from here.
+`44b51a9`). **Last updated:** in the final-review fix wave, on top of
+`9e4b0be`; this text is part of the last commit of that wave (see "Final
+review" below; `git log` shows the current tip). Resume from here.
 
 ## What has and has not happened
 
@@ -37,23 +38,34 @@ commit `0a409d5` and its follow-ups. Resume from here.
 | 8 | Autosave and project files | `067edfc` |
 | 9 | Sequence overview module with "Method & limits" | `b3692d0` |
 | 10 | ORF module (maps, table, selection, CSV) | `70fc72f` |
-| 11 | Documentation (this) `0a409d5` |
+| 11 | Documentation (this file and the web sections of the docs) | `0a409d5` (follow-ups `0999f24`, `9e4b0be`) |
 
-Each of tasks 1 to 10 was reviewed, and review findings were fixed in rounds
-before the task was accepted. A final review of the whole branch has not
-been done. Per-task review round counts are in the controller's ledger
-(`.superpowers/sdd/2026-11-26-web-01-foundation/progress.md`), not repeated
-here.
+Each task was reviewed, and review findings were fixed in rounds before the
+task was accepted. Fix rounds: T1–T2: 0; T3–T8: 1 each; T9: 2; T10: 1;
+T11: 2; final review: 1 fix wave.
 
-## Test results (run on 2026-11-27 at `70fc72f`, in task 11)
+## Final review (whole branch, `44b51a9..9e4b0be`)
+
+A final review of the whole branch found one critical and several important
+items; one fix wave fixed them:
+
+| Commit | Fix |
+|---|---|
+| `85f9aa7` | Project files with a later record of a multi-record file selected, or with a declared type, were refused as damaged: record indices were checked against the number of files. Only their types are checked now (R17). |
+| `616b205` | A `fatal` reply to a call left a dead engine shown as "ready"; it now restarts and restores the worker (R18). The bridge keeps only the latest result per module and drops results on a record switch. |
+| `deaf27f` | An empty ORF minimum length was sent as 0; it now blocks the search with a NOTE. The molecular-weight card says "(dsDNA)". The top bar's save label follows the autosave; a failed "Clear all data" restores the autosave and shows an ERROR. |
+| `6616b52` | Found by the new project-file e2e test: `restore` returned the record infos from before it re-applied the declared types, so a restored declared record showed "type not determined". It now returns them after the declarations. |
+| last commit of the wave | CI job `web` on Node 24 with `ASTRO_TELEMETRY_DISABLED=1`; an e2e test that every request from boot through an ORF run is same-origin; an autosave e2e test waits for the overview before re-opening the start page; documentation corrections (this file, `docs/ARCHITECTURE.md` section 10, `docs/FEATURE_STATUS.md` section 19, README). |
+
+## Test results (run on 2026-11-27 in the final-review fix wave, on the code of its last commit)
 
 | Command | Result |
 |---|---|
 | `python -m unittest discover -s tests -t .` | Ran 722 tests, OK (skipped=5) |
-| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 34 tests, OK |
-| `npm run check` (in `web/`) | 43 files, 0 errors, 0 warnings, 3 hints |
-| `npm run test:unit` | 14 test files passed, 122 tests passed |
-| `npx playwright test` (Edge) | 33 passed |
+| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 35 tests, OK |
+| `npm run check` (in `web/`) | 46 files, 0 errors, 0 warnings, 3 hints |
+| `npm run test:unit` | 16 test files passed, 135 tests passed |
+| `npx playwright test` (Edge) | 35 passed |
 | `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
 
 The 4 listed differences are BLAST environment checks (install path
@@ -106,36 +118,75 @@ where they differ.
 - **R1, R2.** Ordering of tests only (autosave and cancel specs); no
   interface change.
 - **Stored session.** The IndexedDB session carries `version: 1`; another
-  version is refused with an ERROR. Opening a project file asks before it
-  replaces the open session and validates the file deeply first.
+  version is refused with an ERROR. Opening a project file checks its
+  structure and field types first (anything else is refused with an ERROR
+  naming the field) and asks before it replaces the open session.
+- **R16, CI and documentation honesty.** CI job `web` uses Node 24 (astro,
+  `@astrojs/svelte` and `@astrojs/telemetry` declare `engines.node
+  >=22.23.4`) and sets `ASTRO_TELEMETRY_DISABLED=1`; an e2e test checks
+  that the app contacts no third-party host.
+- **R17, record indices in project files.** `session.selected_record` and
+  the `declared` keys count records across all files in load order, while
+  `records` lists the files. The parser checks only their types (integer
+  >= 0 or null; numeric-string keys; DNA, RNA or PROTEIN); the bridge
+  rejects an index out of range after loading, shown as an ERROR ("The
+  saved session could not be restored: No record with index 5. ...").
+- **R18, fatal call reply.** A `fatal` reply to a call (Pyodide itself
+  failed) rejects that call with an `internal` error "The engine stopped
+  and was restarted: ..." and runs the cancel path (terminate, boot,
+  restore from the last state). A failed restart, or a fatal reply to the
+  restore, leaves the client `failed`. The error carries the restart; the
+  session store shows the ERROR, re-syncs once the engine is back, and
+  shows a failed restore as its own ERROR.
 
-## Open points (not yet triaged by a final review)
+## Open points after the final review
 
-None of these has been fixed. They are the minor findings recorded in the
-controller's ledger during the task reviews, grouped by their effect on the
-user: behavior first, cosmetics and tests last. Two were marked "triage
-before merge".
+These are the minor findings of the task reviews and the final review's
+"can wait" items, grouped by their effect on the user: behavior first,
+cosmetics and tests last. None of them is fixed yet.
 
 **Resolved later (not open):** the notice `cancel()` stale-snapshot race and
 the identical "Dismiss" names (fixed in Task 7; the button now has an
 `aria-label` with the notice text); a restored session whose ORF run could
 not be paged (Task 10: the ORF view recomputes after a restore).
 
-**Triage before merge**
-- The molecular-weight card shows double-stranded minimum and maximum values
-  without saying "double-stranded" (scientific labeling).
-- An empty minimum ORF length is sent to the engine as 0, a value the user
-  did not enter.
+**Fixed by the final review's fix wave (not open):** the molecular-weight
+label, the empty minimum ORF length, the silent autosave stop after a failed
+"Clear all data", the "Saved in this browser" label after a failed save,
+the unpruned bridge results, the worker-protocol "fatal" comment (see
+"Final review" above).
+
+**High priority in plan 2**
+- Two tabs share the IndexedDB key `current`: the last tab to save wins and
+  the other tab's session is lost on reload.
+
+**Final review, can wait**
+- `session.params` keys from untrusted or older project files go straight
+  to `find_orfs` as keyword arguments; validate them against its
+  signature.
+- Display decimation of the profiles picks every n-th window, which can
+  hide a narrow spike; use a min/max envelope in plan 2.
+- Engine payloads are held in deep `$state`; `$state.raw` would avoid the
+  proxies.
+- The linear ORF map has one tab stop per ORF; use a roving tabindex.
+- Slimmer `page` payloads, and `session_state` should not re-ship every file
+  text after each change.
+- The selected-ORF bar says "feeds RNA and Protein" while those modules are
+  placeholders.
+- CSP groundwork: Astro's inline hydration scripts, inline `style` widths,
+  and Pyodide needs `'wasm-unsafe-eval'`.
 
 **Behavior the user can meet**
 - A drop outside the drop zone navigates away and loses the session; the
   drop zone flickers on dragleave; the drop handler is untested.
-- A failed "Clear all data" silently disables autosave; a clear can race an
-  in-flight save; "Saved in this browser" stays after an autosave failure.
+- A clear can race an in-flight save.
+- A load that finishes after the user re-opened the start page ("Load
+  sequence" while the example's overview still runs) closes the start page
+  again; the e2e test now waits for the overview first.
 - A late Open can replace a newer session (`pendingProject` survives a
   later load); the open-project dialog does not take focus.
 - A project file without `sha256` is accepted; project files have no size
-  cap; two tabs share the key `current`; an unversioned stored session is
+  cap; an unversioned stored session is
   refused but not deleted; `schema_version` is checked as a minimum while the
   schema says a constant.
 - A file dropped before the saved-session check finishes (drag-drop ignores
@@ -173,8 +224,7 @@ not be paged (Task 10: the ORF view recomputes after a restore).
 
 **Engine and bridge internals**
 - `select_orf` adds `search_parameters` to the stored raw ORF (the terminal
-  does the same); restore is not atomic; result ids restart after a restore
-  and the results dictionary is never pruned; the ORF key `--3:1625-2485`
+  does the same); restore is not atomic; result ids restart after a restore; the ORF key `--3:1625-2485`
   has a double minus (plan mandated) and a key collision is hypothetical;
   `_has_header` is loose (it accepts `LOCUS`); `restore` re-calls
   `int(index)` in its warning path.
@@ -191,7 +241,6 @@ not be paged (Task 10: the ORF view recomputes after a restore).
   exit code is right); the self-check does not assert that a leaf changed;
   `after.hash` is unused; `test:identity` has no build step before it and
   prints a raw stack trace when `manifest.json` is missing.
-- The "fatal" comment in the worker protocol does not match its behavior.
 
 **Accessibility and markup**
 - The "skipped by Tab" test checks markup only; the Planner entry has
@@ -230,8 +279,7 @@ literature, the BLAST relay and the BLAST module. Plan 5: public website,
 documentation pages, legal pages, film, deployment and release readiness.
 Each plan is written when the previous one is done.
 
-Before plan 2: a final review of this branch, triage of the open points
-above, and the owner's decision when to push the branch so that CI job `web`
+Before plan 2: the owner's decision when to push the branch so that CI job `web`
 runs on GitHub for the first time.
 
 ## How to resume

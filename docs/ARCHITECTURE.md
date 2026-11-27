@@ -303,12 +303,16 @@ web/
   `{id, error: {kind, message}}` with kind `input` (a user-correctable
   problem, from `ValueError` or `FileNotFoundError`) or `internal`.
   `session.py` is the one module-level session (records, selected record,
-  results, selected ORF). It calls the same `core.pipeline` and
+  the latest result per module, selected ORF; a record switch drops the
+  results). It calls the same `core.pipeline` and
   `analyses` functions as the terminal and converts RNA `U` to `T` before
   the pipeline, like the terminal does. `views.py` turns engine results
-  into the JSON the page draws. Large lists are paged through the
-  registered function `page`, so one message never carries a whole genome
-  result. Registered functions: `load_text`, `select_record`,
+  into the JSON the page draws. `run_orfs` returns at most the first 500
+  ORFs and the registered function `page` the rest, 500 per message; the
+  overview profiles are display-decimated to 2,000 points. Messages are
+  not small in general: `load_text`, `session_state` and `restore` carry
+  the full file texts, and the ORF table's "Last page" and CSV export pull
+  every ORF of the run as full dicts, page by page. Registered functions: `load_text`, `select_record`,
   `list_records`, `declare_type`, `run_overview`, `run_orfs`,
   `genetic_codes`, `page`, `select_orf`, `session_state`, `restore`.
 - **Worker and client.** `EngineClient` boots the worker, serializes
@@ -316,7 +320,11 @@ web/
   `failed`). Cancelling a running analysis terminates the worker, starts
   a new one and restores the session from the state the page keeps
   (`session_state`, `restore`); a failed restore is reported as an error
-  and not hidden.
+  and not hidden. A `fatal` reply to a call (Pyodide itself broke, for
+  example out of memory; the bridge catches every Python exception) takes
+  the same path: the call fails with "The engine stopped and was
+  restarted: ...", the worker is restarted and restored, and a failed
+  restart leaves the status `failed`.
 - **Self-hosted engine.** `npm run build:engine` builds the Synapse wheel
   (`pip wheel`, so it needs Python; set `PYTHON` if `python` is not on
   PATH), copies the pinned Pyodide runtime from `node_modules`, the bridge
@@ -326,8 +334,11 @@ web/
   `bridgeFiles`, the list of bridge files). The browser
   loads nothing from a third-party host.
 - **Persistence.** The session is autosaved to IndexedDB (key `current`,
-  version 1) and can be exported and imported as a project file whose
-  schema is validated before anything replaces the open session. Sequences
+  version 1) and can be exported and imported as a project file. Its
+  structure and field types are checked before anything replaces the open
+  session; record indices (which count records across all files, not
+  files) are checked by the engine after loading, and an index out of
+  range is shown as an ERROR. Sequences
   stay in the browser.
 - **Identity job.** `web/engine/identity/run.mjs` runs the characterization
   scenarios of `tests/` inside Pyodide (under Node), installed from the

@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from "@playwright/test";
+
+test("from boot through loading pUC19 and running ORFs, every request stays on the app's own origin", async ({ page, context, baseURL }) => {
+  test.setTimeout(180_000);
+  const origin = new URL(baseURL!).origin;
+  const requests: string[] = [];
+  // The context also sees the requests of the engine worker (Pyodide, the wheel, the bridge files).
+  context.on("request", (request) => requests.push(request.url()));
+  const sockets: string[] = [];
+  page.on("websocket", (socket) => sockets.push(socket.url()));
+
+  await page.goto("/app?test=1");
+  await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+  const main = page.locator("main");
+  await expect(main.getByTestId("kpi-cards").getByText("2,686 bp")).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("link", { name: "ORFs" }).click();
+  const form = main.getByRole("form", { name: "Search settings" });
+  await form.getByLabel("Genetic code").selectOption("11");
+  await form.getByRole("button", { name: "Find ORFs" }).click();
+  await expect(main.getByTestId("orf-kpis").locator(".kpi", { hasText: "ORFs found" }).locator(".v")).toHaveText("17", {
+    timeout: 60_000,
+  });
+
+  const paths = requests.map((url) => (url.startsWith(origin) ? new URL(url).pathname : url));
+  // The recording covers the worker: the engine files it fetches are in the list.
+  expect(paths).toContain("/app/engine/manifest.json");
+  expect(paths.some((p) => /^\/app\/engine\/pyodide\/.+\.wasm$/.test(p))).toBe(true);
+  expect(paths.some((p) => /^\/app\/engine\/.+\.whl$/.test(p))).toBe(true);
+  expect(paths).toContain("/app/examples/pUC19.fasta");
+  const foreign = requests.filter((url) => !url.startsWith("data:") && !url.startsWith("blob:") && new URL(url).origin !== origin);
+  expect(foreign).toEqual([]);
+  expect(sockets).toEqual([]);
+});
