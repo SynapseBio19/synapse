@@ -1,8 +1,8 @@
 # Phase 11 continuation: web plan 1 of 5 (foundation)
 
 **Date:** 2026-11-27. **Branch:** `web/01-foundation` (from `main` at
-`44b51a9`). **HEAD when this was written:** `70fc72f`, plus the commit that
-adds this document. Resume from here.
+`44b51a9`). **HEAD when this was written:** `70fc72f`, plus the documentation
+commit `0a409d5` and its follow-ups. Resume from here.
 
 ## What has and has not happened
 
@@ -37,11 +37,13 @@ adds this document. Resume from here.
 | 8 | Autosave and project files | `067edfc` |
 | 9 | Sequence overview module with "Method & limits" | `b3692d0` |
 | 10 | ORF module (maps, table, selection, CSV) | `70fc72f` |
-| 11 | Documentation (this) | the commit after `70fc72f` |
+| 11 | Documentation (this) `0a409d5` |
 
 Each of tasks 1 to 10 was reviewed, and review findings were fixed in rounds
 before the task was accepted. A final review of the whole branch has not
-been done.
+been done. Per-task review round counts are in the controller's ledger
+(`.superpowers/sdd/2026-11-26-web-01-foundation/progress.md`), not repeated
+here.
 
 ## Test results (run on 2026-11-27 at `70fc72f`, in task 11)
 
@@ -136,6 +138,9 @@ not be paged (Task 10: the ORF view recomputes after a restore).
   cap; two tabs share the key `current`; an unversioned stored session is
   refused but not deleted; `schema_version` is checked as a minimum while the
   schema says a constant.
+- A file dropped before the saved-session check finishes (drag-drop ignores
+  `disabled` before `storageChecked`) is queued ahead of the restore and
+  silently discarded by its reset.
 - Side effects (recent files, notices) run after a failed restore.
 - The version NOTE disappears if the manifest fetch fails; a boot failure
   shows no ERROR notice; the device gate is evaluated once at mount.
@@ -194,6 +199,14 @@ not be paged (Task 10: the ORF view recomputes after a restore).
   `aria-hidden`; `role=status` wraps the Cancel button; the dot marker has no
   accessible name and the legend does not mention it; the full-width plus
   sign is part of a button name; unwired buttons are enabled.
+
+**Process and documentation**
+- The RED run of the e2e tests (Task 5) and of the bridge dispatcher
+  (Task 2) was not captured before the code was written.
+- CI job `web` has not run on GitHub (`setup-node@v7`, `pip wheel` build
+  isolation); see "What has and has not happened" above.
+- The summary table of `docs/FEATURE_STATUS.md` still says 659 automated
+  tests; the suite has 722 (pre-existing line, not rewritten in task 11).
 
 **Tests and style**
 - The smoke check "no pyodide on /" is trivially true today; the
