@@ -322,7 +322,8 @@ web/
   PATH), copies the pinned Pyodide runtime from `node_modules`, the bridge
   sources and the example files into `web/public/app/engine/` and
   `web/public/app/examples/` (both git-ignored), and writes
-  `manifest.json` (wheel name, Pyodide version, file list). The browser
+  `manifest.json` (`synapseWheel`, `synapseVersion`, `pyodideVersion` and
+  `bridgeFiles`, the list of bridge files). The browser
   loads nothing from a third-party host.
 - **Persistence.** The session is autosaved to IndexedDB (key `current`,
   version 1) and can be exported and imported as a project file whose

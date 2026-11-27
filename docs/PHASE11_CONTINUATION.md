@@ -109,8 +109,15 @@ where they differ.
 
 ## Open points (not yet triaged by a final review)
 
-None of these has been fixed. They are the minor findings recorded during
-the task reviews; two were marked "triage before merge".
+None of these has been fixed. They are the minor findings recorded in the
+controller's ledger during the task reviews, grouped by their effect on the
+user: behavior first, cosmetics and tests last. Two were marked "triage
+before merge".
+
+**Resolved later (not open):** the notice `cancel()` stale-snapshot race and
+the identical "Dismiss" names (fixed in Task 7; the button now has an
+`aria-label` with the notice text); a restored session whose ORF run could
+not be paged (Task 10: the ORF view recomputes after a restore).
 
 **Triage before merge**
 - The molecular-weight card shows double-stranded minimum and maximum values
@@ -118,66 +125,87 @@ the task reviews; two were marked "triage before merge".
 - An empty minimum ORF length is sent to the engine as 0, a value the user
   did not enter.
 
-**Engine and bridge**
+**Behavior the user can meet**
+- A drop outside the drop zone navigates away and loses the session; the
+  drop zone flickers on dragleave; the drop handler is untested.
+- A failed "Clear all data" silently disables autosave; a clear can race an
+  in-flight save; "Saved in this browser" stays after an autosave failure.
+- A late Open can replace a newer session (`pendingProject` survives a
+  later load); the open-project dialog does not take focus.
+- A project file without `sha256` is accepted; project files have no size
+  cap; two tabs share the key `current`; an unversioned stored session is
+  refused but not deleted; `schema_version` is checked as a minimum while the
+  schema says a constant.
+- Side effects (recent files, notices) run after a failed restore.
+- The version NOTE disappears if the manifest fetch fails; a boot failure
+  shows no ERROR notice; the device gate is evaluated once at mount.
+- A failed re-sync after a load reports an error after a successful load;
+  the record selector is one-way when a selection fails; `selectRecord` and
+  `declareType` are not serialized with loads; the type notice is not shown
+  again after a re-sync following a cancel; there is a small cancel window
+  between `load_text` and the first `session_state`.
+- Declaring PROTEIN for a first-loaded AMBIGUOUS record keeps the Overview
+  module (the terminal goes to the protein menu); revisit with the Protein
+  module in plan 2.
+- Overview: a stale run error is still reported as a notice after a record
+  switch; the complexity profile total assumes both profiles were thinned
+  the same way; created-at parsing handles only `+00:00`.
+- ORF: the form is filled once (no refresh after Open project; no retry when
+  `genetic_codes` fails); Next page under a narrow filter may not advance; a
+  failed reselect leaves a stale bar; a cancel of another run recomputes a
+  finished ORF result (possibly redundant); a re-run that fails or is
+  cancelled hides its NOTE while the old result stays.
+- Client: cancel during boot or restart does nothing and a second concurrent
+  cancel resolves early; the worker is not terminated on unmount; the
+  manifest fetch does not check `res.ok`; the landing-page request check
+  stops at load; the `status` field is publicly mutable.
+- Error reporting: an ERROR sentence breaks when the engine message lacks a
+  final period; the text of the unspecified error branch in the overview is
+  not specified; an empty `str(exc)` has no fallback message;
+  `ValueError` is reported as `input` and may mask an engine bug (plan
+  mandated); unknown keyword arguments to `run_orfs` and `page` are reported
+  as `internal`.
+
+**Engine and bridge internals**
+- `select_orf` adds `search_parameters` to the stored raw ORF (the terminal
+  does the same); restore is not atomic; result ids restart after a restore
+  and the results dictionary is never pruned; the ORF key `--3:1625-2485`
+  has a double minus (plan mandated) and a key collision is hypothetical;
+  `_has_header` is loose (it accepts `LOCUS`); `restore` re-calls
+  `int(index)` in its warning path.
+- Bridge typing and tests: `result: Any` typing in the dispatcher; no tests
+  for missing `args` or `id` at the Pyodide boundary.
+
+**Build and identity job**
 - `build-engine` failures are opaque (missing Python or Pyodide); an empty
   examples folder passes silently; `synapseVersion` is parsed from the wheel
   name; the build runs twice under Playwright (`pretest:e2e` and
   `webServer`).
-- `ValueError` is reported as `input` and may mask an engine bug (plan
-  mandated); unknown keyword arguments to `run_orfs` and `page` are
-  reported as `internal`; `select_orf` adds `search_parameters` to the
-  stored raw ORF (the terminal does the same); restore is not atomic;
-  result ids restart after a restore and the results dictionary is never
-  pruned; the ORF key `--3:1625-2485` has a double minus (plan mandated).
-- Identity job: a scenario listed but missing from the actual run prints a
-  misleading "now identical" note (the exit code is right); the self-check
-  does not assert that a leaf changed; `test:identity` has no build step
-  before it and prints a raw stack trace when `manifest.json` is missing.
-- Client: cancel during boot or restart does nothing and a second
-  concurrent cancel resolves early; the worker is not terminated on unmount;
-  the manifest fetch does not check `res.ok`; arguments are JSON-encoded
-  three times.
-- Declaring PROTEIN for a first-loaded AMBIGUOUS record keeps the Overview
-  module (the terminal goes to the protein menu); revisit with the Protein
-  module in plan 2.
+- Identity job: a no-op `.replace` in `run.mjs`; a scenario listed but
+  missing from the actual run prints a misleading "now identical" note (the
+  exit code is right); the self-check does not assert that a leaf changed;
+  `after.hash` is unused; `test:identity` has no build step before it and
+  prints a raw stack trace when `manifest.json` is missing.
+- The "fatal" comment in the worker protocol does not match its behavior.
 
-**Web interface**
-- Accessibility and markup: the "skipped by Tab" test checks markup only;
-  notice Dismiss buttons share one name (add an `aria-label`); the Planner
-  entry has `aria-disabled` without a role; the engine-status text is not
-  `aria-hidden`; `role=status` wraps the Cancel button; the open-project
-  dialog does not take focus; the dot marker has no accessible name and the
-  legend does not mention it.
-- Loading and records: a drop outside the drop zone navigates away and loses
-  the session; the drop zone flickers on dragleave and the drop handler is
-  untested; the record selector is one-way when a selection fails; a failed
-  re-sync after a load reports an error after a successful load;
-  `selectRecord` and `declareType` are not serialized with loads; the type
-  notice is not shown again after a re-sync following a cancel.
-- Persistence: a failed "Clear all data" silently disables autosave and a
-  clear can race an in-flight save; "Saved in this browser" stays after an
-  autosave failure; a project file without `sha256` is accepted; project
-  files have no size cap; two tabs share the key `current`; the version
-  NOTE disappears if the manifest fetch fails; a late Open can replace a
-  newer session (`pendingProject` survives a later load); the corrupt-session
-  e2e test may race the 500 ms autosave; an unversioned stored session is
-  refused but not deleted.
-- Overview: stale run errors are still reported as a notice after a record
-  switch; the complexity profile total assumes both profiles were thinned
-  the same way; "(windows a-b)" should read "window" for one; created-at
-  parsing handles only `+00:00`.
-- ORF: the form is filled once (no refresh after Open project; no retry
-  when `genetic_codes` fails); Next page under a narrow filter may not
-  advance; a failed reselect leaves a stale bar; a cancel of another run
-  recomputes a finished ORF result (possibly redundant); a re-run that
-  fails or is cancelled hides its NOTE while the old result stays; there is
-  no ORF cancel e2e test.
-- Tests and style: the stale-reply test would pass without the worker guard;
-  the dot test lacks `cx`/`cy` assertions; a `.first()` in the load spec
-  weakens the top-bar check; the phone e2e uses `waitForTimeout(1500)`;
-  inline hex colors instead of tokens; unused `@testing-library/jest-dom`
-  and undeclared `@sveltejs/vite-plugin-svelte`; `cancelWithNotice` is dead
-  code; one test relies on `calls.at(-2)`.
+**Accessibility and markup**
+- The "skipped by Tab" test checks markup only; the Planner entry has
+  `aria-disabled` without a role; the engine-status text is not
+  `aria-hidden`; `role=status` wraps the Cancel button; the dot marker has no
+  accessible name and the legend does not mention it; the full-width plus
+  sign is part of a button name; unwired buttons are enabled.
+
+**Tests and style**
+- The smoke check "no pyodide on /" is trivially true today; the
+  stale-reply test would pass without the worker guard; the dot test lacks
+  `cx`/`cy` assertions; a `.first()` in the load spec weakens the top-bar
+  check; the phone e2e uses `waitForTimeout(1500)`; the e2e filename check is
+  weak; the corrupt-session e2e test may race the 500 ms autosave; there is
+  no ORF cancel e2e test; the `App.cancel` wrapper is untested; one test
+  relies on `calls.at(-2)`; `cancelWithNotice` is now dead code.
+- Inline hex colors instead of tokens; unused `@testing-library/jest-dom`
+  and undeclared `@sveltejs/vite-plugin-svelte`; "(windows a-b)" should read
+  "window" for one; arguments are JSON-encoded three times.
 
 ## Next: plan 2 of 5
 
