@@ -322,9 +322,8 @@ def session_state() -> dict:
 @register("restore")
 def restore(state: dict) -> dict:
     reset()
-    infos: list[dict] = []
     for source in state.get("records", []):
-        infos.extend(_load(source["filename"], source["text"]))
+        _load(source["filename"], source["text"])
     warnings: list[str] = []
     for index, declared in (state.get("declared") or {}).items():
         try:
@@ -349,7 +348,8 @@ def restore(state: dict) -> dict:
     for module, module_params in params.items():
         session.params.setdefault(module, dict(module_params))
     return {
-        "records": infos,
+        # Taken after the declarations, so a declared type is part of the record infos.
+        "records": [_record_info(index, record) for index, record in enumerate(session.records)],
         "selected_record": session.selected_index,
         "selected_orf": selected_orf,
         "warnings": warnings,

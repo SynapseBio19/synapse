@@ -302,8 +302,13 @@ class TypeEvidenceTests(unittest.TestCase):
         call("declare_type", index=info["index"], declared="DNA")
         state = json.loads(json.dumps(call("session_state")))
         self.assertEqual(state["declared"], {str(info["index"]): "DNA"})
-        call("restore", state=state)
+        restored = call("restore", state=state)
         self.assertEqual(session_module.session.records[info["index"]].alphabet, "DNA")
+        # The records the page takes from the restore carry the declared type too.
+        self.assertEqual(restored["records"][info["index"]]["alphabet"], "DNA")
+        self.assertEqual(restored["records"][info["index"]]["type_evidence"],
+                         session_module.session.records[info["index"]].type_evidence)
+        self.assertNotEqual(restored["records"][info["index"]]["type_evidence"], "AMBIGUOUS")
 
     def test_list_records_reports_what_the_engine_holds(self):
         self.assertEqual(call("list_records"), {"records": [], "selected_record": None})
