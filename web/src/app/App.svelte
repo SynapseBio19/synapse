@@ -7,7 +7,7 @@
   import type { EngineStatus } from "./engine/protocol";
   import RecordSwitcher from "./components/RecordSwitcher.svelte";
   import StartPage from "./components/StartPage.svelte";
-  import OverviewView from "./modules/overview/OverviewView.svelte";
+  import OverviewTabs from "./modules/overview/OverviewTabs.svelte";
   import OrfView from "./modules/orf/OrfView.svelte";
   import SelectedOrfBar from "./components/SelectedOrfBar.svelte";
   import { labelOf, type ModuleId, type NoticeItem } from "./modules";
@@ -279,7 +279,7 @@
       <SelectedOrfBar orf={session.selectedOrf} length={session.selected.length} onClear={() => session.selectOrf(null)} />
     {/if}
     {#if id === "overview"}
-      <OverviewView />
+      <OverviewTabs onOpenModule={(module) => (current = module)} />
     {:else if id === "orfs"}
       <OrfView />
     {:else}

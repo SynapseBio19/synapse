@@ -190,6 +190,12 @@ def _trim_pipeline(module: str) -> None:
         session.pipeline.results[module] = [stored[-1]]
 
 
+def _store(result: AnalysisResult) -> None:
+    """Store `result` in the pipeline (as the terminal does) and keep only the newest one of its module."""
+    session.pipeline.store_result(result)
+    _trim_pipeline(result.module)
+
+
 def _decimate(profile: list, value_key: str) -> dict:
     total = len(profile)
     if total <= MAX_PROFILE_POINTS:
@@ -205,8 +211,7 @@ def _decimate(profile: list, value_key: str) -> dict:
 def run_overview(profile_window: int = 100, profile_step: int = 1) -> dict:
     record = _require_record()
     result = api.sequence_overview(record, profile_window=profile_window, profile_step=profile_step)
-    session.pipeline.store_result(result)
-    _trim_pipeline(result.module)
+    _store(result)
     result_id = _keep_result("overview", result)
     session.params["overview"] = {"profile_window": profile_window, "profile_step": profile_step}
     data = dict(result.data)
@@ -223,8 +228,7 @@ def _orf_key(orf: dict) -> str:
 def run_orfs(**find_orfs_kwargs: Any) -> dict:
     record = _require_record()
     result = api.find_orfs(record, **find_orfs_kwargs)
-    session.pipeline.store_result(result)
-    _trim_pipeline(result.module)
+    _store(result)
     result_id = _keep_result("orfs", result)
     session.params["orfs"] = dict(find_orfs_kwargs)
     raw = result.data.get("orfs", [])

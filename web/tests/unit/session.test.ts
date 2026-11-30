@@ -780,3 +780,37 @@ describe("Session shared foundations", () => {
     expect(session.results.rna.data).toBe(view!.data);
   });
 });
+
+describe("Session: Sequence tab", () => {
+  function windowClient() {
+    const client = fakeClient();
+    const base = client.call.bind(client);
+    client.call = async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "sequence_window") {
+        client.calls.push({ fn, args });
+        return { start: args.start, sequence: "ACGT", total_length: 4 };
+      }
+      if (fn === "run_overview") return { result_id: "o", module: "overview", data: {} };
+      return base(fn, args);
+    };
+    return client;
+  }
+
+  it("sequenceWindow asks the bridge for one window", async () => {
+    const client = windowClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const window = await session.sequenceWindow(0, 4, "both");
+    expect(window).toEqual({ start: 0, sequence: "ACGT", total_length: 4 });
+    expect(client.calls.at(-1)).toEqual({ fn: "sequence_window", args: { start: 0, length: 4, strand: "both" } });
+  });
+
+  it("holds the primer target until the record selection changes", async () => {
+    const session = new Session(windowClient());
+    await session.loadText("a.fasta", ">a\nACGT\n>b\nAC\n");
+    expect(session.primerTarget).toBeNull();
+    session.primerTarget = { start0: 395, end0Inclusive: 446 };
+    await session.selectRecord(1);
+    expect(session.primerTarget).toBeNull();
+  });
+});

@@ -50,6 +50,15 @@ export interface ResultView {
   data: Record<string, unknown>;
 }
 
+/** One window of the record's own sequence from the bridge (at most 20,000 bases). */
+export interface SequenceWindow {
+  start: number;
+  sequence: string;
+  /** Present for strand "both": the complementary strand base by base, aligned under `sequence`. */
+  complement?: string;
+  total_length: number;
+}
+
 export type RunModule =
   | "overview" | "orfs"
   | "rna" | "rna_structure" | "protein" | "restriction" | "cloning" | "primer" | "primer_site" | "primer_single" | "motif";
@@ -120,6 +129,11 @@ export class Session {
   /** The latest run's status per module; a record switch or restore resets it. */
   runStatus: Partial<Record<RunModule, RunStatus>> = $state({});
   notices: NoticeItem[] = $state([]);
+  /**
+   * The range the sequence viewer hands to the Primer module (0-based, end inclusive); cleared whenever the
+   * selected record or the session changes.
+   */
+  primerTarget: { start0: number; end0Inclusive: number } | null = $state(null);
   /** Called once, after the first load has selected record 1 (the app opens a module). */
   onFirstLoad: ((record: RecordInfo) => void) | null = null;
   /** Called with the engine's session state after every successful load, selection or run (the autosave). */
@@ -153,6 +167,7 @@ export class Session {
     this.generation += 1;
     this.runStatus = {};
     this.resultFor = {};
+    this.primerTarget = null;
   }
 
   statusOf(module: RunModule): RunStatus {
@@ -410,6 +425,18 @@ export class Session {
       return await this.call<{ items: any[]; total: number }>(client, "page", {
         result_id: resultId, field, offset, limit, ...(fields ? { fields } : {}),
       });
+    } catch (error) {
+      this.report(error);
+      return null;
+    }
+  }
+
+  /** One window of the selected record's sequence (0-based `start`, `length` at most 20,000); null on an error. */
+  async sequenceWindow(start: number, length: number, strand: "+" | "both" = "+"): Promise<SequenceWindow | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<SequenceWindow>(client, "sequence_window", { start, length, strand });
     } catch (error) {
       this.report(error);
       return null;
