@@ -891,3 +891,83 @@ describe("Session: motif hits", () => {
     expect(session.results.motif).toBeUndefined();
   });
 });
+
+describe("Session: results that depend on the selected ORF", () => {
+  function orfClient() {
+    let selected: string | null = null;
+    let code = 11;
+    let runs = 0;
+    const client = {
+      setRestoreState: vi.fn(),
+      cancel: vi.fn(async () => {}),
+      /** Test hook: a later ORF search finds the same ORF with another genetic code. */
+      setGeneticCode(next: number) { code = next; },
+      async call(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {
+        if (fn === "load_text") return { records: [info(0, "a")] };
+        if (fn === "select_record") { selected = null; return info(0, "a"); }
+        if (fn === "list_records") return { records: [info(0, "a")], selected_record: 0 };
+        if (fn === "session_state") return { records: 1, selected_orf_key: selected, params: {} };
+        if (fn === "select_orf") {
+          selected = (args.key as string | null) ?? null;
+          return selected === null ? null : { key: selected, genetic_code: code };
+        }
+        if (fn.startsWith("run_")) { runs += 1; return { result_id: `${fn}-${runs}`, module: fn, data: {} }; }
+        throw new Error(`unexpected ${fn}`);
+      },
+    };
+    return client;
+  }
+
+  for (const module of ["rna", "rna_structure"] as const) {
+    it(`${module}: selecting or clearing an ORF makes the result non-current; the same ORF again is current`, async () => {
+      const client = orfClient();
+      const session = new Session(client);
+      await session.loadText("a.fasta", ">a\nACGT\n");
+      await session.run(module);
+      expect(session.hasCurrent(module)).toBe(true);
+      await session.selectOrf("--3:1625-2485");
+      expect(session.hasCurrent(module)).toBe(false);
+      await session.run(module);
+      expect(session.hasCurrent(module)).toBe(true);
+      await session.selectOrf(null);
+      expect(session.hasCurrent(module)).toBe(false);
+      await session.selectOrf("--3:1625-2485");
+      // The result for this ORF is still the engine's: current again.
+      expect(session.hasCurrent(module)).toBe(true);
+      await session.selectOrf("+1:0-99");
+      expect(session.hasCurrent(module)).toBe(false);
+    });
+  }
+
+  it("the same ORF key found with another genetic code is another input", async () => {
+    const client = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    await session.selectOrf("--3:1625-2485");
+    await session.run("rna");
+    client.setGeneticCode(1);
+    await session.selectOrf("--3:1625-2485");
+    expect(session.hasCurrent("rna")).toBe(false);
+  });
+
+  it("the same ORF re-selected after a cancel is not current: the engine no longer holds the result", async () => {
+    const client = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    await session.selectOrf("--3:1625-2485");
+    await session.run("rna");
+    await session.cancel();
+    await session.selectOrf("--3:1625-2485");
+    expect(session.hasCurrent("rna")).toBe(false);
+  });
+
+  it("results that do not read the selected ORF stay current when it changes", async () => {
+    const client = orfClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    await session.run("motif", { pattern: "GAATTC" });
+    await session.selectOrf("--3:1625-2485");
+    expect(session.hasCurrent("motif")).toBe(true);
+    expect(session.hasCurrent("overview")).toBe(true);
+  });
+});

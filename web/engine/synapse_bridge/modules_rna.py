@@ -9,12 +9,12 @@ worker: the view carries `{"total", "first"}` and the page reads the rest throug
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from dataclasses import replace
+from typing import Any, Callable
 
-from analyses.rna import RNA_AMBIGUOUS_CODES, create_rna_preview, orf_genetic_code
+from analyses.rna import (RNA_AMBIGUOUS_CODES, create_rna_preview, find_rna_hairpins, orf_genetic_code,
+                          transcribe_rna)
 from core import api
-from core.models import AnalysisResult
-from core.report import to_jsonable
 
 from . import session as _session
 from .dispatch import register
@@ -108,41 +108,28 @@ def run_rna(profile_window: int = 100, profile_step: int = 1) -> dict:
     return result_view(result, result_id, data)
 
 
-def _current_rna(result: AnalysisResult, genetic_code: int) -> Optional[tuple[str, AnalysisResult]]:
-    """The module's current RNA result if it analysed the same sequence with the same genetic code."""
-    for result_id, held in _session.session.results.items():
-        if (result_id.startswith("rna-") and held.input_sequence_sha256 == result.input_sequence_sha256
-                and held.parameters.get("genetic_code") == genetic_code):
-            return result_id, held
-    return None
-
-
 @register("rna_structure")
 def rna_structure(temperature: float = 37.0) -> dict:
     """The engine's MFE structure (ViennaRNA; `available: False` with its reason where it is absent, as in
-    Pyodide) and the hairpin screen of the RNA analysis of the same source.
+    Pyodide) and the hairpin screen of the same source.
 
-    `hairpin_screen` names the RNA result whose `structure.hairpins` the page reads through `page`. Without a
-    current RNA result for this source, the RNA analysis runs first (with its stored settings) and becomes the
-    module's current RNA result.
+    The screen is the RNA module's own (`find_rna_hairpins` on the transcribed source, the function behind
+    `structure.hairpins` of `analyze_rna` and behind the hairpin screen of `rna_secondary_structure`). It is held
+    under this result's own id as `hairpin_screen` and paged through it, so the structure never runs, replaces
+    or depends on the RNA module's result, and a new RNA run never invalidates it.
     """
     if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
         raise ValueError("temperature must be a number.")
-    source, label, keywords, genetic_code = _source()
+    source, label, keywords, _genetic_code = _source()
     result = api.rna_secondary_structure(source, temperature=temperature, **keywords)
-    _session._store(result)
-    result_id = _session._keep_result("rna_structure", result)
-    current = _current_rna(result, genetic_code)
-    if current is None:
-        run_rna(**(_session.session.params.get("rna") or {}))
-        current = _current_rna(result, genetic_code)
-    rna_id, rna_result = current
-    hairpins = rna_result.data["structure"]["hairpins"]
+    hairpins = find_rna_hairpins(transcribe_rna(_source_dna()))
+    _session._store(result)  # the pipeline keeps the engine's own result
+    # The session holds a copy with the screen, so `page(result_id, "hairpin_screen", ...)` reads it.
+    held = replace(result, data={**result.data, "hairpin_screen": hairpins})
+    result_id = _session._keep_result("rna_structure", held)
     # The dot-bracket `structure` stays whole: the engine folds at most DEFAULT_MAX_LENGTH (3,000) nt.
-    data = _reshape(result.data, lists=("hairpin_candidates",))
+    data = _reshape(held.data, lists=("hairpin_candidates", "hairpin_screen"))
     data["source_label"] = label
-    data["hairpin_screen"] = {"result_id": rna_id, "field": "structure.hairpins",
-                              "total": len(hairpins), "first": to_jsonable(hairpins[:MAX_SHOWN])}
     return result_view(result, result_id, data)
 
 

@@ -104,7 +104,7 @@ Texts, as `{"total": n, "first": [≤ 500 characters], "preview"?}`, read throug
 | MFE, paired positions, MFE hairpins, structure lines | `mfe_kcal_per_mol`, `paired_fraction`, `mfe_hairpins`, `structure` (only with ViennaRNA) | none |
 | Screen candidates, favorable alone, supported by MFE | `len(hairpin_candidates)`, `candidates_favorable`, `candidates_in_mfe` | none: `hairpin_candidates` reshaped and paged |
 | Warnings, limitations | `warnings`, `limitations` | none |
-| Hairpin screen (web only; Pyodide has no ViennaRNA) | `structure.hairpins` of the current RNA result | none: `hairpin_screen` = `{result_id, field: "structure.hairpins", total, first}` |
+| Hairpin screen (web only; Pyodide has no ViennaRNA) | `analyses.rna.find_rna_hairpins` on the transcribed source (the function behind `structure.hairpins`) | none: `hairpin_screen` = `{total, first}`, held under the structure result's own id and paged as `page(<structure id>, "hairpin_screen", …)`; the structure never runs or replaces the RNA result |
 
 Result of the inventory: no RNA value the web views need is computed only in `ui/`; nothing is moved, `ui/` and
 `analyses/` are unchanged.

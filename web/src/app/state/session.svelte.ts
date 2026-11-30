@@ -63,6 +63,9 @@ export type RunModule =
   | "overview" | "orfs"
   | "rna" | "rna_structure" | "protein" | "restriction" | "cloning" | "primer" | "primer_site" | "primer_single" | "motif";
 
+/** Modules whose input is the selected ORF when one is selected (else the whole record). */
+const ORF_INPUT_MODULES: ReadonlySet<RunModule> = new Set<RunModule>(["rna", "rna_structure", "protein"]);
+
 /** The bridge function that runs a module (plan 1 modules keep their names). */
 function bridgeFunction(module: RunModule): string {
   return `run_${module}`;
@@ -151,9 +154,11 @@ export class Session {
   private engineParams: Record<string, Record<string, unknown>> = $state({});
   /**
    * What each current result was computed for: the record's SHA-256 at run time (the engine's input_sha256 of an
-   * RNA record hashes its DNA-alphabet sequence, so it differs from the record's) and the parameters.
+   * RNA record hashes its DNA-alphabet sequence, so it differs from the record's), the parameters and, for the
+   * modules that read the selected ORF, that ORF (`orfInput`; null when none was selected).
    */
-  private resultFor: Partial<Record<RunModule, { sha256: string; params: Record<string, unknown> }>> = $state({});
+  private resultFor: Partial<Record<RunModule, { sha256: string; params: Record<string, unknown>; orf: string | null }>> =
+    $state({});
   private options: Promise<OrfOptions | null> | null = null;
 
   constructor(client: SessionClient | null = null) {
@@ -316,13 +321,14 @@ export class Session {
     if (!client) return null;
     const generation = this.generation;
     const sha256 = this.selected?.sha256 ?? "";
+    const orf = this.orfInput();
     this.runStatus[module] = "running";
     try {
       const view = await this.call<ResultView>(client, bridgeFunction(module), params);
       // The selection changed while this ran: the result belongs to another record.
       if (generation !== this.generation) return null;
       this.results = { ...this.results, [module]: view };
-      this.resultFor[module] = { sha256, params: { ...params } };
+      this.resultFor[module] = { sha256, params: { ...params }, orf };
       this.runStatus[module] = "done";
       if (module === "orfs") {
         if (reselect) await this.selectOrf(reselect);
@@ -366,12 +372,24 @@ export class Session {
    * True when the module's result belongs to the selected record: run for it in this generation (the record's
    * SHA-256 at run time; the engine's input_sha256 of an RNA record hashes its DNA-alphabet sequence instead).
    * An ORF result must also match the parameters the engine has stored. The overview's are not compared: the
-   * bridge stores its defaults ({profile_window, profile_step}) while the app runs it with {}.
+   * bridge stores its defaults ({profile_window, profile_step}) while the app runs it with {}. A module that reads
+   * the selected ORF (RNA, structure, protein) is current only for the ORF selected now (or none, as at run time):
+   * selecting or clearing an ORF makes it stale, and its view recomputes through `ensure` or offers "Run again".
    */
   hasCurrent(module: RunModule): boolean {
     const done = this.resultFor[module];
     if (!this.selected || !this.results[module] || !done || done.sha256 !== this.selected.sha256) return false;
+    if (ORF_INPUT_MODULES.has(module) && done.orf !== this.orfInput()) return false;
     return module !== "orfs" || sameParams(done.params, this.engineParams.orfs ?? {});
+  }
+
+  /**
+   * The selected ORF as an input of the modules that read it: its key and the genetic code it was found with (a
+   * new ORF search can find the same key with another code); null when none is selected.
+   */
+  private orfInput(): string | null {
+    const orf = this.selectedOrf;
+    return orf ? `${orf.key}@${orf.genetic_code}` : null;
   }
 
   /** True when the ORF result belongs to the selected record and was computed with the stored parameters. */

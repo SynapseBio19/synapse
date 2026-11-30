@@ -215,6 +215,23 @@ class RunRnaTests(unittest.TestCase):
         data = call("run_rna")["data"]
         self.assertEqual(data["iupac_meanings"], {code: RNA_AMBIGUOUS_CODES[code] for code in ("N", "R", "Y")})
 
+    def test_rna_record_reads_u_as_t(self):
+        text = PUC19.read_text(encoding="utf-8")
+        header, *lines = text.splitlines()
+        rna_text = "\n".join([header] + [line.replace("T", "U") for line in lines]) + "\n"
+        start(rna_text, "puc19-rna.fasta")
+        view = call("run_rna")
+        data = view["data"]
+        self.assertEqual(data["source_label"], "Selected DNA")
+        self.assertEqual(data["genetic_code"], 1)
+        self.assertEqual(view["parameters"]["genetic_code"], 1)
+        self.assertIn("RNA input was analyzed in the DNA alphabet (U read as T).", view["warnings"])
+        dna_record = api.load_records(str(PUC19))[0]
+        expected = to_jsonable(api.analyze_rna(dna_record).data)
+        rest, expected_rest = split_view(self, data, expected)
+        self.assertEqual(rest, expected_rest)
+        self.assertEqual(data["dna_preview"], create_rna_preview(dna_record.sequence))
+
     def test_protein_record_is_an_input_error(self):
         start(">prot\nMKVLAAGIVGLLLAQSTWEDRFHPKY\n", "prot.fasta")
         error = error_of("run_rna")
@@ -238,25 +255,22 @@ class RnaStructureTests(unittest.TestCase):
     def setUp(self):
         start()
 
-    def check_screen(self, view, rna_result_id=None):
+    def check_screen(self, view):
+        """The hairpin screen is held under the structure result's own id and equals the RNA analysis' screen."""
         screen = view["data"]["hairpin_screen"]
-        self.assertEqual(screen["field"], "structure.hairpins")
-        if rna_result_id is not None:
-            self.assertEqual(screen["result_id"], rna_result_id)
-        rna = session_module.session.results[screen["result_id"]]
-        hairpins = to_jsonable(rna.data["structure"]["hairpins"])
-        self.assertEqual((screen["total"], screen["first"]), (len(hairpins), hairpins[:SHOWN]))
-        page = call("page", result_id=screen["result_id"], field="structure.hairpins", offset=0, limit=7)
-        self.assertEqual(page["items"], hairpins[:7])
+        source, _label = session_module.session.pipeline.get_rna_source_dna()
+        hairpins = to_jsonable(api.analyze_rna(source, sequence_type="DNA").data["structure"]["hairpins"])
+        self.assertEqual(screen, {"total": len(hairpins), "first": hairpins[:SHOWN]})
+        page = call("page", result_id=view["result_id"], field="hairpin_screen", offset=3, limit=7)
+        self.assertEqual(page, {"items": hairpins[3:10], "total": len(hairpins)})
 
     def test_structure_equals_api_and_the_terminal_call(self):
         select_first_orf()
-        rna_view = call("run_rna")
         view = call("rna_structure")
         self.assertEqual(view["module"], "rna_structure")
         data = dict(view["data"])
         self.assertEqual(data.pop("source_label"), "Selected ORF")
-        self.check_screen(view, rna_view["result_id"])
+        self.check_screen(view)
         data.pop("hairpin_screen")
         source, _label = session_module.session.pipeline.get_rna_source_dna()
         expected = to_jsonable(api.rna_secondary_structure(source).data)
@@ -285,22 +299,32 @@ class RnaStructureTests(unittest.TestCase):
         self.assertFalse(data["available"])
         self.assertEqual(data["reason"], "ViennaRNA is not installed.")
         self.assertEqual(data["source_label"], "Selected DNA")
-        self.check_screen(view)  # runs the RNA analysis when there is no current one
+        self.check_screen(view)
         rest = {key: value for key, value in data.items() if key not in ("source_label", "hairpin_screen")}
         self.assertEqual(rest, expected)
 
-    def test_screen_follows_the_current_source(self):
-        first = call("run_rna")
+    def test_structure_and_rna_never_invalidate_each_other(self):
+        rna_view = call("run_rna")
         select_first_orf()
-        view = call("rna_structure")  # the stored RNA result is of the whole record: run again for the ORF
-        screen = view["data"]["hairpin_screen"]
-        self.assertNotEqual(screen["result_id"], first["result_id"])
-        self.assertEqual(session_module.session.results[screen["result_id"]].data["length"], 861)
+        structure = call("rna_structure")
+        # The structure run neither runs nor replaces the RNA result: the whole-record RNA id still pages.
+        self.assertEqual([key for key in session_module.session.results if key.startswith("rna-")],
+                         [rna_view["result_id"]])
+        page = call("page", result_id=rna_view["result_id"], field="structure.hairpins", offset=0, limit=2)
+        self.assertEqual(page["total"], 2060)
+        self.assertEqual(session_module.session.results[structure["result_id"]].data["length"], 861)
+        # A new RNA run keeps the structure result and its hairpin screen.
+        call("run_rna")
+        page = call("page", result_id=structure["result_id"], field="hairpin_screen", offset=0, limit=2)
+        self.assertEqual(page["total"], structure["data"]["hairpin_screen"]["total"])
+        # The pipeline holds the engine's own structure result.
+        stored = session_module.session.pipeline.results["rna_structure"]
+        self.assertEqual(len(stored), 1)
+        self.assertNotIn("hairpin_screen", stored[0].data)
 
     def test_run_alias_for_the_store(self):
         select_first_orf()
         self.assertEqual(call("run_rna_structure")["module"], "rna_structure")
-
 
 if __name__ == "__main__":
     unittest.main()
