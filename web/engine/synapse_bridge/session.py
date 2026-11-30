@@ -20,6 +20,7 @@ from .views import result_view
 
 MAX_PROFILE_POINTS = 2000
 MAX_ORFS_SHOWN = 500
+MAX_TEXT_WINDOW = 20_000
 PASTED_HEADER = ">pasted-sequence\n"
 
 _upload_counter = itertools.count(1)
@@ -272,14 +273,30 @@ def genetic_codes() -> dict:
     }
 
 
+_ABSENT = object()
+
+
 def _resolve_field(data: Any, path: str) -> Any:
-    """The value at a dotted path of dict keys in a result payload; ValueError naming the path if absent."""
+    """The raw value at a dotted path of a result payload: dict keys, and list indexes as numbers
+    (`"translation_frames.frames.0.codons"`). ValueError naming the path if absent.
+
+    Walks the engine's own objects, so paging converts only the requested window (ruling R4); a node
+    that is neither a dict nor a list (a dataclass, an object with `to_dict`) is converted on its own.
+    """
     node = data
     for part in path.split("."):
-        if isinstance(node, dict) and part in node:
-            node = node[part]
-        else:
+        if not isinstance(node, (dict, list, tuple, str, int, float, bool)) and node is not None:
+            node = to_jsonable(node)
+        found = _ABSENT
+        if isinstance(node, dict):
+            found = node.get(part, _ABSENT)
+            if found is _ABSENT:  # keys that are not strings, as to_jsonable names them
+                found = next((value for key, value in node.items() if str(key) == part), _ABSENT)
+        elif isinstance(node, (list, tuple)) and part.isdigit() and int(part) < len(node):
+            found = node[int(part)]
+        if found is _ABSENT:
             raise ValueError(f"Field cannot be paged: {path}")
+        node = found
     return node
 
 
@@ -291,16 +308,18 @@ def page(result_id: str, field: str, offset: int, limit: int, fields: Optional[l
     """
     if not isinstance(offset, int) or isinstance(offset, bool) or not isinstance(limit, int)             or isinstance(limit, bool) or offset < 0 or not 1 <= limit <= MAX_ORFS_SHOWN:
         raise ValueError(f"offset must be >= 0 and limit between 1 and {MAX_ORFS_SHOWN}.")
-    if field == "orfs" and result_id == session.orf_run:
+    orf_list = field == "orfs" and result_id == session.orf_run
+    if orf_list:
         items = session.orfs  # the ORF list carries its keys; unchanged since plan 1
     else:
-        result = session.results.get(result_id)
-        if result is None:
-            raise ValueError(f"No result with id {result_id}.")
-        items = _resolve_field(to_jsonable(result.data), field)
-        if not isinstance(items, list):
+        items = _resolve_field(_result_data(result_id), field)
+        if isinstance(items, (set, frozenset)):
+            items = to_jsonable(items)  # to_jsonable gives a set its order
+        if not isinstance(items, (list, tuple)):
             raise ValueError(f"Field cannot be paged: {field}")
     window = items[offset:offset + limit]
+    if not orf_list:
+        window = to_jsonable(list(window))  # only the window is converted (ruling R4)
     if fields is not None:
         projected = []
         for item in window:
@@ -312,6 +331,31 @@ def page(result_id: str, field: str, offset: int, limit: int, fields: Optional[l
             projected.append({key: item[key] for key in fields})
         window = projected
     return {"items": window, "total": len(items)}
+
+
+def _result_data(result_id: str) -> Any:
+    result = session.results.get(result_id)
+    if result is None:
+        raise ValueError(f"No result with id {result_id}.")
+    return result.data
+
+
+@register("text_window")
+def text_window(result_id: str, field: str, start: int, length: int) -> dict:
+    """`length` characters of a text field of a module's current result (a sequence such as the RNA)
+    from 0-based `start`, cut at its end; `length` is at most 20,000, so a long text is never sent whole."""
+    for name, value in (("start", start), ("length", length)):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise ValueError(f"{name} must be a whole number.")
+    text = _resolve_field(_result_data(result_id), field)
+    if not isinstance(text, str):
+        raise ValueError(f"Field is not a text: {field}")
+    total = len(text)
+    if start < 0 or start >= max(total, 1):
+        raise ValueError(f"start must be between 0 and {max(total - 1, 0)}.")
+    if not 1 <= length <= MAX_TEXT_WINDOW:
+        raise ValueError(f"length must be between 1 and {MAX_TEXT_WINDOW:,}.")
+    return {"start": start, "text": text[start:start + length], "total_length": total}
 
 
 def _clear_selected_orf() -> None:

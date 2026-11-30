@@ -4,6 +4,7 @@
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from core.models import AnalysisResult
 from synapse_bridge import session as session_module
@@ -70,6 +71,28 @@ class GenericPagingTests(unittest.TestCase):
         self.assertEqual(error_of("page", result_id="rna-99", field="x", offset=0, limit=5)["kind"], "input")
         self.assertEqual(error_of("page", result_id=self.result_id, field="hairpins.candidates",
                                   offset=-1, limit=5)["kind"], "input")
+
+    def test_large_list_is_paged_without_converting_the_payload(self):
+        # Ruling R4: only the requested window is converted to JSON, never the whole result payload.
+        big = [{"start": i, "end": i + 3} for i in range(100_000)]
+        result = AnalysisResult(module="rna", data={"structure": {"hairpins": big}, "rna": "ACGU" * 50_000})
+        result_id = session_module._keep_result("rna", result)
+        seen = []
+        real = session_module.to_jsonable
+
+        def counting(value, *args, **kwargs):
+            seen.append(value)
+            return real(value, *args, **kwargs)
+
+        with mock.patch.object(session_module, "to_jsonable", side_effect=counting):
+            page = call("page", result_id=result_id, field="structure.hairpins", offset=50_000, limit=4)
+        self.assertEqual(page, {"items": big[50_000:50_004], "total": 100_000})
+        self.assertTrue(seen)
+        for value in seen:
+            self.assertFalse(value is result.data, "the whole result payload was converted")
+            self.assertFalse(value is big, "the whole list was converted")
+            if isinstance(value, (list, tuple, dict, str)):
+                self.assertLessEqual(len(value), 4, "more than the requested window was converted")
 
     def test_orf_paging_is_unchanged(self):
         view = call("run_orfs", genetic_code=11)

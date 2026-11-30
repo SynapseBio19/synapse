@@ -1,0 +1,110 @@
+# Web plan 2: inventory of values shown by the terminal (design §6.3a)
+
+For each terminal view: every value it prints, where it comes from, and what the web app does about it.
+"Engine" paths are keys of `core.api.analyze_rna(...).data` (the dict built by `analyses._rna.summary.analyze_rna`).
+Fixed wording (headers, method lines, interpretation sentences) is not listed.
+
+## RNA
+
+Terminal entry: `ui/rna_menu.py` `run_rna_analysis_ui` (line 954) calls
+`analyses._rna.pipeline.analyze_rna_from_pipeline(dna, pipeline=..., selected_orf=...)`, then offers six views
+(menu at line 1001). The bridge (`web/engine/synapse_bridge/modules_rna.py`, `run_rna`) calls
+`core.api.analyze_rna` on `core.pipeline.SynapsePipeline.get_rna_source_dna()` (selected ORF, else the selected
+DNA) with the selected ORF's genetic code (`analyses.rna.orf_genetic_code`), as the terminal does.
+
+### What `analyze_rna_from_pipeline` adds
+
+| Added value | Source | Needed by the web views | Action |
+|---|---|---|---|
+| `pipeline_input.source` ("Selected ORF" / "Full DNA Sequence") | `analyses._rna.pipeline.resolve_rna_source` | yes (source line) | none: bridge `source_label` from `core.pipeline.get_rna_source_dna()` ("Selected ORF" / "Selected DNA", the label of plan 2) |
+| `pipeline_input.mode` ("orf" / "full_sequence") | same | yes (ORF fields or whole-record fields) | none: follows from `source_label` |
+| `pipeline_input.selected_orf` (rank, strand, frame, status) | the selected ORF dict | yes | none: bridge `selected_orf` = the session's selected-ORF view (`session._selected_orf_view`: rank, strand, frame, start, stop, length, status, genetic code) |
+| `pipeline_input.dna`, `pipeline_input.dna_length` | the resolved source DNA | length yes, DNA preview yes | none: `length` (equal to `dna_length`, both count the normalized source); bridge `dna_preview` = `analyses.rna.create_rna_preview(source DNA)` |
+| all other keys | `analyze_rna(source, genetic_code=orf_genetic_code(orf))` | — | none: the bridge test proves them equal to `core.api.analyze_rna` for both sources |
+
+### Large fields replaced in the view
+
+Lists, as `{"total": n, "first": [≤ 500 items]}`, read through `page(result_id, <path>, offset, limit)`:
+`gc_profile`, `complexity_profile`, `homopolymers`, `poly_a`, `poly_u`, `structure.hairpins`,
+`structure.homopolymers`, `start_stop.starts`, `start_stop.stops`, `ambiguity.ambiguous_positions`,
+`quality.invalid_positions`, `codon_usage.ambiguous_codons`, `translation_frames.frames.<i>.codons`,
+`translation_frames.best_frame.codons`.
+
+Texts, as `{"total": n, "first": [≤ 500 characters], "preview"?}`, read through
+`text_window(result_id, <path>, start, length)`: `rna`, `complement`, `reverse_complement` (with `preview` =
+`create_rna_preview`, the terminal's 30 … 30 form), `translation_frames.frames.<i>.protein`,
+`translation_frames.best_frame.protein`.
+
+### 1 RNA Overview (`print_rna_overview`, line 758)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Source | `pipeline_input.source` | none: `source_label` |
+| ORF, ORF length, Strand, Reading frame, ORF status | `pipeline_input.selected_orf` (rank formatted `ORF-%03d`), `pipeline_input.dna_length` | none: `selected_orf`, `length` |
+| Sequence length, "Selected ORF: None", Analysis scope | `pipeline_input.dna_length`; fixed text by mode | none: `length`, `source_label` |
+| RNA length, GC content, AU content, Complexity | `summary.length`, `summary.gc_content`, `summary.au_content`, `summary.complexity` | none |
+| Ambiguous bases, Invalid symbols | `summary.ambiguous_count`, `summary.invalid_count` | none |
+| Status (INVALID / VALID - IUPAC ambiguity / VALID - Unambiguous) | `ui/rna_menu.py` 826–835 from `quality.invalid_count`, `quality.ambiguous_count` | none: the engine's booleans decide it (`quality.valid` = invalid_count == 0, `quality.unambiguous` = no ambiguous and no invalid symbol); the view only picks the label |
+| AUG starts, Stop codons | `summary.start_count`, `summary.stop_count` | none |
+| Feature score, Classification | `feature_score.score`, `feature_score.classification` | none |
+
+### 2 Translation & Codon Analysis (`print_rna_translation_report`, line 19)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Per frame +1..+3: Codons, Protein length, Stop detected, Stop position, Protein preview (first 60) | the terminal recomputes `analyze_rna_three_frames(rna, genetic_code=genetic_code)`; equal to `translation_frames.frames[i].codon_count`, `.protein_length`, `.complete`, `.stop_position`, `.protein` (bridge test) | none |
+| Longest/complete frame by heuristic | `translation_frames.best_frame.frame` | none |
+
+### 3 RNA Features (`print_rna_feature_report`, line 64)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Screening score, Screening band, interpretation lines | `feature_score.score`, `.classification`, `.reasons` | none |
+| Complexity | `complexity` | none |
+| Homopolymers, Poly-A regions, Poly-U regions | `len(homopolymers)`, `len(poly_a)`, `len(poly_u)` | none: `total` of the reshaped lists (also `summary.homopolymer_count`) |
+| Hairpin candidates | `structure.hairpin_count` | none |
+| AUG starts, Stop codons | `start_stop.start_count`, `start_stop.stop_count` | none |
+
+### 4 Complete RNA Report (`print_rna_report`, line 114)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Input context and transcription block (source, ORF fields, lengths, scope) | `pipeline_input.*` as in the overview | none: `source_label`, `selected_orf`, `length` |
+| RNA length; GC/AU content or GC/AU ranges; GC skew, AU skew | `length`; `content_ranges.ambiguous` chooses `gc_content`/`au_content` or `content_ranges.gc_min/gc_max/au_min/au_max`; `gc_skew`, `au_skew` | none |
+| Base composition A, U, C, G (count, %) | `base_counts`, `base_percentages` | none |
+| Estimated ssRNA MW (value or range) | `molecular_weight.min/max/ambiguous` | none |
+| Normalized entropy | `complexity` | none |
+| Resolved codons, Unique codons, Codon diversity, GC3 | `codon_usage.total_codons`, `.unique_codons`, `codon_diversity`, `codon_usage.gc3_content` | none |
+| Kozak context, score, classification | `kozak.available/context/score/classification` | none |
+| Shine-Dalgarno, SD distance | `shine_dalgarno.detected/motif/distance_to_start` | none |
+| Homopolymer regions (base, length, start-end) | `homopolymers[]` | none (paged) |
+| Poly-A / Poly-U region counts | `len(poly_a)`, `len(poly_u)` | none (`total`) |
+| Potential hairpins, including G-U pairs, first 5 hairpins | `structure.hairpin_count`, `.hairpin_count_with_gu`, `structure.hairpins[:5]` | none (paged) |
+| Standard / ambiguous / invalid counts, ambiguous %, Status | `quality.*`; status from `quality.valid` and `quality.ambiguous_count` (`ui/rna_menu.py` 451–461) | none: label from engine booleans as in the overview |
+| IUPAC ambiguous base composition with meanings | `ambiguity.ambiguous_counts`, meanings `analyses.rna.RNA_AMBIGUOUS_CODES` (engine constant) | none: bridge `iupac_meanings` for the codes present |
+| Ambiguous positions, invalid symbols | `ambiguity.ambiguous_positions[]`, `quality.invalid_positions[]` | none (paged) |
+| Complement, reverse complement previews | `create_rna_preview(complement)`, `create_rna_preview(reverse_complement)` (`analyses`) | none: `preview` of the reshaped texts |
+| DNA / RNA preview | `create_rna_preview(dna)`, `create_rna_preview(rna)` | none: `dna_preview`, `rna.preview`. Finding: the terminal passes `analysis.get("dna", "")` (line 1039), a key `analyze_rna` does not set, so its DNA preview line is empty; the terminal is left unchanged |
+| AUG start / stop counts and first 20 positions | `start_stop.start_count/stop_count`, `start_stop.starts/stops[:20].position_1_based` | none (paged) |
+| Three-frame translation preview | `translation_frames.frames[i].protein[:60]` | none |
+| Screening score, band | `feature_score` | none |
+| RNA summary block | `summary.*` | none |
+
+### 5 RNA Sequence (`print_rna_sequence_view`, line 854)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Length; the RNA in lines of 60 with 1-based ranges | `rna` (`len`, slices) | none: `rna.total`, windows through `text_window` |
+
+### 6 Secondary Structure (`print_rna_secondary_structure`, line 895)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Tool and version, energy model, temperature, length, reason when unavailable | `analyses.rna_structure.predict_secondary_structure(rna, hairpin_candidates=structure.hairpins)` fields `version`, `energy_model`, `temperature_c`, `length`, `available`, `reason` | none: bridge `rna_structure` calls `core.api.rna_secondary_structure` on the same source (equal data, bridge test) |
+| MFE, paired positions, MFE hairpins, structure lines | `mfe_kcal_per_mol`, `paired_fraction`, `mfe_hairpins`, `structure` (only with ViennaRNA) | none |
+| Screen candidates, favorable alone, supported by MFE | `len(hairpin_candidates)`, `candidates_favorable`, `candidates_in_mfe` | none: `hairpin_candidates` reshaped and paged |
+| Warnings, limitations | `warnings`, `limitations` | none |
+| Hairpin screen (web only; Pyodide has no ViennaRNA) | `structure.hairpins` of the current RNA result | none: `hairpin_screen` = `{result_id, field: "structure.hairpins", total, first}` |
+
+Result of the inventory: no RNA value the web views need is computed only in `ui/`; nothing is moved, `ui/` and
+`analyses/` are unchanged.
