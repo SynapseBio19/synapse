@@ -12,7 +12,8 @@
   import { HAIRPIN_COLUMNS, region, type RnaData } from "./rnaFormat";
 
   /** The current RNA result (null when there is none for the selected record and ORF). */
-  let { rnaView }: { rnaView: ResultView | null } = $props();
+  let { rnaView, onRunRna }: { rnaView: ResultView | null; onRunRna?: () => void } = $props();
+  const rnaStatus = $derived(session.statusOf("rna"));
 
   const VIENNA = "Energy-based folding (ViennaRNA) is available in the desktop/terminal version.";
   // The user guide's wording (docs/USER_GUIDE.md, step 3, "Hairpin screen versus folding").
@@ -83,9 +84,12 @@
         {/if}
       </section>
     {/if}
-    {#each folding.warnings as text}<Notice level="warning" {text} />{/each}
-    {#if folding.limitations.length > 0}
-      <ul class="limits">{#each folding.limitations as text}<li>{text}</li>{/each}</ul>
+    <!-- Like the terminal, an unavailable folding ends with the reason: no warnings or limitations then. -->
+    {#if folding.available}
+      {#each folding.warnings as text}<Notice level="warning" {text} />{/each}
+      {#if folding.limitations.length > 0}
+        <ul class="limits">{#each folding.limitations as text}<li>{text}</li>{/each}</ul>
+      {/if}
     {/if}
   {:else if status === "cancelled" || status === "error"}
     <p class="muted">The structure could not be computed.</p>
@@ -96,6 +100,7 @@
 
   <section class="block">
     <h3>Hairpin screen</h3>
+    <p class="lead">From the user guide (terminal version):</p>
     <p class="caution">{CAUTION}</p>
     {#if rnaView && hairpins}
       <PagedTable
@@ -103,8 +108,12 @@
         first={hairpins.first} columns={HAIRPIN_COLUMNS}
       />
     {:else}
-      <p class="muted">The hairpin screen belongs to the RNA analysis of this input, which has not been run.</p>
-      <button type="button" class="btn" onclick={() => void session.ensureRna()}>Run the RNA analysis</button>
+      {#if rnaStatus === "running"}
+        <p class="muted" role="status">The RNA analysis is running; the hairpin screen follows it.</p>
+      {:else}
+        <p class="muted">The hairpin screen belongs to the RNA analysis of this input, which is not available.</p>
+        <button type="button" class="btn" onclick={() => (onRunRna ? onRunRna() : void session.ensureRna())}>Run the RNA analysis</button>
+      {/if}
     {/if}
   </section>
 </div>
@@ -113,6 +122,7 @@
   .block { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; min-width: 0; }
   h3 { margin: 0 0 8px; font-size: 14px; }
   .reason { margin: 0 0 12px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .lead { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
   .caution { margin: 0 0 10px; font-size: 13px; border-left: 3px solid var(--line); padding-left: 10px; }
   .muted { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
   .limits { margin: 0 0 12px; padding-left: 18px; font-size: 13px; color: var(--muted); }

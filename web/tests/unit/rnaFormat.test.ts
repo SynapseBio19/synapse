@@ -42,8 +42,8 @@ describe("RNA display helpers", () => {
     expect(signed(0, 3)).toBe("+0.000");
   });
 
-  it("a 0-based inclusive region reads 1-based with an en dash", () => {
-    expect(region(37, 42)).toBe("38–43");
-    expect(region(0, 1_233)).toBe("1–1,234");
+  it("the engine's 1-based inclusive region is shown as it is, with an en dash and grouping", () => {
+    expect(region(141, 163)).toBe("141–163");
+    expect(region(1, 1_234)).toBe("1–1,234");
   });
 });

@@ -9,7 +9,7 @@
   import Notice from "./Notice.svelte";
 
   let {
-    tabs, current = $bindable(), status, view, onRunAgain, onTab, settings, kpis, body,
+    tabs, current = $bindable(), status, view, onRunAgain, onTab, settings, kpis, body, open = [],
   }: {
     tabs: { id: string; label: string }[];
     current: string;
@@ -22,6 +22,8 @@
     kpis?: Snippet;
     /** Receives the current tab id. */
     body?: Snippet<[string]>;
+    /** Tab ids that stay reachable (tab strip and body) while the run is under way, cancelled or failed. */
+    open?: string[];
   } = $props();
 
   function pick(id: string) {
@@ -39,6 +41,21 @@
   }
 </script>
 
+{#snippet strip()}
+  {#if tabs.length > 0}
+    <div class="tabs" role="tablist">
+      {#each tabs as tab, index (tab.id)}
+        <button
+          type="button" role="tab" id={`tab-${tab.id}`} class="tab"
+          aria-selected={current === tab.id} aria-controls={`panel-${tab.id}`}
+          tabindex={current === tab.id ? 0 : -1}
+          onclick={() => pick(tab.id)} onkeydown={(event) => onKey(event, index)}
+        >{tab.label}</button>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
 <div class="frame">
   {#if settings}<div class="settings">{@render settings()}</div>{/if}
 
@@ -51,18 +68,7 @@
     <p class="muted">The analysis could not be computed; the message above says why.</p>
     <button type="button" class="btn" onclick={onRunAgain}>Run again</button>
   {:else if status === "done" && view}
-    {#if tabs.length > 0}
-      <div class="tabs" role="tablist">
-        {#each tabs as tab, index (tab.id)}
-          <button
-            type="button" role="tab" id={`tab-${tab.id}`} class="tab"
-            aria-selected={current === tab.id} aria-controls={`panel-${tab.id}`}
-            tabindex={current === tab.id ? 0 : -1}
-            onclick={() => pick(tab.id)} onkeydown={(event) => onKey(event, index)}
-          >{tab.label}</button>
-        {/each}
-      </div>
-    {/if}
+    {@render strip()}
     {#if kpis}<div class="kpis">{@render kpis()}</div>{/if}
     <div class="split">
       <div class="body" role="tabpanel" id={`panel-${current}`} aria-labelledby={`tab-${current}`}>
@@ -70,6 +76,14 @@
       </div>
       <aside class="method"><MethodLimits {view} /></aside>
     </div>
+  {/if}
+  {#if open.length > 0 && !(status === "done" && view)}
+    {@render strip()}
+    {#if open.includes(current)}
+      <div class="body" role="tabpanel" id={`panel-${current}`} aria-labelledby={`tab-${current}`}>
+        {#if body}{@render body(current)}{/if}
+      </div>
+    {/if}
   {/if}
 </div>
 

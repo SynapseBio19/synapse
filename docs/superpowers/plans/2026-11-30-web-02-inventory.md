@@ -106,5 +106,22 @@ Texts, as `{"total": n, "first": [≤ 500 characters], "preview"?}`, read throug
 | Warnings, limitations | `warnings`, `limitations` | none |
 | Hairpin screen | the terminal reuses the RNA analysis' `structure.hairpins` (it computes no screen of its own) | none: the structure tab pages the current RNA result's own `structure.hairpins` (`page(<rna result id>, "structure.hairpins", …)`, read-only, only while `hasCurrent("rna")`); the structure path never runs `rna`, and neither result ever replaces the other's id |
 
+### Web deviations and the base of every position field (audited against the engine source)
+
+- Tab 6 is named "Secondary Structure (ViennaRNA)" in the web app; the terminal's "(ViennaRNA, optional)" refers to
+  installing the package, which the browser version does not offer. The tab is reachable whatever the RNA run's
+  status is; only its hairpin-screen part needs the current RNA result.
+- Translation tab, also engine fields: `codon_usage.total_codons`, `.unique_codons`, `.codon_counts` (table),
+  `.gc3_content`, `codon_diversity` and `genetic_code` (the terminal shows these in the report's codon statistics).
+- Position fields, as shown (no conversion unless stated):
+  - `structure.hairpins[].start/end`: 1-based inclusive (`_rna/structure.py` 163-167); shown as they are.
+  - `homopolymers[]`, `poly_a[]`, `poly_u[]` `.start/.end`: 1-based inclusive (`_rna/composition.py` 647-651, 694-698, 716-720); shown as they are.
+  - `mfe_hairpins[].start/end`: 1-based inclusive (`rna_structure.py` 83-84); shown as they are.
+  - `gc_profile[]` / `complexity_profile[]`: `start_1_based`/`end_1_based` shown (the plain `start`/`end` are 0-based, unused).
+  - `start_stop.starts[]` / `.stops[]`: `position_1_based` shown (`position` is 0-based, unused).
+  - `translation_frames.frames[].stop_position`: 1-based (`_rna/coding.py` 352); shown as it is.
+  - `ambiguity.ambiguous_positions[]`, `quality.invalid_positions[]`: `position_1_based` shown.
+  - Selected ORF `start`/`stop` (session): 0-based, converted with `displayRange` for the source line.
+
 Result of the inventory: no RNA value the web views need is computed only in `ui/`; nothing is moved, `ui/` and
 `analyses/` are unchanged.

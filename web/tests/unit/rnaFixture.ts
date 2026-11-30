@@ -32,7 +32,7 @@ export function rnaData(over: Record<string, unknown> = {}): Record<string, unkn
       standard_count: 861, ambiguous_count: 0, invalid_count: 0, standard_percentage: 100, ambiguous_percentage: 0,
       invalid_percentage: 0, invalid_positions: list([]), valid: true, unambiguous: true,
     },
-    homopolymers: list([{ base: "U", length: 6, start: 37, end: 42 }, { base: "U", length: 4, start: 49, end: 52 }], 13),
+    homopolymers: list([{ base: "U", length: 6, start: 38, end: 43 }, { base: "U", length: 4, start: 50, end: 53 }], 13),
     codon_usage: {
       frame: 0, total_codons: 287, unique_codons: 61, codon_counts: { AUG: 10, UAA: 1 }, ambiguous_codons: list([]),
       ambiguous_codon_count: 0, gc3_content: 44.25087108013937,
@@ -40,14 +40,14 @@ export function rnaData(over: Record<string, unknown> = {}): Record<string, unkn
     codon_diversity: 0.21254355400696864,
     kozak: { available: false, context: null, score: null, classification: "Unavailable" },
     shine_dalgarno: { available: true, detected: false, motif: null, position: null, distance_to_start: null },
-    poly_a: list([{ base: "A", start: 93, end: 96, length: 4 }], 2),
-    poly_u: list([{ base: "U", start: 37, end: 42, length: 6 }], 7),
+    poly_a: list([{ base: "A", start: 94, end: 97, length: 4 }], 2),
+    poly_u: list([{ base: "U", start: 38, end: 43, length: 6 }], 7),
     complement: { total: 861, first: "UAC", preview: "UACUCAUAAGUUGUAAAGGCACAGCGGGAA...UAUCCACGGAGUGACUAAUUCGUAACCAUU" },
     reverse_complement: { total: 861, first: "UUA", preview: "UUACCAAUGCUUAAUCAGUGAGGCACCUAU...AAGGGCGACACGGAAAUGUUGAAUACUCAU" },
     structure: {
       hairpins: list([
         { start: 141, end: 163, stem_length: 6, loop_length: 11, pairing_fraction: 1, wobble_pairs: 0, left_stem: "GGAUCU", right_stem: "AGAUCC" },
-        { start: 69, end: 88, stem_length: 5, loop_length: 10, pairing_fraction: 1, wobble_pairs: 0, left_stem: "UCACC", right_stem: "GGUGA" },
+        { start: 70, end: 89, stem_length: 5, loop_length: 10, pairing_fraction: 1, wobble_pairs: 0, left_stem: "UCACC", right_stem: "GGUGA" },
       ], 546),
       hairpin_count: 546, hairpin_count_with_gu: 2273,
       homopolymers: list([], 13), homopolymer_count: 13,

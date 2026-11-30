@@ -129,12 +129,15 @@ export function signed(x: number, digits: number): string {
   return `${x < 0 && Number(text.replace(/,/g, "")) !== 0 ? "−" : "+"}${text}`;
 }
 
-/** A 0-based inclusive region as "38–43" (1-based, en dash, en-US grouping). */
-export function region(start0: number, end0: number): string {
-  return `${formatInt(start0 + 1)}–${formatInt(end0 + 1)}`;
+/**
+ * A region as "38–43". The engine reports hairpins, homopolymers, poly-A/U regions and MFE hairpins 1-based
+ * inclusive already, so the numbers are shown as they are (en dash, en-US grouping).
+ */
+export function region(start: number, end: number): string {
+  return `${formatInt(start)}–${formatInt(end)}`;
 }
 
-/** Columns of the hairpin screen (positions 1-based inclusive). */
+/** Columns of the hairpin screen (the engine's positions, 1-based inclusive). */
 export const HAIRPIN_COLUMNS = [
   { label: "#", cell: (_item: any, index: number) => formatInt(index + 1), align: "right" as const },
   { label: "Position", cell: (h: any) => region(h.start, h.end) },

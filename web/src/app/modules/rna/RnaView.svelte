@@ -23,7 +23,7 @@
     { id: "features", label: "RNA Features" },
     { id: "report", label: "Complete RNA Report" },
     { id: "sequence", label: "RNA Sequence" },
-    { id: "structure", label: "Secondary Structure" },
+    { id: "structure", label: "Secondary Structure (ViennaRNA)" },
   ];
   // The profile window and step of run_rna (the bridge's defaults); the first result replaces them by its own.
   const DEFAULTS = { profile_window: 100, profile_step: 1 };
@@ -37,7 +37,12 @@
   const data = $derived(view ? (view.data as unknown as RnaData) : null);
   // A result that does not belong to the selected input is never shown; the view recomputes instead.
   const frameStatus: RunStatus = $derived(
-    !usable ? "idle" : status === "running" ? "running" : view ? "done" : status === "cancelled" || status === "error" ? status : "running",
+    !usable ? "idle"
+      : status === "running" ? "running"
+      : view ? "done"
+      : status === "cancelled" || status === "error" ? status
+      : invalid ? "idle"
+      : "running",
   );
 
   let tab = $state("overview");
@@ -56,14 +61,13 @@
     }
   });
 
+  const whole = (raw: unknown) => raw !== "" && raw !== null && Number.isInteger(Number(raw)) && Number(raw) >= 1;
+
   /** What to run with: {} (the engine's defaults) until the form is used, then its values; null when invalid. */
   function settings(): Record<string, number> | null {
     if (!touched) return {};
-    const window = Number(form.profile_window);
-    const step = Number(form.profile_step);
-    const whole = (x: number, raw: unknown) => raw !== "" && raw !== null && Number.isInteger(x) && x >= 1;
-    return whole(window, form.profile_window) && whole(step, form.profile_step)
-      ? { profile_window: window, profile_step: step }
+    return whole(form.profile_window) && whole(form.profile_step)
+      ? { profile_window: Number(form.profile_window), profile_step: Number(form.profile_step) }
       : null;
   }
 
@@ -72,7 +76,12 @@
   $effect(() => {
     if (!usable || session.loading) return;
     if (status === "idle" || (status === "done" && !current)) {
-      untrack(() => void session.ensureRna(settings() ?? {}));
+      untrack(() => {
+        // Never fall back to defaults silently: an invalid form blocks the run and says so.
+        const params = settings();
+        if (params === null) invalid = true;
+        else void session.ensureRna(params);
+      });
     }
   });
 
@@ -90,7 +99,9 @@
   }
 
   function runAgain() {
-    void session.run("rna", settings() ?? {});
+    const params = settings();
+    invalid = params === null;
+    if (params) void session.run("rna", params);
   }
 </script>
 
@@ -101,19 +112,21 @@
 {:else if !usable}
   <p class="muted">The RNA analysis needs a record that is determined to be DNA or RNA.</p>
 {:else}
-  <ModuleFrame tabs={TABS} bind:current={tab} status={frameStatus} {view} onRunAgain={runAgain}>
+  <ModuleFrame tabs={TABS} open={["structure"]} bind:current={tab} status={frameStatus} {view} onRunAgain={runAgain}>
     {#snippet settings()}
       <form class="card settings" aria-label="RNA settings" novalidate onsubmit={submit}>
         <div class="field">
           <label for="{uid}-window">Profile window (nt)</label>
-          <input id="{uid}-window" type="number" min="1" step="1" required bind:value={form.profile_window} oninput={edited} />
+          <input id="{uid}-window" type="number" min="1" step="1" required bind:value={form.profile_window} oninput={edited}
+            aria-invalid={invalid && !whole(form.profile_window) ? "true" : undefined} aria-describedby={invalid ? `${uid}-note` : undefined} />
         </div>
         <div class="field">
           <label for="{uid}-step">Profile step (nt)</label>
-          <input id="{uid}-step" type="number" min="1" step="1" required bind:value={form.profile_step} oninput={edited} />
+          <input id="{uid}-step" type="number" min="1" step="1" required bind:value={form.profile_step} oninput={edited}
+            aria-invalid={invalid && !whole(form.profile_step) ? "true" : undefined} aria-describedby={invalid ? `${uid}-note` : undefined} />
         </div>
         <button type="submit" class="btn primary" disabled={status === "running"}>Run analysis</button>
-        {#if invalid}<Notice level="note" text="Enter whole numbers of at least 1." />{/if}
+        {#if invalid}<Notice id="{uid}-note" level="note" text="Enter whole numbers of at least 1." />{/if}
       </form>
       {#if view && data && record}
         <p class="source" data-testid="rna-source">{sourceLine(data, record.length)}</p>
@@ -130,7 +143,9 @@
       {/if}
     {/snippet}
     {#snippet body(id)}
-      {#if view}
+      {#if id === "structure"}
+        <RnaStructure rnaView={view} onRunRna={runAgain} />
+      {:else if view}
         {#if id === "overview"}
           <RnaOverview {view} />
         {:else if id === "translation"}
@@ -141,8 +156,6 @@
           <RnaReport {view} />
         {:else if id === "sequence"}
           <RnaSequence {view} />
-        {:else}
-          <RnaStructure rnaView={view} />
         {/if}
       {/if}
     {/snippet}

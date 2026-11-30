@@ -69,7 +69,7 @@ describe("RNA module view", () => {
     expect(source.textContent).toBe("Analysed: Selected ORF (ORF 1, −3, 1,626–2,486)");
     expect(calls.filter((c) => c.fn === "run_rna").map((c) => c.args)).toEqual([{}]);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "RNA Overview", "Translation & Codon Analysis", "RNA Features", "Complete RNA Report", "RNA Sequence", "Secondary Structure",
+      "RNA Overview", "Translation & Codon Analysis", "RNA Features", "Complete RNA Report", "RNA Sequence", "Secondary Structure (ViennaRNA)",
     ]);
     const cards = document.querySelector(".kpis")!.textContent!;
     expect(cards).toContain("861 nt");
@@ -186,7 +186,7 @@ describe("Secondary Structure tab", () => {
     session.selected = record();
     render(RnaView);
     await screen.findByTestId("rna-source");
-    await fireEvent.click(screen.getByRole("tab", { name: "Secondary Structure" }));
+    await fireEvent.click(screen.getByRole("tab", { name: "Secondary Structure (ViennaRNA)" }));
     const body = await screen.findByTestId("rna-structure");
     await waitFor(() => expect(body.textContent).toContain(SENTENCE));
     expect(body.textContent).toContain("ViennaRNA is not available (ModuleNotFoundError: No module named 'RNA').");
@@ -196,16 +196,59 @@ describe("Secondary Structure tab", () => {
     expect(runs(calls, "run_rna")).toBe(1);
   });
 
-  it("without a current RNA result it offers 'Run the RNA analysis' and never runs it by itself", async () => {
+  it("shows only the sentence and the reason when folding is unavailable, with the guide's lead-in", async () => {
+    attach();
+    session.selected = record();
+    render(RnaView);
+    await screen.findByTestId("rna-source");
+    await fireEvent.click(screen.getByRole("tab", { name: "Secondary Structure (ViennaRNA)" }));
+    const body = await screen.findByTestId("rna-structure");
+    await waitFor(() => expect(body.textContent).toContain(SENTENCE));
+    expect(body.textContent).not.toContain("Not an experimentally determined structure.");
+    expect(body.textContent).toContain("From the user guide (terminal version):");
+    // The engine's 1-based positions are shown as they are.
+    expect(within(body).getByText("141–163")).toBeTruthy();
+  });
+
+  it("after a cancelled RNA run the tab is still reachable: sentence and reason, and 'Run the RNA analysis' with the form's settings", async () => {
+    let cancel = true;
+    const calls = attach({
+      rnaRuns: async (n) => {
+        if (cancel) {
+          cancel = false;
+          throw new EngineError("cancelled", "Cancelled");
+        }
+        return view("rna", `rna-${n}`, rnaData());
+      },
+    });
+    session.selected = record();
+    render(RnaView);
+    await screen.findByText("Cancelled. Run the analysis again when you are ready.");
+    await fireEvent.input(screen.getByLabelText("Profile window (nt)"), { target: { value: "40" } });
+    await fireEvent.click(screen.getByRole("tab", { name: "Secondary Structure (ViennaRNA)" }));
+    const body = await screen.findByTestId("rna-structure");
+    await waitFor(() => expect(body.textContent).toContain(SENTENCE));
+    expect(body.textContent).toContain("ViennaRNA is not available");
+    expect(runs(calls, "run_rna")).toBe(1);
+    expect(within(body).queryByText(/of 546 shown/)).toBeNull();
+    await fireEvent.click(within(body).getByRole("button", { name: "Run the RNA analysis" }));
+    await waitFor(() => expect(runs(calls, "run_rna")).toBe(2));
+    expect(calls.filter((c) => c.fn === "run_rna").at(-1)?.args).toEqual({ profile_window: 40, profile_step: 1 });
+    expect(await screen.findByText("2 of 546 shown")).toBeTruthy();
+  });
+
+  it("an invalid form never runs the analysis silently with defaults: a NOTE points at the field", async () => {
     const calls = attach();
     session.selected = record();
-    render(RnaStructure, { rnaView: null });
-    const button = await screen.findByRole("button", { name: "Run the RNA analysis" });
-    await waitFor(() => expect(runs(calls, "run_rna_structure")).toBe(1));
-    expect(screen.queryByText(/of 546 shown/)).toBeNull();
-    expect(runs(calls, "run_rna")).toBe(0);
-    await fireEvent.click(button);
-    await waitFor(() => expect(runs(calls, "run_rna")).toBe(1));
+    render(RnaView);
+    await screen.findByTestId("rna-source");
+    await fireEvent.input(screen.getByLabelText("Profile step (nt)"), { target: { value: "0" } });
+    await session.selectOrf("--3:1625-2485");
+    const note = await screen.findByText("Enter whole numbers of at least 1.");
+    expect(note.closest(".notice")?.textContent).toContain("NOTE");
+    expect(screen.getByLabelText("Profile step (nt)").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByLabelText("Profile step (nt)").getAttribute("aria-describedby")).toBe(note.closest(".notice")?.id);
+    expect(runs(calls, "run_rna")).toBe(1);
   });
 });
 

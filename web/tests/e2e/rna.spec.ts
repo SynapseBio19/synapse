@@ -47,7 +47,7 @@ test("pUC19: the selected ORF is analysed; clearing it re-runs on the whole reco
   const source = main.getByTestId("rna-source");
   await expect(source).toHaveText("Analysed: Selected ORF (ORF 1, −3, 1,626–2,486)", { timeout: 120_000 });
   await expect(main.getByRole("tab")).toHaveText([
-    "RNA Overview", "Translation & Codon Analysis", "RNA Features", "Complete RNA Report", "RNA Sequence", "Secondary Structure",
+    "RNA Overview", "Translation & Codon Analysis", "RNA Features", "Complete RNA Report", "RNA Sequence", "Secondary Structure (ViennaRNA)",
   ]);
   await expect(kpi(main, "RNA length")).toHaveText("861 nt");
   await expect(kpi(main, "GC content")).toHaveText("49.13 %");
@@ -127,7 +127,7 @@ test("Secondary Structure: the ViennaRNA sentence, the engine's reason, the caut
   await selectOrf1(page);
   const main = await openRna(page);
   await expect(main.getByTestId("rna-source")).toBeVisible({ timeout: 120_000 });
-  await main.getByRole("tab", { name: "Secondary Structure" }).click();
+  await main.getByRole("tab", { name: "Secondary Structure (ViennaRNA)" }).click();
   const structure = main.getByTestId("rna-structure");
   await expect(structure).toContainText(VIENNA, { timeout: 120_000 });
   // The engine's own reason (the package is not shipped in the browser).
@@ -135,8 +135,10 @@ test("Secondary Structure: the ViennaRNA sentence, the engine's reason, the caut
   await expect(structure).toContainText("It knows no energies, and most of its candidates are not stable on their own.");
   await expect(structure).toContainText("500 of 546 shown");
   await expect(structure.getByRole("table", { name: "Hairpin screen" }).locator("tbody tr")).toHaveCount(500);
-  // The first candidate of the engine's list, 1-based: 142–164, stem 6, loop 11.
-  await expect(structure.getByRole("table", { name: "Hairpin screen" }).locator("tbody tr").first()).toContainText("142–164");
+  // The engine's positions are 1-based already: shown as they are (read from the engine's result, not typed).
+  const first = await page.evaluate(() => (window as any).__session.results.rna.data.structure.hairpins.first[0]);
+  await expect(structure.getByRole("table", { name: "Hairpin screen" }).locator("tbody tr").first()).toContainText(`${first.start}–${first.end}`);
+  await expect(structure).toContainText("From the user guide (terminal version):");
 
   // Clearing the ORF: the structure and the hairpins follow the new input (whole record: 2,060 candidates).
   await page.getByTestId("selected-orf-bar").getByRole("button", { name: "Clear" }).click();
@@ -155,7 +157,7 @@ test("the RNA screen has no serious or critical axe violations (overview and str
       .filter((v) => v.impact === "serious" || v.impact === "critical")
       .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`);
   expect(await scan()).toEqual([]);
-  for (const name of ["Complete RNA Report", "RNA Sequence", "Secondary Structure"]) {
+  for (const name of ["Complete RNA Report", "RNA Sequence", "Secondary Structure (ViennaRNA)"]) {
     await main.getByRole("tab", { name }).click();
     await expect(main.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
     await expect(main.getByRole("tabpanel")).toBeVisible();
@@ -197,4 +199,15 @@ test("cancel during a 1-Mb run: NOTE and Run again; the app keeps working", asyn
   await page.evaluate(() => (window as any).__session.selectRecord(0));
   await expect(main.getByTestId("rna-source")).toHaveText("Analysed: Selected DNA (whole record)", { timeout: 120_000 });
   await expect(kpi(main, "RNA length")).toHaveText("2,686 nt");
+});
+
+test("homopolymer positions are the engine's own (1-based) numbers", async ({ page }) => {
+  test.setTimeout(240_000);
+  await openPuc19(page);
+  await selectOrf1(page);
+  const main = await openRna(page);
+  await expect(main.getByTestId("rna-source")).toBeVisible({ timeout: 120_000 });
+  await main.getByRole("tab", { name: "RNA Features" }).click();
+  const first = await page.evaluate(() => (window as any).__session.results.rna.data.homopolymers.first[0]);
+  await expect(main.getByRole("table", { name: "Homopolymer regions" }).locator("tbody tr").first()).toContainText(`${first.start}–${first.end}`);
 });
