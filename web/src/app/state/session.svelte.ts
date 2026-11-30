@@ -50,7 +50,14 @@ export interface ResultView {
   data: Record<string, unknown>;
 }
 
-export type RunModule = "overview" | "orfs";
+export type RunModule =
+  | "overview" | "orfs"
+  | "rna" | "rna_structure" | "protein" | "restriction" | "cloning" | "primer" | "primer_site" | "primer_single" | "motif";
+
+/** The bridge function that runs a module (plan 1 modules keep their names). */
+function bridgeFunction(module: RunModule): string {
+  return `run_${module}`;
+}
 
 /** The ORF search options and defaults, read from the engine (bridge `genetic_codes`). */
 export interface OrfOptions {
@@ -108,7 +115,8 @@ export class Session {
   records: RecordInfo[] = $state([]);
   selected: RecordInfo | null = $state(null);
   selectedOrf: SelectedOrf | null = $state(null);
-  results: Record<string, ResultView> = $state({});
+  // Engine payloads are replaced as a whole, never mutated in place, so they are held without deep proxies.
+  results: Record<string, ResultView> = $state.raw({});
   /** The latest run's status per module; a record switch or restore resets it. */
   runStatus: Partial<Record<RunModule, RunStatus>> = $state({});
   notices: NoticeItem[] = $state([]);
@@ -292,10 +300,10 @@ export class Session {
     const sha256 = this.selected?.sha256 ?? "";
     this.runStatus[module] = "running";
     try {
-      const view = await this.call<ResultView>(client, module === "overview" ? "run_overview" : "run_orfs", params);
+      const view = await this.call<ResultView>(client, bridgeFunction(module), params);
       // The selection changed while this ran: the result belongs to another record.
       if (generation !== this.generation) return null;
-      this.results[module] = view;
+      this.results = { ...this.results, [module]: view };
       this.resultFor[module] = { sha256, params: { ...params } };
       this.runStatus[module] = "done";
       if (module === "orfs") {
@@ -382,6 +390,25 @@ export class Session {
     try {
       return await this.call<{ items: unknown[]; total: number }>(client, "page", {
         result_id: resultId, field: "orfs", offset, limit,
+      });
+    } catch (error) {
+      this.report(error);
+      return null;
+    }
+  }
+
+  /**
+   * A window of any list-valued field of a module's current result (dotted paths allowed); `fields` projects each
+   * item to those keys.
+   */
+  async pageResult(
+    resultId: string, field: string, offset: number, limit: number, fields?: string[],
+  ): Promise<{ items: any[]; total: number } | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<{ items: any[]; total: number }>(client, "page", {
+        result_id: resultId, field, offset, limit, ...(fields ? { fields } : {}),
       });
     } catch (error) {
       this.report(error);

@@ -182,6 +182,14 @@ def _keep_result(module: str, result: AnalysisResult) -> str:
     return result_id
 
 
+def _trim_pipeline(module: str) -> None:
+    """Keep only the newest stored result of `module` in the pipeline (the bridge owns this; store_result is
+    unchanged), so repeated runs on one record do not pile up in the wasm heap."""
+    stored = session.pipeline.results.get(module)
+    if stored and len(stored) > 1:
+        session.pipeline.results[module] = [stored[-1]]
+
+
 def _decimate(profile: list, value_key: str) -> dict:
     total = len(profile)
     if total <= MAX_PROFILE_POINTS:
@@ -198,6 +206,7 @@ def run_overview(profile_window: int = 100, profile_step: int = 1) -> dict:
     record = _require_record()
     result = api.sequence_overview(record, profile_window=profile_window, profile_step=profile_step)
     session.pipeline.store_result(result)
+    _trim_pipeline(result.module)
     result_id = _keep_result("overview", result)
     session.params["overview"] = {"profile_window": profile_window, "profile_step": profile_step}
     data = dict(result.data)
@@ -215,6 +224,7 @@ def run_orfs(**find_orfs_kwargs: Any) -> dict:
     record = _require_record()
     result = api.find_orfs(record, **find_orfs_kwargs)
     session.pipeline.store_result(result)
+    _trim_pipeline(result.module)
     result_id = _keep_result("orfs", result)
     session.params["orfs"] = dict(find_orfs_kwargs)
     raw = result.data.get("orfs", [])
@@ -258,15 +268,46 @@ def genetic_codes() -> dict:
     }
 
 
+def _resolve_field(data: Any, path: str) -> Any:
+    """The value at a dotted path of dict keys in a result payload; ValueError naming the path if absent."""
+    node = data
+    for part in path.split("."):
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        else:
+            raise ValueError(f"Field cannot be paged: {path}")
+    return node
+
+
 @register("page")
-def page(result_id: str, field: str, offset: int, limit: int) -> dict:
-    if field != "orfs":
-        raise ValueError(f"Field cannot be paged: {field}")
-    if result_id != session.orf_run:
-        raise ValueError(f"No ORF result with id {result_id}.")
-    if offset < 0 or not 1 <= limit <= MAX_ORFS_SHOWN:
+def page(result_id: str, field: str, offset: int, limit: int, fields: Optional[list[str]] = None) -> dict:
+    """A window of any list-valued field of a module's current result (dotted paths allowed).
+
+    `fields` projects each item (a dict) to those keys, for slim table rows.
+    """
+    if not isinstance(offset, int) or isinstance(offset, bool) or not isinstance(limit, int)             or isinstance(limit, bool) or offset < 0 or not 1 <= limit <= MAX_ORFS_SHOWN:
         raise ValueError(f"offset must be >= 0 and limit between 1 and {MAX_ORFS_SHOWN}.")
-    return {"items": session.orfs[offset:offset + limit], "total": len(session.orfs)}
+    if field == "orfs" and result_id == session.orf_run:
+        items = session.orfs  # the ORF list carries its keys; unchanged since plan 1
+    else:
+        result = session.results.get(result_id)
+        if result is None:
+            raise ValueError(f"No result with id {result_id}.")
+        items = _resolve_field(to_jsonable(result.data), field)
+        if not isinstance(items, list):
+            raise ValueError(f"Field cannot be paged: {field}")
+    window = items[offset:offset + limit]
+    if fields is not None:
+        projected = []
+        for item in window:
+            if not isinstance(item, dict):
+                raise ValueError(f"Items of {field} cannot be projected to fields.")
+            for key in fields:
+                if key not in item:
+                    raise ValueError(f"Unknown item field: {key}")
+            projected.append({key: item[key] for key in fields})
+        window = projected
+    return {"items": window, "total": len(items)}
 
 
 def _clear_selected_orf() -> None:

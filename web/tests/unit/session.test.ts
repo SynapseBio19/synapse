@@ -720,3 +720,63 @@ describe("Session ORF search", () => {
     expect(client.calls.at(-1)).toEqual({ fn: "page", args: { result_id: "orfs-1", field: "orfs", offset: 500, limit: 500 } });
   });
 });
+
+describe("Session shared foundations", () => {
+  function genericClient() {
+    const calls: { fn: string; args: Record<string, unknown> }[] = [];
+    const client = {
+      calls,
+      setRestoreState: vi.fn(),
+      cancel: vi.fn(async () => {}),
+      async call(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {
+        calls.push({ fn, args });
+        if (fn === "load_text") return { records: [info(0, "a")] };
+        if (fn === "select_record") return info(0, "a");
+        if (fn === "session_state") return { records: 1, selected_orf_key: null };
+        if (fn.startsWith("run_")) return { result_id: `${fn}-1`, module: fn, data: { rows: [1, 2] } };
+        if (fn === "page") return { items: [{ a: 1 }], total: 1 };
+        throw new Error(`unexpected ${fn}`);
+      },
+    };
+    return client;
+  }
+
+  it("run() accepts every module id of plan 2 and calls the matching bridge function", async () => {
+    const client = genericClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const modules = ["rna", "rna_structure", "protein", "restriction", "cloning", "primer", "primer_site", "primer_single", "motif"] as const;
+    for (const module of modules) {
+      const view = await session.run(module, { x: 1 });
+      expect(view?.result_id).toBe(`run_${module}-1`);
+      expect(session.statusOf(module)).toBe("done");
+      expect(session.results[module]).toBe(view);
+    }
+    expect(client.calls.filter((c) => c.fn.startsWith("run_") && c.fn !== "run_overview").map((c) => c.fn)).toEqual(modules.map((m) => `run_${m}`));
+    // Plan 1 modules keep their names.
+    await session.run("overview");
+    await session.run("orfs");
+    expect(client.calls.slice(-4).map((c) => c.fn).filter((f) => f.startsWith("run_"))).toEqual(["run_overview", "run_orfs"]);
+  });
+
+  it("pageResult asks the bridge for any list field, with an optional projection", async () => {
+    const client = genericClient();
+    const session = new Session(client);
+    const page = await session.pageResult("rna-1", "hairpins.candidates", 0, 50, ["start", "score"]);
+    expect(page).toEqual({ items: [{ a: 1 }], total: 1 });
+    expect(client.calls.at(-1)).toEqual({
+      fn: "page", args: { result_id: "rna-1", field: "hairpins.candidates", offset: 0, limit: 50, fields: ["start", "score"] },
+    });
+    await session.pageResult("rna-1", "hits", 5, 10);
+    expect(client.calls.at(-1)?.args).toEqual({ result_id: "rna-1", field: "hits", offset: 5, limit: 10 });
+  });
+
+  it("holds engine payloads without deep proxies (the stored view is the object the engine returned)", async () => {
+    const client = genericClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const view = await session.run("rna");
+    expect(session.results.rna).toBe(view);
+    expect(session.results.rna.data).toBe(view!.data);
+  });
+});
