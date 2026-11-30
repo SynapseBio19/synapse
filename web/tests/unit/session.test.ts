@@ -814,3 +814,80 @@ describe("Session: Sequence tab", () => {
     expect(session.primerTarget).toBeNull();
   });
 });
+
+describe("Session: motif hits", () => {
+  function hit(i: number) {
+    return { start_0based: i, end_0based_inclusive: i + 5, start_1_based: i + 1, end_1_based: i + 6, strand: "+", matched: "GAATTC" };
+  }
+  /** An engine that holds one motif result (1,200 available hits; the run returns 500) until it is restarted. */
+  function motifClient() {
+    const client = fakeClient();
+    const base = client.call.bind(client);
+    let held: string | null = null;
+    let counter = 0;
+    const paged: string[] = [];
+    client.call = async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "run_motif") {
+        client.calls.push({ fn, args });
+        held = `motif-${++counter}`;
+        return {
+          result_id: held, module: "motif", parameters: { max_hits: 10000 },
+          data: { hit_total: 1200, truncated: false, hits: Array.from({ length: 500 }, (_, i) => hit(i)) },
+        };
+      }
+      if (fn === "page") {
+        client.calls.push({ fn, args });
+        paged.push(String(args.result_id));
+        if (args.result_id !== held) throw new EngineError("input", `No result with id ${args.result_id}.`);
+        const offset = args.offset as number, limit = args.limit as number;
+        return { items: Array.from({ length: Math.min(limit, 1200 - offset) }, (_, i) => hit(offset + i)), total: 1200 };
+      }
+      if (fn === "select_record") held = null; // the engine drops its results on a switch
+      return base(fn, args);
+    };
+    return { client, paged, restart: () => (held = null) };
+  }
+
+  it("loads every hit once, keyed by the result id", async () => {
+    const { client } = motifClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const view = await session.run("motif", { pattern: "GAATTC", both_strands: true });
+    await session.loadMotifHits();
+    expect(session.motifHitsCurrent()).toHaveLength(1200);
+    expect(session.motifHits?.resultId).toBe(view!.result_id);
+    const pages = client.calls.filter((c) => c.fn === "page").length;
+    await session.loadMotifHits(); // a remount of the tab does not page again
+    expect(client.calls.filter((c) => c.fn === "page").length).toBe(pages);
+    expect(session.notices).toEqual([]);
+  });
+
+  it("a cancel drops the motif result the engine no longer holds, without an ERROR or a page on the dead id", async () => {
+    const { client, paged, restart } = motifClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    await session.run("motif", { pattern: "GAATTC", both_strands: true });
+    client.cancel = vi.fn(async () => { restart(); });
+    await session.cancel();
+    expect(session.results.motif).toBeUndefined();
+    expect(session.hasCurrent("motif")).toBe(false);
+    expect(session.statusOf("motif")).toBe("idle");
+    expect(session.motifHitsCurrent()).toEqual([]);
+    await session.loadMotifHits();
+    expect(paged).toEqual([]);
+    expect(session.notices).toEqual([]);
+  });
+
+  it("a record switch while the hits load stops silently", async () => {
+    const { client } = motifClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n>b\nAC\n");
+    await session.run("motif", { pattern: "GAATTC", both_strands: true });
+    const loading = session.loadMotifHits();
+    await session.selectRecord(1);
+    await loading;
+    expect(session.notices).toEqual([]);
+    expect(session.motifHitsCurrent()).toEqual([]);
+    expect(session.results.motif).toBeUndefined();
+  });
+});

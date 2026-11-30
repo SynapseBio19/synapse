@@ -112,6 +112,7 @@ describe("hitCountText", () => {
   it("says N of M hits shown when rows or the search are capped", () => {
     expect(hitCountText(100, 5372)).toBe("100 of 5,372 hits shown");
     expect(hitCountText(10_000, 12_345)).toBe("10,000 of 12,345 hits shown");
+    expect(hitCountText(1, 2)).toBe("1 of 2 hits shown");
   });
 });
 

@@ -120,8 +120,14 @@ class RunMotifTests(unittest.TestCase):
         self.assertEqual(set(page["items"][0]), {"start_0based", "end_0based_inclusive", "strand"})
 
     def test_truncated_by_the_engine_cap(self):
+        start(">long" + chr(10) + "ACGT" * 1500 + chr(10), "long.fasta")  # 6,000 bases: 12,000 hits of N on both strands
         view = call("run_motif", pattern="N")
-        self.assertFalse(view["data"]["truncated"])
+        self.assertTrue(view["data"]["truncated"])
+        self.assertEqual(view["data"]["hit_total"], 12_000)
+        self.assertEqual(len(view["data"]["hits"]), 500)
+        page = call("page", result_id=view["result_id"], field="hits", offset=9_900, limit=500)
+        self.assertEqual(page["total"], 10_000)  # the engine keeps max_hits
+        self.assertEqual(len(page["items"]), 100)
 
     def test_invalid_pattern_is_an_input_error(self):
         self.assertEqual(error_of("run_motif", pattern="GAAXTC")["kind"], "input")

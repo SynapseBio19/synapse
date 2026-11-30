@@ -10,7 +10,7 @@
 
   const record = $derived(session.selected);
   const usable = $derived(record !== null && isNucleotide(record));
-  let hits: MotifHit[] = $state.raw([]);
+  const hits = $derived(session.motifHitsCurrent() as MotifHit[]);
   let jump: { position0: number; nonce: number } | null = $state(null);
   let nonce = 0;
 </script>
@@ -23,7 +23,7 @@
   {#key `${record.index}:${record.sha256}`}
     <SequenceViewer {record} {hits} jumpTo={jump} {onOpenModule} />
   {/key}
-  <MotifSearch bind:hits onGoTo={(position0) => (jump = { position0, nonce: ++nonce })} />
+  <MotifSearch onGoTo={(position0) => (jump = { position0, nonce: ++nonce })} />
 {/if}
 
 <style>

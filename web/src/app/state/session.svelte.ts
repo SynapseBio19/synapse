@@ -134,6 +134,8 @@ export class Session {
    * selected record or the session changes.
    */
   primerTarget: { start0: number; end0Inclusive: number } | null = $state(null);
+  /** The hits of the current motif result loaded so far, keyed by its result id (see loadMotifHits). */
+  motifHits: { resultId: string; hits: any[] } | null = $state.raw(null);
   /** Called once, after the first load has selected record 1 (the app opens a module). */
   onFirstLoad: ((record: RecordInfo) => void) | null = null;
   /** Called with the engine's session state after every successful load, selection or run (the autosave). */
@@ -168,6 +170,7 @@ export class Session {
     this.runStatus = {};
     this.resultFor = {};
     this.primerTarget = null;
+    this.motifHits = null;
   }
 
   statusOf(module: RunModule): RunStatus {
@@ -443,6 +446,63 @@ export class Session {
     }
   }
 
+  /** True while `id` is still the engine-held, current result of `module` for the selected record. */
+  private isCurrentResult(module: RunModule, id: string): boolean {
+    return this.hasCurrent(module) && this.results[module]?.result_id === id;
+  }
+
+  /** The hits of the current motif result loaded so far; none when they belong to another result. */
+  motifHitsCurrent(): any[] {
+    const view = this.results.motif;
+    return view && this.hasCurrent("motif") && this.motifHits?.resultId === view.result_id ? this.motifHits.hits : [];
+  }
+
+  private motifLoad: { id: string; promise: Promise<void> } | null = null;
+
+  /**
+   * Loads every hit of the current motif result (the run returns the first 500; the rest comes through `page`),
+   * once per result id. A result that went stale meanwhile (record switch, cancel) ends the loading silently.
+   */
+  loadMotifHits(): Promise<void> {
+    const view = this.results.motif;
+    if (!view || !this.hasCurrent("motif")) return Promise.resolve();
+    if (this.motifLoad?.id === view.result_id) return this.motifLoad.promise;
+    const id = view.result_id;
+    const promise = this.pageMotifHits(id).finally(() => {
+      if (this.motifLoad?.id === id) this.motifLoad = null;
+    });
+    this.motifLoad = { id, promise };
+    return promise;
+  }
+
+  private async pageMotifHits(id: string): Promise<void> {
+    const client = this.client;
+    const view = this.results.motif;
+    if (!client || !view) return;
+    const data = view.data as { hits: any[]; hit_total: number; truncated: boolean };
+    // The engine keeps at most max_hits hits; hit_total is the full count.
+    const available = data.truncated ? Number(view.parameters.max_hits) : data.hit_total;
+    let loaded = this.motifHits?.resultId === id ? this.motifHits.hits : [...data.hits];
+    this.motifHits = { resultId: id, hits: loaded };
+    while (loaded.length < available) {
+      if (!this.isCurrentResult("motif", id)) return;
+      let next: { items: any[]; total: number };
+      try {
+        next = await this.call<{ items: any[]; total: number }>(client, "page", {
+          result_id: id, field: "hits", offset: loaded.length, limit: 500,
+        });
+      } catch (error) {
+        // The engine may have dropped the result because the page is switching records: let that settle first.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (this.isCurrentResult("motif", id)) this.report(error);
+        return;
+      }
+      if (!this.isCurrentResult("motif", id) || next.items.length === 0) return;
+      loaded = [...loaded, ...next.items];
+      this.motifHits = { resultId: id, hits: loaded };
+    }
+  }
+
   /** Like the terminal, a determined DNA or RNA record gets its overview straight away. */
   private async autoRun(): Promise<void> {
     if (this.selected && isNucleotide(this.selected)) await this.ensureOverview();
@@ -497,19 +557,21 @@ export class Session {
   }
 
   /**
-   * After a cancel the engine was restarted: it no longer holds the ORF result the page shows (its restore re-runs
-   * the search only for a selected ORF, under a new result id), so select, page and CSV would fail on it. The ORF
-   * view then recomputes it through ensureOrfs, keeping the selected ORF. The overview result needs nothing from
-   * the engine and stays.
+   * After a cancel the engine was restarted: it no longer holds the results it kept for select and page (its
+   * restore re-runs only the ORF search for a selected ORF, under a new result id), so paging, selection and CSV
+   * would fail on a dead id. Every module result except the overview (which needs nothing from the engine) is
+   * dropped; each view then recomputes through its own `ensure` path, or offers "Run again".
    */
   private dropEngineHeldResults(): void {
-    if (this.results.orfs) {
-      const { orfs: _dropped, ...rest } = this.results;
-      this.results = rest;
+    const kept: Record<string, ResultView> = {};
+    for (const [module, view] of Object.entries(this.results)) if (module === "overview") kept[module] = view;
+    this.results = kept;
+    for (const module of Object.keys(this.resultFor) as RunModule[]) if (module !== "overview") delete this.resultFor[module];
+    // A finished run becomes "not run yet"; a cancelled or failed one keeps its status (Run again).
+    for (const module of Object.keys(this.runStatus) as RunModule[]) {
+      if (module !== "overview" && this.runStatus[module] === "done") this.runStatus[module] = "idle";
     }
-    delete this.resultFor.orfs;
-    // A finished search becomes "not run yet"; a cancelled or failed one keeps its status (Run again).
-    if (this.runStatus.orfs === "done") this.runStatus.orfs = "idle";
+    this.motifHits = null;
   }
 
   private async syncRestoreState(): Promise<void> {

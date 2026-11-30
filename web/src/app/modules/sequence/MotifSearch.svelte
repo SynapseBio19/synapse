@@ -12,9 +12,7 @@
 
   interface MotifData { pattern: string; hit_total: number; truncated: boolean; hits: MotifHit[]; wraps_origin_searched: boolean }
 
-  let { hits = $bindable([]), onGoTo }: {
-    /** Every hit of the current search (the first 500 come with the result, the rest through `page`). */
-    hits: MotifHit[];
+  let { onGoTo }: {
     onGoTo: (position0: number) => void;
   } = $props();
 
@@ -42,30 +40,13 @@
     if (lastParams) void session.run("motif", lastParams);
   }
 
-  // The hits of a new result: the first 500 now, the rest in the background (for the highlighting in the viewer).
+  // The hits of the result are loaded once into the store (the first 500 come with the run, the rest in the
+  // background, for the highlighting in the viewer); a remount of the tab finds them there.
   $effect(() => {
-    const current = view;
-    if (!current) {
-      hits = [];
-      return;
-    }
-    const id = current.result_id;
-    const first = (current.data as unknown as MotifData).hits;
-    untrack(() => void loadAll(id, first));
+    if (view) untrack(() => void session.loadMotifHits());
   });
 
-  async function loadAll(id: string, first: MotifHit[]) {
-    let loaded = [...first];
-    hits = loaded;
-    while (true) {
-      const next = await session.pageResult(id, "hits", loaded.length, 500);
-      if (!next || next.items.length === 0 || session.results.motif?.result_id !== id) return;
-      loaded = [...loaded, ...(next.items as MotifHit[])];
-      hits = loaded;
-      if (loaded.length >= next.total) return;
-    }
-  }
-
+  const hits = $derived(session.motifHitsCurrent() as MotifHit[]);
   const shown = $derived(Math.min(rows, hits.length));
   const range = (hit: MotifHit) => `${formatInt(hit.start_1_based)}–${formatInt(hit.end_1_based)}`;
   const crosses = (hit: MotifHit) => hit.end_0based_inclusive < hit.start_0based;
