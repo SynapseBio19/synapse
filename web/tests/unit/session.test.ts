@@ -971,3 +971,92 @@ describe("Session: results that depend on the selected ORF", () => {
     expect(session.hasCurrent("overview")).toBe(true);
   });
 });
+
+describe("Session: RNA module", () => {
+  /** Gated runs: each run_rna / run_rna_structure waits for `release()`, in order. */
+  function gatedClient() {
+    let selected: string | null = null;
+    const calls: { fn: string; args: Record<string, unknown> }[] = [];
+    const gates: (() => void)[] = [];
+    let runs = 0;
+    const client = {
+      calls,
+      setRestoreState: vi.fn(),
+      cancel: vi.fn(async () => {}),
+      release() { gates.shift()?.(); },
+      async call(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {
+        calls.push({ fn, args });
+        if (fn === "load_text") return { records: [info(0, "a")] };
+        if (fn === "select_record") return info(0, "a");
+        if (fn === "session_state") return { records: 1, selected_orf_key: selected, params: {} };
+        if (fn === "select_orf") {
+          selected = (args.key as string | null) ?? null;
+          return selected === null ? null : { key: selected, genetic_code: 11 };
+        }
+        if (fn === "text_window") return { start: args.start, text: "AUG", total_length: 861 };
+        if (fn === "run_rna" || fn === "run_rna_structure") {
+          runs += 1;
+          const id = `${fn}-${runs}`;
+          await new Promise<void>((resolve) => gates.push(resolve));
+          return { result_id: id, module: fn, data: {} };
+        }
+        throw new Error(`unexpected ${fn}`);
+      },
+    };
+    return client;
+  }
+
+  it("ensureRna runs once for concurrent callers and passes the settings to the bridge", async () => {
+    const client = gatedClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const first = session.ensureRna({ profile_window: 50, profile_step: 5 });
+    const second = session.ensureRna({ profile_window: 50, profile_step: 5 });
+    client.release();
+    const [a, b] = await Promise.all([first, second]);
+    expect(a).toBe(b);
+    expect(client.calls.filter((c) => c.fn === "run_rna").map((c) => c.args)).toEqual([{ profile_window: 50, profile_step: 5 }]);
+    expect(session.hasCurrent("rna")).toBe(true);
+  });
+
+  it("a run that started before the ORF changed is not reused: ensureRna starts one for the new input", async () => {
+    const client = gatedClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const old = session.ensureRna();
+    await session.selectOrf("--3:1625-2485");
+    const fresh = session.ensureRna();
+    expect(client.calls.filter((c) => c.fn === "run_rna")).toHaveLength(2);
+    client.release();
+    await old;
+    // The older run finished for the old input: not current for the selected ORF.
+    expect(session.hasCurrent("rna")).toBe(false);
+    client.release();
+    await fresh;
+    expect(session.hasCurrent("rna")).toBe(true);
+    expect(session.results.rna.result_id).toBe("run_rna-2");
+  });
+
+  it("ensureRnaStructure runs the structure only, never the RNA analysis", async () => {
+    const client = gatedClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const pending = session.ensureRnaStructure();
+    client.release();
+    await pending;
+    expect(client.calls.map((c) => c.fn).filter((fn) => fn.startsWith("run_") && fn !== "run_overview")).toEqual(["run_rna_structure"]);
+    expect(session.hasCurrent("rna_structure")).toBe(true);
+    expect(session.hasCurrent("rna")).toBe(false);
+  });
+
+  it("textWindow reads a window of a text field through the bridge; an error is reported and gives null", async () => {
+    const client = gatedClient();
+    const session = new Session(client);
+    const window = await session.textWindow("rna-1", "rna", 60, 3000);
+    expect(window).toEqual({ start: 60, text: "AUG", total_length: 861 });
+    expect(client.calls.at(-1)).toEqual({ fn: "text_window", args: { result_id: "rna-1", field: "rna", start: 60, length: 3000 } });
+    client.call = async () => { throw new EngineError("input", "No result with id gone."); };
+    expect(await session.textWindow("gone", "rna", 0, 10)).toBeNull();
+    expect(session.notices.map((n) => n.text)).toEqual(["No result with id gone."]);
+  });
+});

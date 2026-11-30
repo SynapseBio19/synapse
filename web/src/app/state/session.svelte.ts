@@ -149,7 +149,7 @@ export class Session {
   private tail: Promise<unknown> = Promise.resolve();
   /** Bumped whenever the selected record or the session changes; a run of an older generation is stale. */
   private generation = 0;
-  private inflight: Partial<Record<RunModule, { generation: number; promise: Promise<ResultView | null> }>> = {};
+  private inflight: Partial<Record<RunModule, { generation: number; orf: string | null; promise: Promise<ResultView | null> }>> = {};
   /** The parameters the engine stores per module (from its latest session state). */
   private engineParams: Record<string, Record<string, unknown>> = $state({});
   /**
@@ -346,21 +346,37 @@ export class Session {
     }
   }
 
-  /** Starts a run of `module` unless one for the selected record is already under way (then returns that one). */
+  /**
+   * Starts a run of `module` unless one for the selected record is already under way (then returns that one). A
+   * module that reads the selected ORF reuses a run under way only when it started for the ORF selected now.
+   */
   private ensure(module: RunModule, start: () => Promise<ResultView | null>): Promise<ResultView | null> {
     const running = this.inflight[module];
-    if (running && running.generation === this.generation) return running.promise;
-    const generation = this.generation;
-    const promise = start().finally(() => {
-      if (this.inflight[module]?.generation === generation) delete this.inflight[module];
+    const orf = this.orfInput();
+    if (running && running.generation === this.generation && (!ORF_INPUT_MODULES.has(module) || running.orf === orf)) {
+      return running.promise;
+    }
+    const entry = { generation: this.generation, orf, promise: Promise.resolve<ResultView | null>(null) };
+    entry.promise = start().finally(() => {
+      if (this.inflight[module] === entry) delete this.inflight[module];
     });
-    this.inflight[module] = { generation, promise };
-    return promise;
+    this.inflight[module] = entry;
+    return entry.promise;
   }
 
   /** Runs the overview for the selected record unless a run for it is already under way. */
   ensureOverview(): Promise<ResultView | null> {
     return this.ensure("overview", () => this.run("overview"));
+  }
+
+  /** Runs the RNA analysis (selected ORF, else the whole record) unless one for this input is under way. */
+  ensureRna(params: Record<string, unknown> = {}): Promise<ResultView | null> {
+    return this.ensure("rna", () => this.run("rna", params));
+  }
+
+  /** Runs the RNA structure (MFE) for the same input; it never runs or replaces the RNA analysis. */
+  ensureRnaStructure(): Promise<ResultView | null> {
+    return this.ensure("rna_structure", () => this.run("rna_structure"));
   }
 
   /** The ORF search parameters the engine has stored (the last search, or a restored session's); {} if none. */
@@ -445,6 +461,22 @@ export class Session {
     try {
       return await this.call<{ items: any[]; total: number }>(client, "page", {
         result_id: resultId, field, offset, limit, ...(fields ? { fields } : {}),
+      });
+    } catch (error) {
+      this.report(error);
+      return null;
+    }
+  }
+
+  /** `length` characters (at most 20,000) of a text field of a module's result from 0-based `start`; null on an error. */
+  async textWindow(
+    resultId: string, field: string, start: number, length: number,
+  ): Promise<{ start: number; text: string; total_length: number } | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<{ start: number; text: string; total_length: number }>(client, "text_window", {
+        result_id: resultId, field, start, length,
       });
     } catch (error) {
       this.report(error);
