@@ -100,11 +100,11 @@ Texts, as `{"total": n, "first": [≤ 500 characters], "preview"?}`, read throug
 
 | Value shown | Source | Action |
 |---|---|---|
-| Tool and version, energy model, temperature, length, reason when unavailable | `analyses.rna_structure.predict_secondary_structure(rna, hairpin_candidates=structure.hairpins)` fields `version`, `energy_model`, `temperature_c`, `length`, `available`, `reason` | none: bridge `rna_structure` calls `core.api.rna_secondary_structure` on the same source (equal data, bridge test) |
+| Tool and version, energy model, temperature, length, reason when unavailable | `analyses.rna_structure.predict_secondary_structure(rna, hairpin_candidates=structure.hairpins)` fields `version`, `energy_model`, `temperature_c`, `length`, `available`, `reason` | none: bridge `rna_structure` calls `core.api.rna_secondary_structure(source, include_hairpin_screen=False)` on the same source (equal data apart from the candidate fields, bridge test) |
 | MFE, paired positions, MFE hairpins, structure lines | `mfe_kcal_per_mol`, `paired_fraction`, `mfe_hairpins`, `structure` (only with ViennaRNA) | none |
-| Screen candidates, favorable alone, supported by MFE | `len(hairpin_candidates)`, `candidates_favorable`, `candidates_in_mfe` | none: `hairpin_candidates` reshaped and paged |
+| Screen candidates, favorable alone, supported by MFE | `len(hairpin_candidates)`, `candidates_favorable`, `candidates_in_mfe` (the RNA analysis' candidates annotated; only with ViennaRNA) | not in the web app: ViennaRNA is not shipped, and the structure result keeps no second copy of the candidates |
 | Warnings, limitations | `warnings`, `limitations` | none |
-| Hairpin screen (web only; Pyodide has no ViennaRNA) | `analyses.rna.find_rna_hairpins` on the transcribed source (the function behind `structure.hairpins`) | none: `hairpin_screen` = `{total, first}`, held under the structure result's own id and paged as `page(<structure id>, "hairpin_screen", …)`; the structure never runs or replaces the RNA result |
+| Hairpin screen | the terminal reuses the RNA analysis' `structure.hairpins` (it computes no screen of its own) | none: the structure tab pages the current RNA result's own `structure.hairpins` (`page(<rna result id>, "structure.hairpins", …)`, read-only, only while `hasCurrent("rna")`); the structure path never runs `rna`, and neither result ever replaces the other's id |
 
 Result of the inventory: no RNA value the web views need is computed only in `ui/`; nothing is moved, `ui/` and
 `analyses/` are unchanged.

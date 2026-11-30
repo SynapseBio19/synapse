@@ -251,76 +251,67 @@ class RunRnaTests(unittest.TestCase):
         self.assertEqual(session_module.session.params["rna"], {"profile_window": 50, "profile_step": 1})
 
 
+# The candidate fields predict_secondary_structure adds when it is given a hairpin screen to annotate.
+SCREEN_KEYS = ("hairpin_candidates", "candidates_favorable", "candidates_in_mfe")
+
+
 class RnaStructureTests(unittest.TestCase):
     def setUp(self):
         start()
-
-    def check_screen(self, view):
-        """The hairpin screen is held under the structure result's own id and equals the RNA analysis' screen."""
-        screen = view["data"]["hairpin_screen"]
-        source, _label = session_module.session.pipeline.get_rna_source_dna()
-        hairpins = to_jsonable(api.analyze_rna(source, sequence_type="DNA").data["structure"]["hairpins"])
-        self.assertEqual(screen, {"total": len(hairpins), "first": hairpins[:SHOWN]})
-        page = call("page", result_id=view["result_id"], field="hairpin_screen", offset=3, limit=7)
-        self.assertEqual(page, {"items": hairpins[3:10], "total": len(hairpins)})
 
     def test_structure_equals_api_and_the_terminal_call(self):
         select_first_orf()
         view = call("rna_structure")
         self.assertEqual(view["module"], "rna_structure")
+        self.assertFalse(view["parameters"]["include_hairpin_screen"])
         data = dict(view["data"])
         self.assertEqual(data.pop("source_label"), "Selected ORF")
-        self.check_screen(view)
-        data.pop("hairpin_screen")
         source, _label = session_module.session.pipeline.get_rna_source_dna()
-        expected = to_jsonable(api.rna_secondary_structure(source).data)
-        # The terminal's call: predict_secondary_structure on the analysis' RNA with its hairpin screen.
+        expected = to_jsonable(api.rna_secondary_structure(source, include_hairpin_screen=False).data)
+        self.assertEqual(data, expected)
+        for key in SCREEN_KEYS + ("hairpin_screen",):
+            self.assertNotIn(key, data)
+        # The terminal's call annotates the RNA analysis' own candidates; everything else is equal.
         analysis = api.analyze_rna(source, genetic_code=11).data
         terminal = to_jsonable(predict_secondary_structure(analysis["rna"],
                                                            hairpin_candidates=analysis["structure"]["hairpins"]))
-        self.assertEqual(terminal, expected)
-        if "hairpin_candidates" in expected:  # ViennaRNA installed natively
-            candidates = expected.pop("hairpin_candidates")
-            self.assertEqual(data.pop("hairpin_candidates"),
-                             {"total": len(candidates), "first": candidates[:SHOWN]})
-        self.assertEqual(data, expected)
+        self.assertEqual({key: value for key, value in terminal.items() if key not in SCREEN_KEYS}, expected)
         # The dot-bracket string is as long as the folded RNA, which the engine limits to DEFAULT_MAX_LENGTH.
         shown = dict(view["data"])
         self.assertLessEqual(len(shown.pop("structure", "")), rna_structure_module.DEFAULT_MAX_LENGTH)
         bounded(self, shown)
 
-    def test_without_viennarna_the_reason_and_the_screen(self):
+    def test_without_viennarna_only_the_reason(self):
         status = {"available": False, "version": None, "reason": "ViennaRNA is not installed."}
         with mock.patch.object(rna_structure_module, "viennarna_status", return_value=status):
             view = call("rna_structure")
             expected = to_jsonable(api.rna_secondary_structure(
-                session_module.session.pipeline.get_rna_source_dna()[0]).data)
-        data = view["data"]
+                session_module.session.pipeline.get_rna_source_dna()[0], include_hairpin_screen=False).data)
+        data = dict(view["data"])
         self.assertFalse(data["available"])
         self.assertEqual(data["reason"], "ViennaRNA is not installed.")
-        self.assertEqual(data["source_label"], "Selected DNA")
-        self.check_screen(view)
-        rest = {key: value for key, value in data.items() if key not in ("source_label", "hairpin_screen")}
-        self.assertEqual(rest, expected)
+        self.assertEqual(data.pop("source_label"), "Selected DNA")
+        self.assertEqual(data, expected)
+        held = session_module.session.results[view["result_id"]]
+        self.assertIs(held, session_module.session.pipeline.results["rna_structure"][0])
+        self.assertNotIn("hairpin_candidates", held.data)
 
-    def test_structure_and_rna_never_invalidate_each_other(self):
+    def test_structure_and_rna_never_touch_each_other(self):
         rna_view = call("run_rna")
+        rna_held = session_module.session.results[rna_view["result_id"]]
         select_first_orf()
         structure = call("rna_structure")
-        # The structure run neither runs nor replaces the RNA result: the whole-record RNA id still pages.
+        # The structure run neither runs nor replaces the RNA result; the tab pages the RNA result's own screen.
+        self.assertIs(session_module.session.results[rna_view["result_id"]], rna_held)
         self.assertEqual([key for key in session_module.session.results if key.startswith("rna-")],
                          [rna_view["result_id"]])
         page = call("page", result_id=rna_view["result_id"], field="structure.hairpins", offset=0, limit=2)
         self.assertEqual(page["total"], 2060)
         self.assertEqual(session_module.session.results[structure["result_id"]].data["length"], 861)
-        # A new RNA run keeps the structure result and its hairpin screen.
+        # A new RNA run keeps the structure result.
+        structure_held = session_module.session.results[structure["result_id"]]
         call("run_rna")
-        page = call("page", result_id=structure["result_id"], field="hairpin_screen", offset=0, limit=2)
-        self.assertEqual(page["total"], structure["data"]["hairpin_screen"]["total"])
-        # The pipeline holds the engine's own structure result.
-        stored = session_module.session.pipeline.results["rna_structure"]
-        self.assertEqual(len(stored), 1)
-        self.assertNotIn("hairpin_screen", stored[0].data)
+        self.assertIs(session_module.session.results[structure["result_id"]], structure_held)
 
     def test_run_alias_for_the_store(self):
         select_first_orf()

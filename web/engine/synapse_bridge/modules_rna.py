@@ -9,11 +9,9 @@ worker: the view carries `{"total", "first"}` and the page reads the rest throug
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import Any, Callable
 
-from analyses.rna import (RNA_AMBIGUOUS_CODES, create_rna_preview, find_rna_hairpins, orf_genetic_code,
-                          transcribe_rna)
+from analyses.rna import RNA_AMBIGUOUS_CODES, create_rna_preview, orf_genetic_code
 from core import api
 
 from . import session as _session
@@ -110,25 +108,23 @@ def run_rna(profile_window: int = 100, profile_step: int = 1) -> dict:
 
 @register("rna_structure")
 def rna_structure(temperature: float = 37.0) -> dict:
-    """The engine's MFE structure (ViennaRNA; `available: False` with its reason where it is absent, as in
-    Pyodide) and the hairpin screen of the same source.
+    """The engine's MFE structure of the RNA source (ViennaRNA; `available: False` with its reason where it is
+    absent, as in Pyodide), without a hairpin screen of its own (`include_hairpin_screen=False`).
 
-    The screen is the RNA module's own (`find_rna_hairpins` on the transcribed source, the function behind
-    `structure.hairpins` of `analyze_rna` and behind the hairpin screen of `rna_secondary_structure`). It is held
-    under this result's own id as `hairpin_screen` and paged through it, so the structure never runs, replaces
-    or depends on the RNA module's result, and a new RNA run never invalidates it.
+    Like the terminal (`ui/rna_menu.py` `print_rna_secondary_structure`, which reuses the RNA analysis'
+    candidates), the structure tab shows the hairpin screen by paging the current RNA result's own
+    `structure.hairpins` (`page(<rna result id>, "structure.hairpins", ...)`, only while `hasCurrent("rna")`).
+    The structure never runs, reads or replaces the RNA result, and an RNA run never touches this one.
     """
     if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
         raise ValueError("temperature must be a number.")
     source, label, keywords, _genetic_code = _source()
-    result = api.rna_secondary_structure(source, temperature=temperature, **keywords)
-    hairpins = find_rna_hairpins(transcribe_rna(_source_dna()))
-    _session._store(result)  # the pipeline keeps the engine's own result
-    # The session holds a copy with the screen, so `page(result_id, "hairpin_screen", ...)` reads it.
-    held = replace(result, data={**result.data, "hairpin_screen": hairpins})
-    result_id = _session._keep_result("rna_structure", held)
+    result = api.rna_secondary_structure(source, temperature=temperature, include_hairpin_screen=False,
+                                         **keywords)
+    _session._store(result)
+    result_id = _session._keep_result("rna_structure", result)
     # The dot-bracket `structure` stays whole: the engine folds at most DEFAULT_MAX_LENGTH (3,000) nt.
-    data = _reshape(held.data, lists=("hairpin_candidates", "hairpin_screen"))
+    data = dict(result.data)
     data["source_label"] = label
     return result_view(result, result_id, data)
 
