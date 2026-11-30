@@ -52,6 +52,7 @@ from analyses._sequence.profiles import (
     profile_statistics_from_values,
     window_count,
 )
+from analyses._sequence.motif import find_motif_sites, normalize_motif_pattern
 from analyses._sequence.cpg import analyze_cpg, DEFAULT_CPG_ISLAND_CRITERIA, find_cpg_islands
 from analyses._sequence.summary import (
     analyze_sequence,

@@ -102,6 +102,30 @@ def sequence_overview(record_or_sequence: Any, *, profile_window: int = 100,
                    warnings=warnings)
 
 
+def find_motif(record_or_sequence: Any, pattern: str, *, both_strands: bool = True,
+               max_hits: int = 10_000, sequence_type: Optional[str] = None) -> AnalysisResult:
+    """IUPAC motif search (nucleotides; RNA is read in the DNA alphabet).
+
+    Matching follows the restriction module (overlapping IUPAC base sets, so
+    an N in the sequence matches every pattern symbol). On a circular record
+    hits across the origin are found; their ``end_0based_inclusive`` is the
+    wrapped position (less than the start). See docs/METHODS.md.
+    """
+    from analyses.sequence import find_motif_sites, normalize_motif_pattern
+
+    sequence, description, topology, warnings = _sequence_of(
+        record_or_sequence, sequence_type=sequence_type, context="The motif search")
+    pattern = normalize_motif_pattern(pattern)
+    data = find_motif_sites(sequence, pattern, circular=(topology == "circular"),
+                            both_strands=both_strands, max_hits=max_hits)
+    return _result("motif", data, sequence, description,
+                   parameters={"pattern": pattern, "both_strands": both_strands,
+                               "max_hits": max_hits, "topology": topology},
+                   warnings=warnings,
+                   limitations=["An N in the sequence matches every pattern symbol, "
+                                "so hits inside runs of N are reported."])
+
+
 def find_orfs(record_or_sequence: Any, *, min_length: Optional[int] = None,
               start_codon_policy: Optional[str] = None, nested: Optional[bool] = None,
               ranking: Optional[str] = None, include_partial: bool = True,
@@ -642,7 +666,7 @@ def literature_search(query: str, *, sources: Optional[Sequence[str]] = None,
 
 
 __all__ = [
-    "load_records", "sequence_overview", "find_orfs", "analyze_rna", "analyze_protein_from_cds",
+    "load_records", "sequence_overview", "find_motif", "find_orfs", "analyze_rna", "analyze_protein_from_cds",
     "analyze_protein", "restriction_digest", "design_primers", "compare_sequences", "analyze_vcf",
     "design_crispr_guides", "plan_cloning", "filter_variants", "mutation_report", "blast_search",
     "blast_resume", "literature_search", "cross_check_variants",

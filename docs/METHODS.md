@@ -129,6 +129,40 @@ use 0-based inclusive `start <= stop` on the forward strand.
   3.5 GB for the two full profiles; it now needs about 0.6 GB
   (docs/BENCHMARKS.md). Shorter input is unchanged.
 
+## Motif search (`analyses/_sequence/motif.py`, `core.api.find_motif`)
+
+- What is matched: a window of the sequence matches the pattern when, at
+  every position, the sequence symbol and the pattern symbol have at
+  least one base in common (IUPAC overlap, `bases_match` of the
+  restriction module; the same rule as restriction-site matching).
+  Overlapping windows are all reported. The pattern is case-insensitive;
+  an RNA pattern is read with U as T. An empty pattern or one with a
+  symbol outside A C G T U R Y S W K M B D H V N is refused, naming the
+  symbol.
+- N in the sequence matches every pattern symbol (its base set overlaps
+  all of them), exactly as in restriction-site matching. Hits inside runs
+  of N are therefore reported; the hit's `matched` text shows the N, so
+  they can be told from confirmed matches.
+- Strands: with both strands (the default) the minus-strand hits are the
+  windows matching the reverse complement of the pattern, reported in
+  forward coordinates with strand `-`; `matched` is always the forward
+  text. A palindromic pattern such as GAATTC is reported once per strand
+  at the same position.
+- Coordinates: engine data are 0-based (`start_0based`,
+  `end_0based_inclusive`); the 1-based pair is start + 1 and end + 1. On
+  a circular record windows across the origin are found; their end is the
+  wrapped position, so `end_0based_inclusive < start_0based` (and
+  `end_1_based < start_1_based`). A pattern longer than a circular
+  sequence finds nothing. A linear record is never searched across its
+  ends.
+- Truncation: hits are sorted by start (plus strand before minus at the
+  same start); at most `max_hits` (default 10,000) are returned.
+  `hit_total` is the full count and `truncated` is true when hits were
+  left out.
+- Validation: tests/test_motif_search.py compares the EcoRI site in pUC19
+  with the digest of `restriction_digest` and checks constructed
+  sequences derived by hand. No external motif tool was compared.
+
 ## ORF search (`analyses/orf.py`)
 
 | Parameter | Default | Alternatives |
