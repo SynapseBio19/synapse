@@ -451,8 +451,201 @@ Both views call the same printer (enzymes: Type II only or "ALL"; topology asked
     `junctions.*.vector_position/insert_position`, `diagnostics...sites[]`: 1-based start of the site; shown as they are.
     `site_matches[].position` is 0-based (`position_1based` beside it); not shown. `*_validation.invalid_positions[]`:
     1-based.
+- The web caps "top strategies" at 100 ("Please enter a number from 1 to 100."); the terminal has no limit and takes
+  any positive integer (ruling R19). The cap is the page's (the planner's own input check, "Please enter a positive
+  integer.", stays in the bridge, as in the terminal).
 - Never add 1 to a 1-based field; the only conversions are the 0-based fields of the session (record indexes).
 
 Result of the inventory: one value was computed only in `ui/` and is moved (`type_iis_cut_offsets`); three thin
 `core.api` wrappers (`restriction_analysis`, `design_cloning`, `evaluate_cloning`) expose the engine calls the terminal
 makes for the overview and the two cloning analyses; `ui/` calls what it called before and prints what it printed before.
+
+## Primer
+
+Terminal entries (`synapse_gen/app.py` → `ui/primer_menu.py` `run_primer_analysis_ui`, line 346; menu at line 298): the
+selected record (an RNA record read in the DNA alphabet) opens three entries, **Design Primers** (`_primer_ui_read_target`
+line 90 → `_primer_ui_design` line 366 → `print_professional_primer_report` line 250), **Design Primers Around a
+Restriction Site** (`_primer_ui_restriction_site_design` line 404 → `print_restriction_site_design` line 466) and
+**Single Primer Analysis** (`_primer_ui_single_analysis` line 166; it needs no record). The bridge
+(`web/engine/synapse_bridge/modules_primer.py`) calls the `core.api` wrappers, each a thin call of the engine function the
+terminal calls (native tests: `tests/test_api_primer_single.py`; web/engine tests: `web/engine/tests/test_primer_module.py`;
+every result equals the direct engine call and the terminal's own dialog driven with scripted answers):
+
+| Bridge function (store run id) | `core.api` | Engine call the terminal makes | Terminal view |
+|---|---|---|---|
+| `primer_config_defaults()` | none (engine dataclasses) | `ThermodynamicConfig`, `PrimerDesignConfig`, `ProfessionalPrimerConfig`, `NN_PARAMETER_SETS`, `SALT_MODELS`, the flank default of `design_primers_for_restriction_site` | the prompts' defaults (`_primer_ui_read_conditions`, flank prompt) |
+| `run_primers(target_start, target_end, config)` ("primer", alias `run_primer`) | `design_primers` | `design_primers_professional(sequence, start, end, config=ProfessionalPrimerConfig(thermodynamics=conditions, tm_method=...))` (line 387) | Design Primers |
+| `primer_sites(enzyme)` | none (engine function) | `restriction_site_choices(sequence, enzyme)` (line 416) | the site menu of "Around a Restriction Site" |
+| `run_primers_site(enzyme, site_start, flank, config)` ("primer_site", alias `run_primer_site`) | `design_primers_for_restriction_site` | `design_primers_for_restriction_site(sequence, enzyme, site_start, flank=, config=)` (line 452) | Design Primers Around a Restriction Site |
+| `analyze_primer(sequence, config)` ("primer_single", alias `run_primer_single`) | `analyze_primer` (new) | `analyze_primer_professional(primer, conditions=conditions)` (line 193) | Single Primer Analysis |
+
+The new wrapper `core.api.analyze_primer(primer, *, config=None)` (module `"primer_single"`) returns exactly
+`analyze_primer_professional(normalize_dna_sequence(primer), conditions=...)`; `config` is a `ThermodynamicConfig` (or a
+`ProfessionalPrimerConfig`, whose `thermodynamics` are used); an empty primer raises the terminal's "Primer sequence is
+empty."; the conditions are validated first, as `_primer_ui_read_conditions` does. The terminal calls this function for
+its nearest-neighbor choice only; for **Wallace** and **salt-adjusted** it calls the older `analyze_primer(primer,
+tm_method=, salt_mM=, mg_mM=, dntp_mM=, primer_concentration_nM=)` (line 219), which prints one `tm`. That `tm` is the
+`wallace_tm` / `salt_adjusted_tm` field of the nearest-neighbor result for the same conditions (`round(calculate_tm_*(...),
+2)` in both; the other printed fields are equal too), proven field by field for three condition sets in
+`tests/test_api_primer_single.py`; the web therefore shows the one result with all three Tm values and offers no Tm model
+choice for a single primer.
+
+Settings are plain dicts validated against the engine's configuration fields: the design settings are the fields of
+`ProfessionalPrimerConfig` (`tm_method`, `terminal_window`, `require_thermodynamic_tm`, `top_pairs`,
+`max_pair_candidates`) with `thermodynamics` (the fields of `ThermodynamicConfig`) and `primer` (the fields of
+`PrimerDesignConfig`) as nested dicts; the single-primer settings are the fields of `ThermodynamicConfig`. A key that is
+not a field is an input error naming it ("Unknown primer setting: thermodynamics.sodium."), a value of the wrong type
+too ("thermodynamics.sodium_mM must be a number."); the engine's own validation (`ThermodynamicConfig.validate`,
+`ProfessionalPrimerConfig.validate`) keeps its words. Defaults are read from the engine, never typed:
+`primer_config_defaults()` returns `thermodynamics`, `primer`, `design`, `flank`, `salt_models` (id, note),
+`nn_parameter_sets` (id, reference) and `tm_methods` (the three the terminal's menu offers; a test drives the menu and
+checks each against the engine's validation). The terminal's own prompts show the same numbers (Na+ 50, Mg2+ 1.5, dNTPs
+0.2, primer 250, flank 300; test `test_the_terminals_defaults_are_the_engines`).
+
+Target convention (the terminal's): the user types 1-based, inclusive positions (empty start = 1, empty end = the length
+of the sequence); the design functions take the 0-based, half-open interval `(first - 1, last)`. `run_primers` takes the
+user's numbers and converts them with the moved `target_interval`; the Sequence viewer's `session.primerTarget`
+(`{start0, end0Inclusive}`) is passed as `target_start = start0 + 1`, `target_end = end0Inclusive + 1` (a 0-based → 1-based
+display conversion on the page; the bridge does the rest). `site_start` of `run_primers_site` is the engine's 0-based start
+of a site exactly as `primer_sites` returns it (the terminal passes `chosen["site_start"]`); it is never typed by the user.
+
+The pipeline slot is shared as in the terminal: Design Primers and Around a Restriction Site both store under module
+`"primer"` (the terminal's `store_primer_analysis`); the bridge keeps the newest in the pipeline and the latest of each run
+kind in the session (bridge test `test_pipeline_slot_is_shared_with_the_design_and_the_session_keeps_both`). The
+terminal's Single Primer Analysis never reaches the pipeline, so the bridge's does not either (the session keeps its
+latest result for the view; `test_it_is_kept_beside_the_designs_and_not_stored_in_the_pipeline_like_the_terminal`). The
+three results are current in the store (`hasCurrent(module, params)`, `currentFor`) only for the exact settings they ran
+with: Design Primers and Around a Restriction Site also for the SHA-256 of the record they read (the selected record);
+the single-primer analysis reads no record, so its parameters are everything (R16). A cancel drops all three (R6).
+
+### What the terminal adds to the engine's data
+
+| Added value | Source | Action |
+|---|---|---|
+| Effective salt in THERMODYNAMIC CONDITIONS | `calculate_effective_ionic_strength(sodium_mM, magnesium_mM, dntp_mM, salt_model)` of the report's conditions | none: engine function; bridge `thermodynamic_notes.effective_salt_mM` |
+| Salt model citation "(von Ahsen et al. 2001: Na + 120*sqrt(Mg - dNTP))" | typed in `_print_thermodynamic_conditions` | moved (below); bridge `thermodynamic_notes.salt_model_note` ("" when the model has none) |
+| Nearest-neighbor parameter set and its reference | `NN_PARAMETER_SETS[nn_parameter_set]["reference"]` | none: engine table; bridge `thermodynamic_notes.nn_reference` |
+| Variants in binding sites (after a design) | `print_variant_check` (VCF contig mapped by the variant dialog) | none: the web has no VCF dialog, so no variants are mapped and the terminal prints nothing here either (it prints nothing when no variants are mapped) |
+| Stored result | `_primer_ui_store_result` → `store_primer_analysis(report)` | none: the bridge stores the api's `AnalysisResult` (same data, `parameters` of the api) |
+
+### Values computed in `ui/primer_menu.py` (moved, design §6.3a)
+
+Three, each into a UI-free function of `analyses/_primer` (exported by `analyses.primer`); the terminal calls them and
+prints what it printed before. The terminal's rendered dialogs for 38 scenarios (the target region with defaults, ranges,
+single bases and every refusal; the enzyme answer in any case, Type IIS, unknown, empty, without a site; the whole design,
+site and single-primer dialogs with each Tm model; the conditions block for every salt model and nearest-neighbor set)
+were recorded before the move in `tests/fixtures/terminal/primer_views.json`; `tests/test_rendered_menus.py`
+(`PrimerViewSnapshotTests`) proves them identical after it. Native tests: `tests/test_api_primer_single.py`.
+
+| Value | Was | Now |
+|---|---|---|
+| Target interval from 1-based inclusive positions, with the refusal "Positions must satisfy 1 <= start <= end <= N." | `_primer_ui_read_target` | `target_interval(sequence_length, first, last)` → `(first - 1, last)` (`analyses/_primer/sequence.py`) |
+| Enzyme name in any case over both databases, with the refusal "Unknown restriction enzyme: X." ("(none)" when empty) | `known = {name.upper(): name ...}` in `_primer_ui_restriction_site_design` | `resolve_enzyme_name(answer)` (`analyses/_primer/workflow.py`) |
+| Salt model citation | conditional string in `_print_thermodynamic_conditions` | `salt_model_description(salt_model)` (`analyses/_primer/thermodynamics.py`) |
+
+Not moved (display only): "Target region" `target_start + 1`–`target_end`, "Position" `start + 1`–`end`, the site menu
+text "Position {site_start + 1}-{site_end}  {site_sequence}  (cut after {top_cut})", the amplicon table's
+`" + ".join(fragment_lengths)`, the specificity label (below), the fixed SCREENING POLICY text. The prompts' defaults typed in
+the terminal (50.0, 1.5, 0.2, 250, 300) equal the engine's; the web reads the engine's.
+
+### Large fields replaced in the view
+
+Lists and texts, as `{"total": n, "first": [≤ 500 items]}` (a text: `first` ≤ 500 characters), read through
+`page(result_id, <path>, offset, limit)` and `text_window`; a nested path is replaced before the list that holds it:
+- design: `ranked_pairs.<i>.pair.amplicon_sequence` (as long as the amplicon, up to the configured maximum, 1,000 by default),
+  `ranked_pairs` (at most `top_pairs`, 10 by default; the settings accept more);
+- around a site: `report.ranked_pairs.<i>.pair.amplicon_sequence`, `report.ranked_pairs`,
+  `amplicon_digests.<i>.fragment_lengths`, `amplicon_digests`;
+- single primer: none (a primer is short; its fields are scalars and two small records).
+
+### 1 Design Primers (`print_professional_primer_report`, line 250)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Sequence length | `sequence_length` | none |
+| Target region "a-b (1-based; n bp)" | `target_start` (0-based), `target_end` (0-based exclusive = 1-based inclusive end), `target_length` | page shows `target_start + 1`–`target_end` |
+| Tm method | `tm_method` | none |
+| Conditions: Na+, Mg2+, dNTPs, primer concentration, concentration mode, salt model, NN parameters | `thermodynamic_conditions.sodium_mM/magnesium_mM/dntp_mM/primer_nM/dna_concentration_mode/salt_model/nn_parameter_set` | none |
+| Effective salt, salt model citation, NN reference | `thermodynamic_notes.*` | none / moved (above) |
+| Candidates: forward and reverse evaluated and selected | `forward_candidates_evaluated`, `forward_candidates_accepted`, `reverse_candidates_evaluated`, `reverse_candidates_accepted` | none |
+| Pairs evaluated, accepted/ranked | `pairs_evaluated`, `pairs_accepted` | none |
+| No pair: WARNING "No acceptable primer pair was found." and the limiting factors | `ranked_pairs.total == 0`, `failure_reasons` | none |
+| Warnings and diagnostics | `warnings` | none |
+| Pair rank, score "/100", category | list position, `ranked_pairs[].pair.score/category` | none |
+| Forward and reverse: sequence, position "a-b (1-based)", length, GC, 3' GC clamp | `pair.forward/reverse.sequence/start/end/length/gc_percent/gc_clamp` | page shows `start + 1`–`end` (the reverse primer's coordinates are template coordinates too) |
+| Forward and reverse: Tm, ΔH, ΔS, ΔG at 25 °C, effective salt | `ranked_pairs[].forward_thermodynamics/reverse_thermodynamics.tm_C/delta_h_kcal_mol/delta_s_cal_mol_k/delta_g_kcal_mol/effective_salt_mM` | none |
+| Forward and reverse: hairpin and self-dimer stem and severity | `pair.forward/reverse.hairpin/self_dimer.max_stem/severity` | none |
+| Pair: amplicon, amplicon length | `pair.amplicon_start` (0-based), `pair.amplicon_end` (exclusive), `pair.amplicon_length` | page shows `amplicon_start + 1`–`amplicon_end` (see "Web deviations") |
+| Pair: ΔTm, thermodynamic score "/15", heterodimer stem and severity | `thermodynamic_tm_delta`, `thermodynamic_pair_score`, `pair.heterodimer.max_stem/severity` | none |
+| Pair: specificity screening | `specificity_screened` (False without reference sequences, always so in the app) and `pair.specificity_hits` (count) | none: the page picks the terminal's three words from these (NOT SCREENED / N HIT(S) / SCREENED — NO SIGNIFICANT HITS); the label text itself is built inside the engine's `summarize_professional_primer_pair` |
+
+### 2 Design Primers Around a Restriction Site (`print_restriction_site_design`, line 466)
+
+The same report (view 1) for the search regions, then:
+
+| Value shown | Source | Action |
+|---|---|---|
+| Site menu: number, position, site sequence, "cut after" | `primer_sites(...).sites[].site_start/site_end/site_sequence/top_cut` | page shows `site_start + 1`–`site_end`; "cut after" `top_cut` as it is (the engine's boundary counts the bases before the cut, so it reads as the 1-based position of the last base before it, as the terminal prints it) |
+| Enzyme | `enzyme` | none |
+| Site "a-b (1-based)" | `site_start` (0-based), `site_end` (exclusive) | page shows `site_start + 1`–`site_end` |
+| Forward and reverse primers searched in | `forward_region`, `reverse_region` (0-based half-open pairs) | page shows `region[0] + 1`–`region[1]` |
+| Amplicon table: rank, amplicon "a-b", length, sites, fragments | `amplicon_digests[].rank/amplicon_start/amplicon_end/amplicon_length/sites_in_amplicon/fragment_lengths` | page shows `amplicon_start + 1`–`amplicon_end`; fragments joined by " + " |
+| Warnings | `warnings` (and `report.warnings` in the report) | none |
+
+`protected_start`/`protected_end` (the site and both cuts), `flank` and `site_offset` are engine fields the terminal does
+not print; not shown.
+
+### 3 Single Primer Analysis (`_primer_ui_single_analysis`, line 166)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Sequence (normalized), length, GC content | `sequence`, `length`, `gc_percent` | none |
+| Nearest-neighbor, Wallace, salt-adjusted Tm | `nearest_neighbor_tm`, `wallace_tm`, `salt_adjusted_tm` | none (the terminal's Wallace and salt-adjusted choices print `tm` = the matching field) |
+| ΔH, ΔS, ΔG at 25 °C, effective salt | `delta_h_kcal_mol`, `delta_s_cal_mol_k`, `delta_g_kcal_mol`, `effective_salt_mM` | none |
+| 3' GC clamp, longest homopolymer, longest tandem repeat | `gc_clamp`, `max_homopolymer`, `max_tandem_repeat_copies` | none |
+| Hairpin stem, self-dimer stem and severity | `hairpin.max_stem/severity`, `self_dimer.max_stem/severity` | none |
+
+`terminal_stability`, `hairpin.three_prime_stem/best_position` and `self_dimer.three_prime_stem/best_position` are engine
+fields the terminal does not print; not shown. The primer typed in is normalized by the engine (`normalize_dna_sequence`:
+whitespace removed, upper case, U read as T); the empty-input and invalid-character errors are the terminal's.
+
+### Web deviations and the base of every position field (audited against the engine source)
+
+- The web design pages run on the selected record, as the terminal does; the single-primer page needs no record.
+  A protein record is refused by `core.api` (the engine's `SequenceTypeError` words); an RNA record is designed on in the
+  DNA alphabet (its cDNA), with the api's WARNING (R15 style), as the terminal reads it.
+- The site list is the terminal's own (`primer_sites` = `restriction_site_choices`: confirmed sites on the linear template,
+  none that wrap the origin), not the digest's `cuts` (which include wrapping sites on a circular record; they carry the
+  same 0-based `site_position_0based`, and for pUC19's EcoRI the two lists give the same start, tested).
+- The amplicon is shown as `amplicon_start + 1`–`amplicon_end`. The terminal prints `amplicon_start`–`amplicon_end` raw
+  (a 0-based start with a 1-based end, one less than the forward primer's own "Position"); the web follows its rule that
+  every number on screen is 1-based inclusive. The terminal's line is unchanged (its engine text is not touched).
+- A single primer shows all three Tm values for every analysis (the terminal's Wallace and salt-adjusted choices print one
+  of them); the web has no Tm model choice there. The design pages keep the choice (`tm_method`).
+- There is no "VARIANTS IN BINDING SITES" section: the web has no VCF dialog, so no variants are mapped.
+- The guide's example target 396 to 447 of pUC19 (the multiple cloning site) is a 52 bp region; the engine places the
+  primers inside the target and its amplicon limits start at 80 bp, so the engine finds no pair for it (0 pairs, "No primer
+  pair satisfies the configured amplicon and compatibility constraints."; the terminal prints the same). The web shows the
+  engine's result and does not change it. The guide's sentence "searches forward and reverse primers around it" does not
+  match the engine for a target shorter than the amplicon limit (a documentation point for the owner; the bridge test
+  asserts the engine's own result for 396–447, 0 pairs, equal to the terminal's).
+- Enzyme names are accepted in any case, as in the terminal; the page offers the names of `enzymes()` (Type II and Type
+  IIS). Flank: a whole number (the terminal's refusal "The flank must be a whole number of bases."), at least the minimum
+  primer length (the engine's refusal).
+- Position fields, as shown (no conversion unless stated):
+  - `target_start` 0-based, `target_end` 0-based exclusive (= the 1-based inclusive end): shown as `target_start + 1`–`target_end`.
+  - `PrimerCandidate.start`/`end` (forward and reverse): template coordinates, 0-based half-open: `start + 1`–`end`.
+    `AdvancedPrimerPair.pair.amplicon_start` 0-based (= the forward primer's `start`), `amplicon_end` exclusive (= the reverse
+    primer's `end`): `amplicon_start + 1`–`amplicon_end`.
+  - `site_start`/`site_end`, `forward_region`, `reverse_region`, `protected_start`/`protected_end`,
+    `amplicon_digests[].amplicon_start/end`, `site_offset`: 0-based half-open (`site_offset` counts bases from the
+    amplicon's start); `top_cut`/`bottom_cut`: cut boundaries (the bases before the cut). Shown: `+ 1` on starts, ends as
+    they are, `top_cut` as it is.
+  - The user's `target_start`/`target_end` and the Sequence viewer's target: 1-based inclusive in the bridge call; the
+    viewer's `primerTarget` is 0-based (`start0`, `end0Inclusive`): `start0 + 1`, `end0Inclusive + 1`.
+  - `primer_sites().sites[].site_start`, the `site_start` argument of `run_primers_site`: 0-based, as returned.
+- Never add 1 to a 1-based field; the fields above not marked 0-based are counts or labels.
+
+Result of the inventory: three values were computed only in `ui/` and are moved (`target_interval`, `resolve_enzyme_name`,
+`salt_model_description`); one thin `core.api` wrapper (`analyze_primer`) exposes the single-primer call the terminal
+makes; `ui/` calls what it called before and prints what it printed before.

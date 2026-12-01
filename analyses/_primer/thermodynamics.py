@@ -280,6 +280,18 @@ DEFAULT_NN_PARAMETER_SET = "santalucia_1998"
 # "synapse_legacy_4x" is the previous ad-hoc rule [Na+] + 4 * ([Mg2+] - [dNTP]).
 SALT_MODELS = ("monovalent_equivalent", "na_only", "synapse_legacy_4x")
 
+_SALT_MODEL_DESCRIPTIONS = {
+    "monovalent_equivalent": "von Ahsen et al. 2001: Na + 120*sqrt(Mg - dNTP)",
+}
+
+
+def salt_model_description(salt_model: str) -> str:
+    """The citation and formula the report prints beside a salt model ("" when it has none).
+
+    Moved out of ``ui/primer_menu.py`` so the browser shows the same note (web plan 2, task 10).
+    """
+    return _SALT_MODEL_DESCRIPTIONS.get(salt_model, "")
+
 
 def _nn_parameter_set(name: str) -> dict:
     try:

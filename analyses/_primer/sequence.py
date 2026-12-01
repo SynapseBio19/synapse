@@ -51,6 +51,20 @@ def validate_target_region(sequence: str, target_start: int, target_end: int) ->
         raise ValueError("Target region extends beyond the sequence.")
 
 
+def target_interval(sequence_length: int, first: int, last: int) -> tuple[int, int]:
+    """The 0-based, half-open interval of 1-based, inclusive positions ``first``..``last``.
+
+    The terminal asks for the target region in 1-based inclusive positions (the first base is 1); the design
+    functions take the interval this returns, ``(first - 1, last)``. Moved out of ``ui/primer_menu.py`` so the
+    browser applies the same rule (web plan 2, task 10).
+    """
+    if not 1 <= first <= last <= sequence_length:
+        raise ValueError(
+            f"Positions must satisfy 1 <= start <= end <= {sequence_length}."
+        )
+    return first - 1, last
+
+
 # ============================================================================
 # BASIC SEQUENCE ANALYSIS
 # ============================================================================

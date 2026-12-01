@@ -1102,7 +1102,7 @@ describe("Session: Restriction & cloning", () => {
           selectedOrf = (args.key as string | null) ?? null;
           return selectedOrf === null ? null : { key: selectedOrf, genetic_code: 11 };
         }
-        if (/^run_(restriction|cloning)/.test(fn)) {
+        if (/^run_(restriction|cloning|primer)/.test(fn)) {
           runs += 1;
           const id = `${fn}-${runs}`;
           await new Promise<void>((resolve) => gates.push({ fn, release: resolve }));
@@ -1121,6 +1121,9 @@ describe("Session: Restriction & cloning", () => {
     ["cloning_design", "ensureCloningDesign", "run_cloning_design", { vector_index: 0, insert_index: 1, vector_enzyme: "EcoRI", insert_enzyme: "EcoRI" }],
     ["cloning_evaluation", "ensureCloningEvaluation", "run_cloning_evaluation",
       { vector_index: 0, insert_index: 1, vector_left: "EcoRI", vector_right: "BamHI", insert_left: "EcoRI", insert_right: "BamHI" }],
+    ["primer", "ensurePrimer", "run_primer", { target_start: 396, target_end: 447, config: null }],
+    ["primer_site", "ensurePrimerSite", "run_primer_site", { enzyme: "EcoRI", site_start: 395, flank: 300, config: null }],
+    ["primer_single", "ensurePrimerSingle", "run_primer_single", { sequence: "AGCGGATAACAATTTCACACAGGA", config: null }],
   ] as const;
 
   for (const [module, ensure, fn, params] of RUNS) {
@@ -1266,6 +1269,44 @@ describe("Session: currency of restriction and cloning results", () => {
     session.records = session.records.map((r) => (r.index === 2 ? { ...r, sha256: "other" } : r));
     expect(session.hasCurrent("cloning", cloning)).toBe(false);
     expect(session.hasCurrent("cloning_design", design)).toBe(false);
+  });
+
+  const primers = [
+    ["primer", "ensurePrimer", { target_start: 396, target_end: 447, config: null },
+      [{ target_start: 396, target_end: 448, config: null }, { target_start: 397, target_end: 447, config: null },
+        { target_start: 396, target_end: 447, config: { tm_method: "wallace" } }]],
+    ["primer_site", "ensurePrimerSite", { enzyme: "EcoRI", site_start: 395, flank: 300, config: null },
+      [{ enzyme: "EcoRI", site_start: 395, flank: 100, config: null }, { enzyme: "HindIII", site_start: 395, flank: 300, config: null },
+        { enzyme: "EcoRI", site_start: 400, flank: 300, config: null }]],
+    ["primer_single", "ensurePrimerSingle", { sequence: "AGCGGATAACAATTTCACACAGGA", config: null },
+      [{ sequence: "AGCGGATAACAATTTCACACAGGT", config: null }, { sequence: "AGCGGATAACAATTTCACACAGGA", config: { sodium_mM: 80 } }]],
+  ] as const;
+  for (const [module, run, params, others] of primers) {
+    it(`${module}: current only for the exact settings it ran with`, async () => {
+      const session = await start();
+      await (session as any)[run](params);
+      expect(session.hasCurrent(module, params)).toBe(true);
+      expect(session.currentFor(module, params)).toBe(session.results[module]);
+      for (const other of others) {
+        expect(session.hasCurrent(module, other)).toBe(false);
+        expect(session.currentFor(module, other)).toBeNull();
+      }
+    });
+  }
+
+  it("a design and a design around a site read the selected record; a single primer reads no record", async () => {
+    const session = await start();
+    await session.selectRecord(1);
+    await session.ensurePrimer(primers[0][2]);
+    await session.ensurePrimerSite(primers[1][2]);
+    await session.ensurePrimerSingle(primers[2][2]);
+    for (const [module, , params] of primers) expect(session.hasCurrent(module, params)).toBe(true);
+    // The record read by the design changed: it is not current; the single primer does not depend on any record.
+    session.records = session.records.map((r) => (r.index === 1 ? { ...r, sha256: "other" } : r));
+    session.selected = session.records.find((r) => r.index === 1) ?? null;
+    expect(session.hasCurrent("primer", primers[0][2])).toBe(false);
+    expect(session.hasCurrent("primer_site", primers[1][2])).toBe(false);
+    expect(session.hasCurrent("primer_single", primers[2][2])).toBe(true);
   });
 
   it("selecting another record drops the results (the engine drops them too)", async () => {

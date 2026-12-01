@@ -51,6 +51,7 @@ from analyses._primer.sequence import (
     _normalize_dna_cached,
     normalize_dna_sequence,
     reverse_complement,
+    target_interval,
     validate_target_region,
 )
 from analyses._primer.models import (
@@ -105,6 +106,7 @@ from analyses._primer.thermodynamics import (
     NN_SYMMETRY_DS,
     PrimerThermodynamicProfile,
     SALT_MODELS,
+    salt_model_description,
     _salt_phosphate_count,
     _SANTALUCIA_2004_STACKS,
     SYMMETRY_ENTROPY,
@@ -183,6 +185,7 @@ from analyses._primer.workflow import (
     design_primers_for_restriction_site,
     design_primers_professional,
     _professional_primer_report,
+    resolve_enzyme_name,
     restriction_site_choices,
     RestrictionSitePrimerDesign,
 )

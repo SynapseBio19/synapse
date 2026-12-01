@@ -6,6 +6,7 @@ from . import modules_sequence  # noqa: F401 - registers the Sequence tab functi
 from . import modules_rna  # noqa: F401 - registers the RNA module functions
 from . import modules_protein  # noqa: F401 - registers the Protein module functions
 from . import modules_restriction  # noqa: F401 - registers the Restriction & cloning functions
+from . import modules_primer  # noqa: F401 - registers the Primer functions
 from .dispatch import handle, register
 from .views import result_view
 

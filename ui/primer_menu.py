@@ -18,8 +18,11 @@ from analyses.primer import (  # noqa: F401
     design_primers_for_restriction_site,
     design_primers_professional,
     normalize_dna_sequence,
+    resolve_enzyme_name,
     restriction_site_choices,
+    salt_model_description,
     summarize_professional_primer_pair,
+    target_interval,
     validate_target_region,
 )
 from ui import style
@@ -55,14 +58,11 @@ def _print_thermodynamic_conditions(
 
     style.field('Concentration mode', f"{conditions.dna_concentration_mode}")
 
+    salt_note = salt_model_description(conditions.salt_model)
     print(
         f"Salt model:             "
         f"{conditions.salt_model}"
-        + (
-            " (von Ahsen et al. 2001: Na + 120*sqrt(Mg - dNTP))"
-            if conditions.salt_model == "monovalent_equivalent"
-            else ""
-        )
+        + (f" ({salt_note})" if salt_note else "")
     )
 
     style.field('NN parameters', f"{conditions.nn_parameter_set} - "
@@ -100,12 +100,8 @@ def _primer_ui_read_target(sequence):
     try:
         first = 1 if not start_input else int(start_input)
         last = len(sequence) if not end_input else int(end_input)
-        if not 1 <= first <= last <= len(sequence):
-            raise ValueError(
-                f"Positions must satisfy 1 <= start <= end <= {len(sequence)}."
-            )
         # The design functions take a 0-based, half-open interval.
-        target_start, target_end = first - 1, last
+        target_start, target_end = target_interval(len(sequence), first, last)
         validate_target_region(sequence, target_start, target_end)
         return target_start, target_end
     except (TypeError, ValueError) as exc:
@@ -403,14 +399,12 @@ def _primer_ui_design(sequence, target_start, target_end, pipeline):
 
 def _primer_ui_restriction_site_design(sequence, pipeline):
     """Design primers around one confirmed restriction site (workflow 10.2)."""
-    from data.restriction_enzymes import RESTRICTION_ENZYMES, TYPE_IIS_ENZYMES
-
     style.section("RESTRICTION SITE")
-    known = {name.upper(): name for name in list(RESTRICTION_ENZYMES) + list(TYPE_IIS_ENZYMES)}
     answer = style.ask("Enzyme (for example EcoRI or BsaI)").strip()
-    enzyme = known.get(answer.upper())
-    if enzyme is None:
-        style.error(f"Unknown restriction enzyme: {answer or '(none)'}.")
+    try:
+        enzyme = resolve_enzyme_name(answer)
+    except ValueError as exc:
+        style.error(f"{exc}")
         return None
 
     choices = restriction_site_choices(sequence, enzyme)

@@ -835,5 +835,93 @@ class RestrictionEnzymeListSnapshotTests(unittest.TestCase):
                 self.assertRegex(text, rf"\d+\. {name} +[ACGT]+\(\d+/\d+\)")
 
 
+# ----------------------------------------------------------------------
+# The primer dialogs, rendered (web plan 2, task 10)
+# ----------------------------------------------------------------------
+# Snapshot of the terminal's text, written from the code before three values moved out of ui/primer_menu.py into
+# UI-free functions (design §6.3a): the target interval (1-based inclusive positions -> 0-based half-open),
+# the case-insensitive enzyme name, and the salt model's citation. Rewrite it only with a reason:
+# SYNAPSE_UPDATE_TERMINAL_SNAPSHOT=1.
+PRIMER_VIEWS_SNAPSHOT = PROJECT_ROOT / "tests" / "fixtures" / "terminal" / "primer_views.json"
+PRIMER_SEQUENCE = "AGCGGATAACAATTTCACACAGGA"   # M13 reverse-style 24-mer
+
+
+def primer_view_outputs():
+    """Rendered text (and what each dialog returns) of the primer dialogs the moved values appear in."""
+    from analyses.primer import NN_PARAMETER_SETS, SALT_MODELS, ThermodynamicConfig
+
+    outputs = {}
+
+    def run(name, answers, call):
+        session = Session(answers).run(call)
+        outputs[name] = f"{session.output}\nRESULT: {session.result!r}\n"
+
+    # The target region: defaults, ranges, and every refusal.
+    for name, answers in {
+        "default": ["", ""], "range": ["10", "50"], "one_base": ["5", "5"], "last_base": ["900", "900"],
+        "start_only": ["10", ""], "end_only": ["", "100"], "reversed": ["50", "10"], "zero": ["0", "10"],
+        "beyond": ["1", "901"], "negative": ["-3", "10"], "not_a_number": ["a", ""],
+    }.items():
+        run(f"target_{name}", answers, lambda: primer_menu._primer_ui_read_target(DNA))
+
+    # The enzyme answer of the restriction-site dialog: case, a Type IIS name, unknown, empty, and no site.
+    for name, answer in {"lower": "ecori", "upper": "ECORI", "type_iis": "bsai", "unknown": "NoSuchI",
+                         "empty": "", "no_site": "SmaI", "padded": "  EcoRI "}.items():
+        run(f"enzyme_{name}", [answer, "0"], lambda: primer_menu._primer_ui_restriction_site_design(VECTOR, None))
+
+    # The whole dialogs: design on a target, design around a site, the single primer with each Tm model.
+    run("design_nn", ["", "", "", "", ""], lambda: primer_menu._primer_ui_design(DNA, 99, 700, None))
+    run("design_wallace", ["2", "100", "2.0", "0.4", "500"], lambda: primer_menu._primer_ui_design(DNA, 99, 700, None))
+    run("design_narrow", ["3", "", "", "", ""], lambda: primer_menu._primer_ui_design(DNA, 395, 447, None))
+    run("site_nn", ["ecori", "1", "", "1", "", "", "", ""],
+        lambda: primer_menu._primer_ui_restriction_site_design(VECTOR, None))
+    run("site_salt", ["EcoRI", "1", "150", "3", "", "", "", ""],
+        lambda: primer_menu._primer_ui_restriction_site_design(VECTOR, None))
+    run("site_bad_flank", ["EcoRI", "1", "many"], lambda: primer_menu._primer_ui_restriction_site_design(VECTOR, None))
+    for name, answers in {
+        "nn": [PRIMER_SEQUENCE, "1", "", "", "", ""],
+        "wallace": [PRIMER_SEQUENCE, "2", "100", "2.0", "0.4", "500"],
+        "salt": [PRIMER_SEQUENCE, "3", "80", "", "", ""],
+        "empty": [""], "invalid": ["ACGT-12"], "bad_salt": [PRIMER_SEQUENCE, "1", "abc", "", "", ""],
+        "zero_salt": [PRIMER_SEQUENCE, "1", "0", "", "", ""], "cancel": [PRIMER_SEQUENCE, "0"],
+    }.items():
+        run(f"single_{name}", answers, primer_menu._primer_ui_single_analysis)
+
+    # The conditions block of the report: every salt model and every nearest-neighbor parameter set.
+    for model in SALT_MODELS:
+        run(f"conditions_{model}", [], lambda model=model: primer_menu._print_thermodynamic_conditions(
+            ThermodynamicConfig(salt_model=model)))
+    for parameter_set in NN_PARAMETER_SETS:
+        run(f"conditions_nn_{parameter_set}", [], lambda parameter_set=parameter_set:
+            primer_menu._print_thermodynamic_conditions(ThermodynamicConfig(nn_parameter_set=parameter_set)))
+    return outputs
+
+
+class PrimerViewSnapshotTests(unittest.TestCase):
+    def test_the_primer_dialogs_print_what_they_printed_before_the_moves(self):
+        import json
+        outputs = primer_view_outputs()
+        if os.environ.get("SYNAPSE_UPDATE_TERMINAL_SNAPSHOT") == "1":
+            PRIMER_VIEWS_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
+            PRIMER_VIEWS_SNAPSHOT.write_bytes(
+                (json.dumps(outputs, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
+        expected = json.loads(PRIMER_VIEWS_SNAPSHOT.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(outputs), sorted(expected))
+        for name, text in outputs.items():
+            with self.subTest(scenario=name):
+                self.assertNotIn("Traceback", text)
+                self.assertEqual(text, expected[name])
+
+    def test_the_scenarios_reach_the_moved_values(self):
+        text = "\n".join(primer_view_outputs().values())
+        for shown in ("Positions must satisfy 1 <= start <= end <= 900.", "RESULT: (0, 900)", "RESULT: (9, 50)",
+                      "Unknown restriction enzyme: NoSuchI.", "Unknown restriction enzyme: (none).",
+                      "CONFIRMED ECORI SITES", "von Ahsen et al. 2001: Na + 120*sqrt(Mg - dNTP)",
+                      "Salt model:             na_only\n", "Salt model:             synapse_legacy_4x\n",
+                      "santalucia_2004", "invalid literal for int()"):
+            with self.subTest(shown=shown):
+                self.assertIn(shown, text)
+
+
 if __name__ == "__main__":
     unittest.main()

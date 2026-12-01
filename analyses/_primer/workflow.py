@@ -137,6 +137,22 @@ class RestrictionSitePrimerDesign:
     warnings: list[str]
 
 
+def resolve_enzyme_name(answer: str) -> str:
+    """The database name of an enzyme typed in any case (Type II and Type IIS enzymes).
+
+    Raises ``ValueError("Unknown restriction enzyme: ...")`` for any other text. Moved out of
+    ``ui/primer_menu.py`` so the browser resolves names the way the terminal does (web plan 2, task 10).
+    """
+    from data.restriction_enzymes import RESTRICTION_ENZYMES, TYPE_IIS_ENZYMES
+
+    known = {name.upper(): name for name in list(RESTRICTION_ENZYMES) + list(TYPE_IIS_ENZYMES)}
+    answer = str(answer).strip()
+    name = known.get(answer.upper())
+    if name is None:
+        raise ValueError(f"Unknown restriction enzyme: {answer or '(none)'}.")
+    return name
+
+
 def restriction_site_choices(sequence: str, enzyme_name: str) -> list[dict]:
     """Return the confirmed sites of one enzyme with their cut boundaries.
 

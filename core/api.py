@@ -376,6 +376,44 @@ def design_primers_for_restriction_site(record_or_sequence: Any, enzyme: str, si
                    ])
 
 
+def analyze_primer(primer: str, *, config: Any = None) -> AnalysisResult:
+    """Analysis of one existing primer (the terminal's Single Primer Analysis).
+
+    ``config`` holds the reaction conditions: a ``ThermodynamicConfig`` (or a ``ProfessionalPrimerConfig``, whose
+    ``thermodynamics`` are used); ``None`` takes the engine's defaults. The data are exactly what
+    ``analyses.primer.analyze_primer_professional`` returns for the primer and these conditions, the call the
+    terminal makes for its nearest-neighbor choice: length, GC content, the nearest-neighbor, Wallace and
+    salt-adjusted Tm, the thermodynamics of the duplex, GC clamp, homopolymer and tandem-repeat length, and the
+    hairpin and self-dimer screens. (The terminal's Wallace and salt-adjusted choices print one Tm, which is the
+    ``wallace_tm`` or ``salt_adjusted_tm`` of this result.) An empty primer raises ``ValueError("Primer sequence is
+    empty.")``, as the terminal says it.
+    """
+    from analyses import primer as P
+
+    if not isinstance(primer, str):
+        raise TypeError("The primer must be text.")
+    if not primer.strip():
+        raise ValueError("Primer sequence is empty.")
+    if config is None:
+        conditions = P.ThermodynamicConfig()
+    elif isinstance(config, P.ProfessionalPrimerConfig):
+        conditions = config.thermodynamics
+    elif isinstance(config, P.ThermodynamicConfig):
+        conditions = config
+    else:
+        raise TypeError("config must be a ThermodynamicConfig or a ProfessionalPrimerConfig.")
+    primer = P.normalize_dna_sequence(primer)
+    conditions.validate()
+    data = P.analyze_primer_professional(primer, conditions=conditions)
+    return _result("primer_single", data, primer, "primer",
+                   parameters={"conditions": conditions},
+                   limitations=[
+                       "Tm values are nearest-neighbor model predictions "
+                       f"({conditions.nn_parameter_set}, salt model {conditions.salt_model}); "
+                       "annealing temperatures must be determined experimentally.",
+                   ])
+
+
 def compare_sequences(reference: str, variant: str, *, reference_name: str = "Reference",
                       variant_name: str = "Variant",
                       sequence_type: Optional[str] = None) -> AnalysisResult:
@@ -771,5 +809,5 @@ __all__ = [
     "analyze_protein", "restriction_digest", "design_primers", "compare_sequences", "analyze_vcf",
     "design_crispr_guides", "plan_cloning", "filter_variants", "mutation_report", "blast_search",
     "blast_resume", "literature_search", "cross_check_variants",
-    "design_primers_for_restriction_site", "binding_features", "rna_secondary_structure",
+    "design_primers_for_restriction_site", "binding_features", "rna_secondary_structure", "analyze_primer",
 ]

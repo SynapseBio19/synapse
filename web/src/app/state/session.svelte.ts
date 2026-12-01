@@ -69,11 +69,13 @@ export type RunModule =
 const ORF_INPUT_MODULES: ReadonlySet<RunModule> = new Set<RunModule>(["rna", "rna_structure", "protein"]);
 
 /**
- * Restriction and cloning results answer a question of their own (enzymes, topology, vector, insert, top_n): they
- * are current for the exact settings they ran with and for the records they read, not for the selected record.
+ * Restriction, cloning and primer results answer a question of their own (enzymes, topology, vector, insert, top_n,
+ * target, site, conditions): they are current for the exact settings they ran with and for the records they read, not
+ * for the selected record. A single-primer analysis reads no record at all: its settings are everything it answers.
  */
 const SETTINGS_MODULES: ReadonlySet<RunModule> = new Set<RunModule>([
   "restriction", "restriction_analysis", "cloning", "cloning_design", "cloning_evaluation",
+  "primer", "primer_site", "primer_single",
 ]);
 
 /** The bridge function that runs a module (plan 1 modules keep their names). */
@@ -431,6 +433,21 @@ export class Session {
     return this.ensure("cloning_evaluation", () => this.run("cloning_evaluation", params), params);
   }
 
+  /** Runs Design Primers (bridge `run_primer`: 1-based inclusive target, settings) unless the same run is under way. */
+  ensurePrimer(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("primer", () => this.run("primer", params), params);
+  }
+
+  /** Runs Design Primers Around a Restriction Site (bridge `run_primer_site`). */
+  ensurePrimerSite(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("primer_site", () => this.run("primer_site", params), params);
+  }
+
+  /** Runs the Single Primer Analysis of a typed primer (bridge `run_primer_single`); it reads no record. */
+  ensurePrimerSingle(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("primer_single", () => this.run("primer_single", params), params);
+  }
+
   /** The ORF search parameters the engine has stored (the last search, or a restored session's); {} if none. */
   orfParams(): Record<string, unknown> {
     return { ...(this.engineParams.orfs ?? {}) };
@@ -458,19 +475,23 @@ export class Session {
     return module !== "orfs" || sameParams(done.params, this.engineParams.orfs ?? {});
   }
 
-  /** The result of a restriction or cloning run when it answers exactly `params` for the records it read, else null. */
+  /** The result of a restriction, cloning or primer run when it answers exactly `params` for the records it read, else null. */
   currentFor(module: RunModule, params: Record<string, unknown>): ResultView | null {
     return this.hasCurrent(module, params) ? (this.results[module] ?? null) : null;
   }
 
   /**
-   * The SHA-256 of every record a restriction or cloning run reads, in order: the selected record (restriction), or
-   * the vector and the insert (cloning; bridge record indexes). "" for a record that is not loaded.
+   * The SHA-256 of every record a restriction, cloning or primer run reads, in order: the selected record (restriction,
+   * primer design), or the vector and the insert (cloning; bridge record indexes); none for a single primer. "" for a
+   * record that is not loaded.
    */
   private readsOf(module: RunModule, params: Record<string, unknown>): string[] {
     if (!SETTINGS_MODULES.has(module)) return [];
     const shaOf = (index: unknown) => this.records.find((r) => r.index === index)?.sha256 ?? "";
-    if (module === "restriction" || module === "restriction_analysis") return [this.selected?.sha256 ?? ""];
+    if (module === "restriction" || module === "restriction_analysis" || module === "primer" || module === "primer_site") {
+      return [this.selected?.sha256 ?? ""];
+    }
+    if (module === "primer_single") return [];
     return [shaOf(params.vector_index), shaOf(params.insert_index)];
   }
 
