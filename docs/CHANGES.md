@@ -3493,3 +3493,27 @@ snapshots unchanged; Python suite: 777 tests pass, 5 skipped).
   for the owner".
 - Not done: mutation and variants, reports and export, BLAST and literature
   in the browser, the public website, deployment.
+
+## Restriction overview speed (2026-12-01)
+
+Branch `perf/restriction-overview`, from `df5f144`. **No scientific result,
+error message or public signature changed.**
+
+- `analyze_restriction_site` re-validated and re-normalized the whole
+  sequence for every site, so `analyze_enzyme`, `create_restriction_map` and
+  with them the restriction overview, map and report cost O(sites x length).
+  The sequence is now validated once per call and the site records are built
+  from the validated sequence (`_enzyme_site_records`); the public
+  `analyze_restriction_site` keeps its own validation.
+- Evidence: `tests/test_restriction_overview_speed.py` compares the former
+  code (verbatim from `df5f144`) with the new code on random sequences (IUPAC
+  codes, lower case, invalid input, both topologies, origin-spanning sites),
+  edge positions and pUC19; a deliberately wrong change fails it.
+  `scripts/benchmarks/restriction_overview_speed.py` shows identical SHA-256 on
+  *E. coli* segments of 20, 50 and 150 kb. Identity job (browser engine vs
+  native): 636 scenarios, 632 identical, 4 listed, 0 unexpected.
+- Times (22 enzymes): 150 kb 101 s to 0.8 s; the 4.6-Mb genome did not finish
+  within 15 minutes before and takes 25 s natively and 37 s in Edge.
+- The web's long-sequence NOTE on the Restriction Overview was removed (the
+  analysis finishes on a genome); `genome-scale.spec.ts` now requires it to
+  finish.

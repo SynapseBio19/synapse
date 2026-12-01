@@ -72,6 +72,32 @@ this in `profile_resolution`. The DNA profile statistics (minimum,
 maximum, average and their positions) are still computed over every
 window. Without the thinning, the two profiles of the genome took 3.5 GB.
 
+### Restriction overview (2026-12-01)
+
+`python scripts/benchmarks/restriction_overview_speed.py` (one-off; the
+former code is checked out from commit `df5f144` into a temporary worktree
+and run in a child process with a time limit). `analyze_restriction` with
+all 22 Type II enzymes on *E. coli* segments starting at position
+1,000,000. The cause was quadratic: every site re-validated the whole
+sequence. The sequence is now validated once per analysis.
+
+| Case | Before | After | Result |
+|---|---:|---:|---|
+| 20 kb, linear | 2.0 s | 0.09 s | identical |
+| 20 kb, circular | 1.5 s | 0.07 s | identical |
+| 50 kb, linear | 11.8 s | 0.11 s | identical |
+| 50 kb, circular | 12.3 s | 0.15 s | identical |
+| 150 kb, linear | 101 s | 0.78 s | identical |
+| 150 kb, circular | 102 s | 0.51 s | identical |
+| 1 Mb, linear | did not finish within 15 minutes | 2.5 s | not comparable |
+| 4.64 Mb genome, linear (119,067 sites) | did not finish within 15 minutes | 25 s | not comparable |
+
+"Identical" is the SHA-256 of the canonical JSON of the complete output.
+In the browser (Edge, `genome-scale.spec.ts`) the analysis takes 37 s on the
+genome (it did not finish within 600 s before) and 9 s on the generated 1-Mb
+sequence. `tests/test_restriction_overview_speed.py` proves identity on
+random sequences, edge positions and pUC19 in about 7 s.
+
 **What still costs.**
 - The RNA analysis of a whole genome keeps every hairpin-screen
   candidate, which accounts for most of its 2.1 GB. The RNA module is

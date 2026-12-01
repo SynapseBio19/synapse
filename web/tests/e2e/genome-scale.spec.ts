@@ -3,9 +3,9 @@
 // (.cache/benchmarks/NC_000913.3.fasta, 4.6 Mb) is used when present; in CI (file absent) a seeded generated 1-Mb
 // sequence. GENOME_SCALE_INPUT=generated forces the generated sequence. The test prints which input ran and the time
 // of every step; it asserts nothing about speed except a ceiling of 10 minutes per step. The restriction overview
-// analysis (all 22 Type II enzymes) does not finish within that ceiling at genome scale: with the cached genome it is
-// run up to the ceiling and then cancelled (recorded as not finished); with the generated input it is only started,
-// seen running, and cancelled. An ERROR instead of a running job fails the test.
+// analysis (all 22 Type II enzymes) finishes at genome scale since the sequence is validated once per analysis
+// (2026-12-01): with either input the step must finish within the ceiling, and its time is recorded. An ERROR or a
+// run that does not finish fails the test.
 import { expect, test, type Page } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -122,43 +122,26 @@ test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, rest
     await expect(main.getByTestId("gel")).toBeVisible({ timeout: CEILING_MS });
   });
 
-  // The restriction overview analysis (R14): measured in full only with the cached genome (up to the 600-s ceiling).
-  // With the generated input (CI) it is only started, seen running, and cancelled: it is known not to finish within
-  // the ceiling (see docs/PHASE11_CONTINUATION.md), and waiting for it would cost every CI run 10 minutes.
+  // The restriction overview analysis (R14): started by its own button and waited for (up to the 600-s ceiling).
   const job = main.getByTestId("module-job");
   const errorNotice = main.locator(".notice", { hasText: "ERROR" });
   let finished = false;
-  await timed(useCached ? "restriction overview analysis, 22 enzymes (ceiling 600 s)" : "restriction overview analysis started and cancelled (not measured)", async () => {
+  await timed("restriction overview analysis, 22 enzymes (ceiling 600 s)", async () => {
     await main.getByRole("tab", { name: "Restriction Overview" }).click({ timeout: 30_000 });
     const form = main.getByRole("form", { name: "Restriction settings" });
     await form.getByLabel("Enzymes", { exact: true }).fill(ENZYMES, { timeout: 30_000 });
     await form.getByRole("button", { name: "Run analysis" }).click({ timeout: 30_000 });
     await expect(job).toBeVisible({ timeout: 60_000 });
-    const waitMs = useCached ? CEILING_MS : 20_000;
     const start = Date.now();
-    while (Date.now() - start < waitMs) {
+    while (Date.now() - start < CEILING_MS) {
       if (await main.getByTestId("restriction-source").isVisible()) { finished = true; break; }
       // An error or a refused run is a failure, not "did not finish".
       expect(await errorNotice.count(), "the restriction analysis reported an ERROR").toBe(0);
-      await page.waitForTimeout(2_000);
-    }
-    if (!finished) {
-      expect(await errorNotice.count(), "the restriction analysis reported an ERROR").toBe(0);
-      await expect(job, "the restriction analysis is not visibly running").toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(1_000);
     }
   });
-  if (finished) {
-    console.log("RESTRICTION ANALYSIS: finished within 600 s");
-  } else {
-    const line = useCached
-      ? "RESTRICTION ANALYSIS: DID NOT FINISH within 600 s (cancelled)"
-      : "RESTRICTION ANALYSIS: not measured on the generated input (it does not finish within 600 s; measured locally, see PHASE11_CONTINUATION)";
-    console.log(line);
-    timings.push(line);
-    await job.getByRole("button", { name: "Cancel" }).click({ timeout: 30_000 });
-    await expect(main.getByText("Cancelled. Run the analysis again when you are ready.")).toBeVisible({ timeout: CEILING_MS });
-    await expect.poll(() => engineStatus(page), { timeout: CEILING_MS }).toBe("ready");
-  }
+  expect(finished, "the restriction overview analysis did not finish within 600 s").toBe(true);
+  console.log("RESTRICTION ANALYSIS: finished within 600 s");
 
   // The app is usable after all of it: the viewer still shows the start of the record.
   await timed("after the steps: the app is usable", async () => {

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   // The Restriction & cloning module, restriction views: the terminal's restriction analysis (Overview, Map, Complete
-  // Report) and Digest & Gel of the selected record. The analysis can take minutes on a genome, so nothing runs until
+  // Report) and Digest & Gel of the selected record. The analysis takes tens of seconds on a genome, so nothing runs until
   // the user chooses "Run analysis" or "Run digest". Every value comes from the engine's result; a result is shown
   // only for the exact settings (enzymes, topology, include_possible) and record it ran with.
   import { untrack } from "svelte";
@@ -119,11 +119,6 @@
     else start(settings as typeof st.analysis | typeof st.digest);
   }
 
-  /** Above this length the overview analysis (all enzymes) may not finish; measured, no limit is enforced (design 6.7). */
-  const LONG_SEQUENCE = 100_000;
-  const longNote =
-    "On long sequences this analysis may not finish in reasonable time (it did not finish within 10 minutes on a 1-Mb sequence). Use Digest & Gel Analysis for cut positions, fragments and gel bands.";
-
   const topologyName = (name: string) => capitalize(name);
   const settingsNote = "Settings changed since the last run. Run again to apply them.";
 </script>
@@ -158,7 +153,6 @@
           <button type="submit" class="btn primary" disabled={!database || status === "running"}>
             {group === "digest" ? "Run digest" : "Run analysis"}
           </button>
-          {#if group === "analysis" && record && record.length > LONG_SEQUENCE}<Notice level="note" text={longNote} />{/if}
           {#if changed}<p class="changed" role="status">{settingsNote}</p>{/if}
           {#if formError}<Notice level="error" text={formError} />{/if}
         </form>

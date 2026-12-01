@@ -20,10 +20,10 @@ from here.
   run in Firefox or Safari. The new genome-scale spec has **not** run on
   GitHub.
 - **The restriction overview analysis with the 22 Type II enzymes did not
-  finish within 10 minutes in the browser**, neither on the 4.6-Mb genome nor
-  on the generated 1-Mb sequence (see "Genome-scale measurements"). It was
-  cancelled at the ceiling and the app stayed usable. A native run
-  taking longer than 600 s was reported during Task 7 (finding 6).
+  finish within 10 minutes in the browser** when plan 2 was built (finding 6).
+  **Resolved 2026-12-01** on branch `perf/restriction-overview`: it finishes in
+  37 s on the 4.6-Mb genome and 9 s on the generated 1-Mb sequence in Edge
+  (see "Genome-scale measurements").
 - **Not built:** mutation and variants, reports and export, help, BLAST and
   literature from the browser, the public website, deployment. CRISPR and
   the AI Experiment Planner stay excluded (owner decision). ViennaRNA is not
@@ -71,10 +71,9 @@ step is asserted; the times are printed in the test output. The spec says
 which input it used: locally the cached genome
 `.cache/benchmarks/NC_000913.3.fasta` (4,641,652 bp) when present, else a
 seeded generated 1-Mb sequence (CI; `GENOME_SCALE_INPUT=generated` forces it).
-With the cached genome the restriction overview analysis is measured up to
-the 600-s ceiling. With the generated input the spec only starts it, checks
-that it is running (an ERROR fails the test), waits 20 s and cancels it,
-because it is known not to finish; it prints that it was not measured.
+Since 2026-12-01 the restriction overview analysis must finish within the
+ceiling with either input (the spec fails otherwise) and its time is printed;
+before, it was cancelled at 600 s (cached genome) or after 20 s (generated).
 
 **Machine:** Windows 11, Intel Core Ultra 7 255HX, 16 GB RAM, Microsoft Edge
 158.0.4370.45 (Playwright channel `msedge`), Node 26.13.0.
@@ -90,7 +89,8 @@ and the run inside the full suite; one run of the 1-Mb input):
 | RNA run, cancelled 2 s after its start; engine ready again (includes the 2-s wait) | 3.9 | 4.0 | 4.0 |
 | RNA run ("Run again") and the first two hairpin pages (3,684,544 candidates; 725,141 at 1 Mb) | 82.1 | 78.1 | 18.0 |
 | Digest with the 22 Type II enzymes | 7.1 | 7.1 | 2.3 |
-| Restriction overview analysis, 22 enzymes | **did not finish within 600 s** | **did not finish within 600 s** | **did not finish within 600 s** |
+| Restriction overview analysis, 22 enzymes (before 2026-12-01) | **did not finish within 600 s** | **did not finish within 600 s** | **did not finish within 600 s** |
+| Restriction overview analysis, 22 enzymes (after 2026-12-01) | **36.9** (single run, spec as modified) | not run | **9.2** |
 | After the steps: the app shows the viewer again | 0.1 | 0.2 | 0.1 |
 
 The restriction overview analysis was started by its own button (ruling R17),
@@ -102,6 +102,14 @@ The cancel during the RNA run left the app usable and the next RNA run
 finished. The generated 1-Mb column is from one run with the first version
 of the spec, which waited the full 600 s for the restriction analysis; the
 spec's CI mode (short path) was run once afterwards and passed in 1.3 min.
+
+**Re-measured 2026-12-01** (branch `perf/restriction-overview`, same machine
+and Edge, one run each): with the spec as modified, the restriction overview
+analysis finished in 36.9 s on the 4.6-Mb genome and in 9.2 s on the generated
+1-Mb sequence. The genome run took place while other work was running on the
+machine (its other steps were slower than in the table above: load 118 s, RNA
+run 252 s, digest 18 s), so 36.9 s is an upper estimate; the native run takes
+25 s.
 
 ## Rulings of plan 2 that changed behavior or interfaces
 
@@ -186,7 +194,7 @@ were closed in plan 2; the page payload projection of `page` is done (the
   wins and the other tab's session is lost on reload (plan 1's "high
   priority in plan 2"; not done).
 - The restriction overview analysis at genome scale has no progress display
-  and no known finishing time (finding 6).
+  (it finishes in under a minute since 2026-12-01; finding 6).
 
 **Behavior the user can meet (plan 2)**
 - Viewer: no guard for a sequence taller than the browser's maximum element
@@ -359,8 +367,12 @@ decision.
    took longer than 600 s natively** (reported during Task 7, not re-run
    here), and in the browser it did not finish
    within 600 s either (4.6-Mb genome in two runs, and the generated 1-Mb
-   sequence once; "Genome-scale measurements"). The time to finish is not
-   known.
+   sequence once; "Genome-scale measurements"). **Resolved 2026-12-01.** The
+   cause was quadratic: every site re-validated the whole sequence. The
+   sequence is now validated once per analysis, with bit-identical results
+   (`docs/BENCHMARKS.md`, `docs/CHANGES.md`). Natively the genome takes 25 s;
+   in Edge the analysis finishes in 36.9 s on the genome and 9.2 s on the
+   generated 1-Mb sequence (the long-sequence NOTE was removed).
 
 ## Next: plan 3 of 5
 
