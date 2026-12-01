@@ -137,9 +137,11 @@ views. The bridge (`web/engine/synapse_bridge/modules_protein.py`, `run_protein`
 for a protein record and `core.api.analyze_protein_from_cds(<the pipeline's selected ORF>, sequence_type="DNA")` for a
 DNA/RNA record (the ORF's own genetic code; first codon read as the initiator Met unless the ORF is 5'-partial, the same
 rule as the terminal's `orf_status` test, `analyses._orf.finder.orf_has_start_codon`). Without a selected ORF the input
-error is the terminal's three NOTE lines, joined by line breaks: "No ORF has been selected." / "Please run [2] ORF
-Analysis first and select an ORF." / "Protein Analysis will not use the full DNA sequence as a fallback."; the view
-shows them as a NOTE without calling the bridge.
+error is the terminal's three NOTE lines, joined by line breaks, with line 2 naming the web app's sidebar entry (see
+"Web deviations"): "No ORF has been selected." / "Please run ORFs first and select an ORF." / "Protein Analysis will
+not use the full DNA sequence as a fallback."; the view shows the same text as a NOTE without calling the bridge
+(`proteinFormat.ts` `NO_ORF_SELECTED`, built with `labelOf("orfs")`; its unit test checks it against the bridge's own
+message, recorded in the engine-generated fixture).
 
 ### What the terminal's menu adds to the engine's data
 
@@ -152,11 +154,14 @@ shows them as a NOTE without calling the bridge.
 
 ### Values computed in `ui/protein_menu.py` (moved, design §6.3a)
 
-Moved unchanged into `analyses/_protein/interpretation.py` (exported by `analyses.protein`); the terminal's helpers
-now call them, and the bridge adds `interpretation = interpret_protein(<whole result>)`. The terminal's rendered five
+Moved into `analyses/_protein/interpretation.py` (exported by `analyses.protein`) with the terminal's thresholds,
+labels and arithmetic. Changed in the move: `charge_interpretation` and `stability_interpretation` take the values
+they need (`charges`, the instability index) instead of the whole analysis; `charge_interpretation` treats
+`charges=None` like an empty dict; the most-abundant and flexibility-range expressions became functions. The
+terminal's helpers now call them with the same values, and the bridge adds `interpretation = interpret_protein(<whole result>)`. The terminal's rendered five
 views for eleven scenarios (nine protein records reaching every branch, pUC19 ORF 1, a 5'-partial ORF) were recorded
 before the move in `tests/fixtures/terminal/protein_views.json`; `tests/test_rendered_menus.py`
-(`ProteinViewSnapshotTests`) proves them unchanged. Native tests: `tests/test_protein_interpretation.py`.
+(`ProteinViewSnapshotTests`) proves them identical after the move. Native tests: `tests/test_protein_interpretation.py`.
 
 | Value shown | Was | Now |
 |---|---|---|
@@ -237,7 +242,12 @@ Lists, as `{"total": n, "first": [≤ 500 items]}`, read through `page(result_id
 - A protein containing X has an undetermined molecular weight (`molecular_weight.min` None, `undetermined` True); the
   terminal stops with a TypeError in `_protein_key_properties` (left unchanged, noted in the snapshot test). The web
   shows "Undetermined (known residues: N Da)" from `known_mass`.
-- The protein record's identifier is labelled "Record" (the terminal prints it as "ORF").
+- The protein record's identifier is labeled "Record" (the terminal prints it as "ORF").
+- The no-ORF note: lines 1 and 3 are the terminal's word for word; line 2 reads "Please run ORFs first and select an
+  ORF." (the web sidebar's entry, `labelOf("orfs")`) instead of the terminal's "Please run [2] ORF Analysis first and
+  select an ORF.", which names a terminal menu number the browser does not have. The bridge's input error carries the
+  same web text (`modules_protein.NO_ORF_SELECTED`); the bridge test checks lines 1 and 3 against the terminal's own
+  `show_protein_requires_orf` output.
 - Position fields, as shown (no conversion unless stated):
   - `translation.codon_records[].number`: 1-based (`_protein/translation.py`, `codon_index + 1`); shown as it is.
     (`.start`/`.end` are 1-based inclusive, `start + 1` / `start + 3`; not shown, as in the terminal.)

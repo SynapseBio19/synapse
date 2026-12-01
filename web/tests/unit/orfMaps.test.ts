@@ -23,7 +23,7 @@ const ORFS: Orf[] = [
 ];
 
 describe("OrfMapLinear", () => {
-  it("draws six labelled lanes and a 1-based ruler", () => {
+  it("draws six labeled lanes and a 1-based ruler", () => {
     const { container } = render(OrfMapLinear, { orfs: ORFS, length: 2686, circular: true, name: "pUC19", selectedKey: null, onSelect: () => {} });
     const lanes = [...container.querySelectorAll("text.lane")].map((t) => t.textContent);
     expect(lanes).toEqual(["+1", "+2", "+3", "−1", "−2", "−3"]);

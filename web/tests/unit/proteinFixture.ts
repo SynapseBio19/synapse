@@ -21,3 +21,11 @@ export function proteinView(id: string, kind: Kind = "orf", data: Record<string,
     synapse_version: "1.0", python_version: "3.14", created_at: "2026-12-01T10:00:00+00:00", data,
   };
 }
+
+/** The bridge's input error for a DNA record without a selected ORF. */
+export const ENGINE_NO_ORF_MESSAGE: string = (engineProtein as unknown as { no_orf_message: string }).no_orf_message;
+
+/** The engine's molecular weight of a protein with B/Z (a range) and of one with an X (undetermined). */
+export const ENGINE_WEIGHTS = (engineProtein as unknown as {
+  molecular_weights: Record<"ambiguous" | "undetermined", { min: number | null; max: number | null; ambiguous: boolean; undetermined: boolean; known_mass: number }>;
+}).molecular_weights;

@@ -1,11 +1,21 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Labels and summaries of a protein analysis that the terminal views show.
 
-Moved unchanged from ``ui/protein_menu.py`` (web plan 2, design §6.3a) so the
-browser version shows the same values without re-implementing them; the
-terminal calls these functions. They read an ``analyze_complete_protein``
-result and compute nothing new: qualitative labels from fixed thresholds,
-the most frequent residue and the range of the flexibility profile.
+Moved from ``ui/protein_menu.py`` (web plan 2, design §6.3a) so the browser
+version shows the same values without re-implementing them; the terminal
+calls these functions. The thresholds, labels and arithmetic are the
+terminal's. What changed in the move: ``charge_interpretation`` and
+``stability_interpretation`` take the values they need (the ``charges`` dict,
+the instability index) instead of the whole analysis; ``charge_interpretation``
+treats ``charges=None`` like an empty dict; the most-abundant-residue and
+flexibility-range expressions became the functions ``most_abundant_residue``
+and ``flexibility_summary``. The terminal's helpers pass the same values, and
+``tests/test_rendered_menus.py`` (ProteinViewSnapshotTests, a snapshot taken
+before the move) proves the terminal's five rendered views identical.
+
+They read an ``analyze_complete_protein`` result and compute nothing new:
+qualitative labels from fixed thresholds, the most frequent residue and the
+range of the flexibility profile.
 """
 
 from __future__ import annotations

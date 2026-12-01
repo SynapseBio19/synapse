@@ -6,17 +6,17 @@ describe("RNA display helpers", () => {
   it("the source line names the selected ORF with its 1-based range, or the whole record", () => {
     const orf = { rank: 1, strand: "-", frame: -3, start: 1625, stop: 2485 };
     expect(sourceLine({ source_label: "Selected ORF", selected_orf: orf }, 2686)).toBe(
-      "Analysed: Selected ORF (ORF 1, −3, 1,626–2,486)",
+      "Analyzed: Selected ORF (ORF 1, −3, 1,626–2,486)",
     );
     expect(sourceLine({ source_label: "Selected DNA", selected_orf: null }, 2686)).toBe(
-      "Analysed: Selected DNA (whole record)",
+      "Analyzed: Selected DNA (whole record)",
     );
   });
 
   it("an ORF across the origin of a circular record shows the wrapped range", () => {
     const orf = { rank: 16, strand: "+", frame: 1, start: 2640, stop: 2720 };
     expect(sourceLine({ source_label: "Selected ORF", selected_orf: orf }, 2686)).toBe(
-      "Analysed: Selected ORF (ORF 16, +1, 2,641–35)",
+      "Analyzed: Selected ORF (ORF 16, +1, 2,641–35)",
     );
   });
 

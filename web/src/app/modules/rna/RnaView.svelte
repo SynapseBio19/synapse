@@ -73,7 +73,7 @@
       : null;
   }
 
-  // Opening the module (or a new input: another ORF, record or genetic code) analyses straight away, as the
+  // Opening the module (or a new input: another ORF, record or genetic code) analyzes straight away, as the
   // terminal does. A cancelled or failed run waits for "Run again".
   $effect(() => {
     if (!usable || session.loading) return;
@@ -119,7 +119,7 @@
 <h1 class="module">RNA</h1>
 
 {#if !record}
-  <p class="muted">Load a sequence to analyse its RNA.</p>
+  <p class="muted">Load a sequence to analyze its RNA.</p>
 {:else if !usable}
   <p class="muted">The RNA analysis needs a record that is determined to be DNA or RNA.</p>
 {:else}

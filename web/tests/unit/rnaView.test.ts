@@ -66,7 +66,7 @@ describe("RNA module view", () => {
     session.selected = record();
     render(RnaView);
     const source = await screen.findByTestId("rna-source");
-    expect(source.textContent).toBe("Analysed: Selected ORF (ORF 1, −3, 1,626–2,486)");
+    expect(source.textContent).toBe("Analyzed: Selected ORF (ORF 1, −3, 1,626–2,486)");
     expect(calls.filter((c) => c.fn === "run_rna").map((c) => c.args)).toEqual([{}]);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
       "RNA Overview", "Translation & Codon Analysis", "RNA Features", "Complete RNA Report", "RNA Sequence", "Secondary Structure (ViennaRNA)",
@@ -146,9 +146,9 @@ describe("RNA module view", () => {
     session.selected = record();
     await session.selectOrf("--3:1625-2485");
     render(RnaView);
-    expect(await screen.findByText("Analysed: Selected ORF (ORF 1, −3, 1,626–2,486)")).toBeTruthy();
+    expect(await screen.findByText("Analyzed: Selected ORF (ORF 1, −3, 1,626–2,486)")).toBeTruthy();
     await session.selectOrf(null);
-    expect(await screen.findByText("Analysed: Selected DNA (whole record)")).toBeTruthy();
+    expect(await screen.findByText("Analyzed: Selected DNA (whole record)")).toBeTruthy();
     expect(screen.queryByText(/Selected ORF \(ORF 1/)).toBeNull();
     expect(runs(calls, "run_rna")).toBe(2);
   });

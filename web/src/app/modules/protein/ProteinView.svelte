@@ -53,7 +53,7 @@
 
   let tab = $state("overview");
 
-  // Opening the module (or a new input: another ORF, record or genetic code) analyses straight away, as the
+  // Opening the module (or a new input: another ORF, record or genetic code) analyzes straight away, as the
   // terminal does. A cancelled or failed run waits for "Run again".
   $effect(() => {
     if (!runnable || session.loading) return;
@@ -68,7 +68,7 @@
 <h1 class="module">Protein</h1>
 
 {#if input === "none"}
-  <p class="muted">Load a sequence to analyse its protein.</p>
+  <p class="muted">Load a sequence to analyze its protein.</p>
 {:else if input === "unusable"}
   <p class="muted">The protein analysis needs a protein record, or a DNA or RNA record with a selected ORF.</p>
 {:else if input === "needs-orf"}

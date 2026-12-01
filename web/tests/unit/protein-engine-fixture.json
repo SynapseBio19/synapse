@@ -738,5 +738,22 @@
     }
    }
   }
+ },
+ "no_orf_message": "No ORF has been selected.\nPlease run ORFs first and select an ORF.\nProtein Analysis will not use the full DNA sequence as a fallback.",
+ "molecular_weights": {
+  "ambiguous": {
+   "min": 1268.49904,
+   "max": 1270.46864,
+   "ambiguous": true,
+   "undetermined": false,
+   "known_mass": 1026.26454
+  },
+  "undetermined": {
+   "min": null,
+   "max": null,
+   "ambiguous": true,
+   "undetermined": true,
+   "known_mass": 2655.11624
+  }
  }
 }

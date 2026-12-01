@@ -108,9 +108,9 @@ export function sourceLine(
   const orf = data.selected_orf;
   if (data.source_label === "Selected ORF" && orf) {
     const range = formatRange(displayRange(orf.start, orf.stop, recordLength));
-    return `Analysed: Selected ORF (ORF ${orf.rank}, ${frameLabel(orf.frame)}, ${range})`;
+    return `Analyzed: Selected ORF (ORF ${orf.rank}, ${frameLabel(orf.frame)}, ${range})`;
   }
-  return data.source_label === "Selected ORF" ? "Analysed: Selected ORF" : "Analysed: Selected DNA (whole record)";
+  return data.source_label === "Selected ORF" ? "Analyzed: Selected ORF" : "Analyzed: Selected DNA (whole record)";
 }
 
 /**

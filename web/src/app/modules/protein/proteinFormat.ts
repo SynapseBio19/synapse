@@ -4,13 +4,19 @@
 // analyses.protein.interpret_protein, through the bridge's run_protein).
 import { displayRange, formatRange, frameLabel } from "../../format/coords";
 import { formatFixed, formatInt, formatPercent } from "../../format/numbers";
+import { labelOf } from "../../modules";
 import { signed } from "../rna/rnaFormat";
 import type { Listing, SelectedOrfInfo, TextListing } from "../rna/rnaFormat";
 
-/** The terminal's three NOTE lines when a DNA/RNA record has no selected ORF (synapse_gen/app.py). */
+/**
+ * The note when a DNA/RNA record has no selected ORF: the terminal's three NOTE lines (synapse_gen/app.py
+ * show_protein_requires_orf), lines 1 and 3 word for word; line 2 names the web app's own sidebar entry instead of the
+ * terminal's "[2] ORF Analysis". The bridge's input error (modules_protein.NO_ORF_SELECTED) is the source; the unit
+ * test checks this text against it (engine-generated fixture).
+ */
 export const NO_ORF_SELECTED =
   "No ORF has been selected.\n" +
-  "Please run [2] ORF Analysis first and select an ORF.\n" +
+  `Please run ${labelOf("orfs")} first and select an ORF.\n` +
   "Protein Analysis will not use the full DNA sequence as a fallback.";
 
 /** docs/USER_GUIDE.md step 4, "What the numbers mean", word for word: the term (italic there), then the text. */
@@ -177,9 +183,9 @@ export function sourceLine(data: Pick<ProteinData, "source_label" | "selected_or
   const orf = data.selected_orf;
   if (data.source_label === "Selected ORF" && orf) {
     const range = formatRange(displayRange(orf.start, orf.stop, recordLength));
-    return `Analysed: Selected ORF (ORF ${orf.rank}, ${frameLabel(orf.frame)}, ${range})`;
+    return `Analyzed: Selected ORF (ORF ${orf.rank}, ${frameLabel(orf.frame)}, ${range})`;
   }
-  return `Analysed: Protein record (${identifier})`;
+  return `Analyzed: Protein record (${identifier})`;
 }
 
 /** The terminal's input block (source, ORF fields or the record, protein length). */

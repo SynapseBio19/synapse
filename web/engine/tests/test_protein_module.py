@@ -29,8 +29,9 @@ LISTS = ["translation.codon_records", "hydropathy", "flexibility", "hydrophobic_
 # Texts as long as the protein (or its coding RNA): {"total", "first"}.
 TEXTS = ["protein", "translation.rna", "translation.protein"]
 ADDED = ["source_label", "selected_orf", "interpretation", "amino_acids"]
+# The terminal's note with the web app's sidebar entry ("ORFs", modules.ts) in line 2.
 NO_ORF = ("No ORF has been selected.\n"
-          "Please run [2] ORF Analysis first and select an ORF.\n"
+          "Please run ORFs first and select an ORF.\n"
           "Protein Analysis will not use the full DNA sequence as a fallback.")
 
 
@@ -159,6 +160,19 @@ class SelectedOrfTests(unittest.TestCase):
         error = error_of("run_protein")
         self.assertEqual(error, {"kind": "input", "message": NO_ORF})
         self.assertEqual(modules_protein.NO_ORF_SELECTED, NO_ORF)
+        # Lines 1 and 3 are the terminal's own NOTE lines word for word; line 2 replaces its menu reference.
+        from synapse_gen.app import show_protein_requires_orf
+        from ui import style
+
+        buffer = io.StringIO()
+        with mock.patch.object(builtins, "input", lambda prompt="": ""), contextlib.redirect_stdout(buffer):
+            show_protein_requires_orf()
+        terminal = [line[len(style.NOTE_PREFIX) + 1:] for line in buffer.getvalue().splitlines()
+                    if line.startswith(style.NOTE_PREFIX)]
+        self.assertEqual(len(terminal), 3)
+        lines = NO_ORF.split("\n")
+        self.assertEqual((lines[0], lines[2]), (terminal[0], terminal[2]))
+        self.assertEqual(terminal[1], "Please run [2] ORF Analysis first and select an ORF.")
 
     def test_clearing_the_orf_returns_to_the_note(self):
         select_first_orf()
@@ -258,6 +272,22 @@ class OtherInputTests(unittest.TestCase):
         with self.assertRaises(ValueError) as raised:
             api.analyze_protein(record)
         self.assertEqual(error["message"], str(raised.exception))
+
+    def test_protein_with_x_has_an_undetermined_molecular_weight(self):
+        start(">xprot\nMKTAYIAKQXRQISFVKSHFSRQ\n", "xprot.fasta")
+        record = session_module.session.records[0]
+        self.assertEqual(record.alphabet, "PROTEIN")
+        view = call("run_protein")
+        result = api.analyze_protein(record)
+        rest, expected = split_view(self, view["data"], to_jsonable(result.data))
+        self.assertEqual(rest, expected)
+        weight = view["data"]["molecular_weight"]
+        engine = result.data["molecular_weight"]
+        self.assertEqual(weight, to_jsonable(engine))
+        self.assertIsNone(weight["min"])
+        self.assertIsNone(weight["max"])
+        self.assertTrue(weight["undetermined"])
+        self.assertEqual(weight["known_mass"], engine["known_mass"])
 
     def test_no_record(self):
         session_module.reset()

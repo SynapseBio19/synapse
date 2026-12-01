@@ -6,7 +6,7 @@ import ProteinView from "../../src/app/modules/protein/ProteinView.svelte";
 import { codonResult, GUIDE_HELP, molecularWeight, NO_ORF_SELECTED, sortedComposition } from "../../src/app/modules/protein/proteinFormat";
 import { EngineError } from "../../src/app/engine/protocol";
 import { session, type RecordInfo } from "../../src/app/state/session.svelte";
-import { proteinData, proteinView } from "./proteinFixture";
+import { ENGINE_NO_ORF_MESSAGE, ENGINE_WEIGHTS, proteinData, proteinView } from "./proteinFixture";
 
 afterEach(() => {
   cleanup();
@@ -70,7 +70,7 @@ describe("Protein module view", () => {
     await withOrf();
     render(ProteinView);
     const source = await screen.findByTestId("protein-source");
-    expect(source.textContent).toBe("Analysed: Selected ORF (ORF 1, −3, 1,626–2,486)");
+    expect(source.textContent).toBe("Analyzed: Selected ORF (ORF 1, −3, 1,626–2,486)");
     expect(calls.filter((c) => c.fn === "run_protein").map((c) => c.args)).toEqual([{}]);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
       "Protein Overview", "Translation & Sequence", "Amino Acid Composition", "Physicochemical & Structural Properties",
@@ -90,9 +90,11 @@ describe("Protein module view", () => {
     const note = screen.getByTestId("protein-no-orf");
     expect(note.textContent).toContain("NOTE");
     expect(note.textContent).toContain("No ORF has been selected.");
-    expect(note.textContent).toContain("Please run [2] ORF Analysis first and select an ORF.");
+    // Line 2 names the web app's sidebar entry instead of the terminal's "[2] ORF Analysis".
+    expect(note.textContent).toContain("Please run ORFs first and select an ORF.");
     expect(note.textContent).toContain("Protein Analysis will not use the full DNA sequence as a fallback.");
-    expect(NO_ORF_SELECTED.split("\n")).toHaveLength(3);
+    // The bridge's own input error (engine-generated fixture) is the same text.
+    expect(NO_ORF_SELECTED).toBe(ENGINE_NO_ORF_MESSAGE);
     expect(runs(calls)).toBe(0);
   });
 
@@ -100,7 +102,7 @@ describe("Protein module view", () => {
     const calls = attach();
     session.selected = proteinRecord();
     render(ProteinView);
-    expect((await screen.findByTestId("protein-source")).textContent).toBe("Analysed: Protein record (bla)");
+    expect((await screen.findByTestId("protein-source")).textContent).toBe("Analyzed: Protein record (bla)");
     expect(runs(calls)).toBe(1);
     await fireEvent.click(screen.getByRole("tab", { name: "Translation & Sequence" }));
     const body = screen.getByRole("tabpanel");
@@ -221,9 +223,14 @@ describe("Protein module view", () => {
 
 describe("protein formatting", () => {
   it("a molecular weight: one value, a range, or undetermined with the known part", () => {
-    expect(molecularWeight({ min: 31557.28, max: 31557.28, ambiguous: false, undetermined: false, known_mass: 31557.28 })).toBe("31,557 Da");
-    expect(molecularWeight({ min: 1140.37, max: 1141.35, ambiguous: true, undetermined: false, known_mass: 1026.26 })).toBe("1,140 – 1,141 Da");
-    expect(molecularWeight({ min: null, max: null, ambiguous: true, undetermined: true, known_mass: 1026.26 })).toBe("Undetermined (known residues: 1,026 Da)");
+    // The engine's weights: pUC19 ORF 1, a protein with B and Z (MABZKLLAGHW), one with an X (MKTAYIAKQXRQISFVKSHFSRQ).
+    expect(molecularWeight(ORF.molecular_weight)).toBe(`${fixed(ORF.molecular_weight.min, 0)} Da`);
+    const range = ENGINE_WEIGHTS.ambiguous;
+    expect(range.ambiguous && !range.undetermined).toBe(true);
+    expect(molecularWeight(range)).toBe(`${fixed(range.min!, 0)} – ${fixed(range.max!, 0)} Da`);
+    const unknown = ENGINE_WEIGHTS.undetermined;
+    expect([unknown.min, unknown.max, unknown.undetermined]).toEqual([null, null, true]);
+    expect(molecularWeight(unknown)).toBe(`Undetermined (known residues: ${fixed(unknown.known_mass, 0)} Da)`);
   });
 
   it("a codon's result as the terminal names it", () => {

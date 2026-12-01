@@ -2,7 +2,7 @@
 """The RNA module: the terminal's RNA analysis of the selected ORF or the selected DNA.
 
 The source is the pipeline's (`get_rna_source_dna`: the selected ORF, else the selected DNA) with the selected
-ORF's genetic code, as `ui/rna_menu.py` analyses it. Lists and texts that grow with the sequence stay in the
+ORF's genetic code, as `ui/rna_menu.py` analyzes it. Lists and texts that grow with the sequence stay in the
 worker: the view carries `{"total", "first"}` and the page reads the rest through `page` / `text_window`
 (inventory: docs/superpowers/plans/2026-11-30-web-02-inventory.md, section RNA).
 """
@@ -65,7 +65,7 @@ def _reshape(data: Any, lists=(), sequences=(), proteins=()) -> Any:
 
 
 def _source() -> tuple[Any, str, dict, int]:
-    """(what to analyse, source label, api keywords, genetic code), as the terminal resolves it."""
+    """(what to analyze, source label, api keywords, genetic code), as the terminal resolves it."""
     record = _session._require_record()
     pipeline = _session.session.pipeline
     dna, label = pipeline.get_rna_source_dna()

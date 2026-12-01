@@ -38,14 +38,14 @@ function kpi(main: ReturnType<Page["locator"]>, label: string) {
   return main.locator(".kpis .kpi", { hasText: label }).locator(".v");
 }
 
-test("pUC19: the selected ORF is analysed; clearing it re-runs on the whole record", async ({ page }) => {
+test("pUC19: the selected ORF is analyzed; clearing it re-runs on the whole record", async ({ page }) => {
   test.setTimeout(240_000);
   await openPuc19(page);
   await selectOrf1(page);
   const main = await openRna(page);
 
   const source = main.getByTestId("rna-source");
-  await expect(source).toHaveText("Analysed: Selected ORF (ORF 1, −3, 1,626–2,486)", { timeout: 120_000 });
+  await expect(source).toHaveText("Analyzed: Selected ORF (ORF 1, −3, 1,626–2,486)", { timeout: 120_000 });
   await expect(main.getByRole("tab")).toHaveText([
     "RNA Overview", "Translation & Codon Analysis", "RNA Features", "Complete RNA Report", "RNA Sequence", "Secondary Structure (ViennaRNA)",
   ]);
@@ -61,7 +61,7 @@ test("pUC19: the selected ORF is analysed; clearing it re-runs on the whole reco
 
   // Clearing the ORF: the page recomputes for the whole record, never showing the old result for it.
   await page.getByTestId("selected-orf-bar").getByRole("button", { name: "Clear" }).click();
-  await expect(source).toHaveText("Analysed: Selected DNA (whole record)", { timeout: 120_000 });
+  await expect(source).toHaveText("Analyzed: Selected DNA (whole record)", { timeout: 120_000 });
   await expect(kpi(main, "RNA length")).toHaveText("2,686 nt");
   await expect(kpi(main, "GC content")).toHaveText("50.63 %");
   await expect(kpi(main, "AUG starts")).toHaveText("32");
@@ -111,7 +111,7 @@ test("whole record: the RNA sequence view reads the text through the bridge", as
   test.setTimeout(240_000);
   await openPuc19(page);
   const main = await openRna(page);
-  await expect(main.getByTestId("rna-source")).toHaveText("Analysed: Selected DNA (whole record)", { timeout: 120_000 });
+  await expect(main.getByTestId("rna-source")).toHaveText("Analyzed: Selected DNA (whole record)", { timeout: 120_000 });
   await main.getByRole("tab", { name: "RNA Sequence" }).click();
   const panel = main.getByRole("tabpanel");
   await expect(panel.locator('[data-line="0"] .bases')).toHaveText(DNA_RNA_60);
@@ -142,7 +142,7 @@ test("Secondary Structure: the ViennaRNA sentence, the engine's reason, the caut
 
   // Clearing the ORF: the structure and the hairpins follow the new input (whole record: 2,060 candidates).
   await page.getByTestId("selected-orf-bar").getByRole("button", { name: "Clear" }).click();
-  await expect(main.getByTestId("rna-source")).toHaveText("Analysed: Selected DNA (whole record)", { timeout: 120_000 });
+  await expect(main.getByTestId("rna-source")).toHaveText("Analyzed: Selected DNA (whole record)", { timeout: 120_000 });
   await expect(main.getByTestId("rna-structure")).toContainText("500 of 2,060 shown", { timeout: 120_000 });
 });
 
@@ -168,7 +168,7 @@ test("the RNA screen has no serious or critical axe violations (overview and str
 test("cancel during a 1-Mb run: NOTE and Run again; the app keeps working", async ({ page }) => {
   test.setTimeout(240_000);
   await openPuc19(page);
-  // Open the RNA module first, so that the 1-Mb record is analysed here and not by the overview.
+  // Open the RNA module first, so that the 1-Mb record is analyzed here and not by the overview.
   const main = await openRna(page);
   await expect(main.getByTestId("rna-source")).toBeVisible({ timeout: 120_000 });
   await page.evaluate(async () => {
@@ -200,9 +200,9 @@ test("cancel during a 1-Mb run: NOTE and Run again; the app keeps working", asyn
   await main.getByRole("tab", { name: "Secondary Structure (ViennaRNA)" }).click();
   await expect(main.getByTestId("rna-structure")).toContainText(VIENNA, { timeout: 90_000 });
   await expect(main.getByRole("button", { name: "Run the RNA analysis" })).toBeVisible();
-  // The engine works after the restart: the first record still analyses.
+  // The engine works after the restart: the first record still analyzes.
   await page.evaluate(() => (window as any).__session.selectRecord(0));
-  await expect(main.getByTestId("rna-source")).toHaveText("Analysed: Selected DNA (whole record)", { timeout: 120_000 });
+  await expect(main.getByTestId("rna-source")).toHaveText("Analyzed: Selected DNA (whole record)", { timeout: 120_000 });
   await expect(kpi(main, "RNA length")).toHaveText("2,686 nt");
 });
 

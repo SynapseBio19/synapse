@@ -45,13 +45,16 @@ test("pUC19 ORF 1: the protein of the selected ORF with the engine's MW and pI; 
   test.setTimeout(240_000);
   await openPuc19(page);
   const main = await openProtein(page);
-  // No ORF selected yet: the terminal's note, no run.
-  await expect(main.getByTestId("protein-no-orf")).toContainText("No ORF has been selected.");
-  await expect(main.getByTestId("protein-no-orf")).toContainText("NOTE");
+  // No ORF selected yet: the terminal's note (line 2 names the sidebar's ORFs entry, the bridge's own text), no run.
+  const note = main.getByTestId("protein-no-orf");
+  await expect(note).toContainText("NOTE");
+  await expect(note).toContainText(FIXTURE.no_orf_message.replace(/\n/g, " "));
+  await expect(note).toContainText("Please run ORFs first and select an ORF.");
+  await expect(page.getByRole("link", { name: "ORFs" })).toBeVisible();
   await selectOrf1(page);
   await openProtein(page);
 
-  await expect(main.getByTestId("protein-source")).toHaveText("Analysed: Selected ORF (ORF 1, −3, 1,626–2,486)", { timeout: 120_000 });
+  await expect(main.getByTestId("protein-source")).toHaveText("Analyzed: Selected ORF (ORF 1, −3, 1,626–2,486)", { timeout: 120_000 });
   await expect(main.getByRole("tab")).toHaveText([
     "Protein Overview", "Translation & Sequence", "Amino Acid Composition", "Physicochemical & Structural Properties",
     "Complete Protein Report",
@@ -85,7 +88,7 @@ test("a pasted protein FASTA opens Protein with no error", async ({ page }) => {
   await page.getByRole("button", { name: "Load pasted sequence" }).click();
   const main = page.locator("main");
   await expect(main.getByRole("heading", { name: "Protein", level: 1 })).toBeVisible({ timeout: 90_000 });
-  await expect(main.getByTestId("protein-source")).toHaveText("Analysed: Protein record (bla)", { timeout: 120_000 });
+  await expect(main.getByTestId("protein-source")).toHaveText("Analyzed: Protein record (bla)", { timeout: 120_000 });
   await expect(kpi(main, "Protein length")).toHaveText(`${RECORD.length} aa`);
   await expect(kpi(main, "Molecular weight")).toHaveText(`${fixed(RECORD.molecular_weight.min, 0)} Da`);
   await expect(kpi(main, "Theoretical pI")).toHaveText(fixed(RECORD.pI, 2));
