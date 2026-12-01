@@ -3461,8 +3461,8 @@ characterization snapshots are unchanged; the Python suite passes as before.
 ## Phase 11, plan 2 – web analysis modules (2026-12-01)
 
 Branch `web/02-modules`, from `main` at `16761ac`; not merged. **No scientific
-result and no default changed.** The golden-master snapshots and the
-characterization snapshots are unchanged.
+result and no default changed** (golden-master and characterization
+snapshots unchanged; Python suite: 777 tests pass, 5 skipped).
 
 - Added to the browser: the Sequence tab (virtualized viewer, IUPAC motif
   search), RNA, Protein, Restriction & cloning (restriction overview, map,

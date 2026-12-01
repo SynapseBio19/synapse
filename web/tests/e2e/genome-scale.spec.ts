@@ -3,8 +3,9 @@
 // (.cache/benchmarks/NC_000913.3.fasta, 4.6 Mb) is used when present; in CI (file absent) a seeded generated 1-Mb
 // sequence. GENOME_SCALE_INPUT=generated forces the generated sequence. The test prints which input ran and the time
 // of every step; it asserts nothing about speed except a ceiling of 10 minutes per step. The restriction overview
-// analysis (all 22 Type II enzymes) may take longer than that: it is run, measured, and when it does not finish within
-// the ceiling the test records that fact, cancels the run and checks that the app is still usable.
+// analysis (all 22 Type II enzymes) does not finish within that ceiling at genome scale: with the cached genome it is
+// run up to the ceiling and then cancelled (recorded as not finished); with the generated input it is only started,
+// seen running, and cancelled. An ERROR instead of a running job fails the test.
 import { expect, test, type Page } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -53,7 +54,7 @@ async function timed<T>(name: string, run: () => Promise<T>): Promise<T> {
 const engineStatus = (page: Page) => page.evaluate(() => (window as any).__engine.status);
 
 test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, restriction overview", async ({ page }, testInfo) => {
-  test.setTimeout(4 * 60 * 60 * 1000);
+  test.setTimeout(90 * 60 * 1000);
   console.log(`INPUT: ${INPUT} (${fmt(SEQUENCE_LENGTH)} bp)`);
   testInfo.annotations.push({ type: "input", description: `${INPUT}, ${fmt(SEQUENCE_LENGTH)} bp` });
 
@@ -120,26 +121,40 @@ test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, rest
     await expect(main.getByTestId("gel")).toBeVisible({ timeout: CEILING_MS });
   });
 
-  // The restriction overview analysis (R14): may exceed the ceiling at genome scale.
-  let finished = true;
-  await timed("restriction overview analysis, 22 enzymes (ceiling 600 s)", async () => {
-    await main.getByRole("tab", { name: "Restriction Overview" }).click();
+  // The restriction overview analysis (R14): measured in full only with the cached genome (up to the 600-s ceiling).
+  // With the generated input (CI) it is only started, seen running, and cancelled: it is known not to finish within
+  // the ceiling (see docs/PHASE11_CONTINUATION.md), and waiting for it would cost every CI run 10 minutes.
+  const job = main.getByTestId("module-job");
+  const errorNotice = main.locator(".notice", { hasText: "ERROR" });
+  let finished = false;
+  await timed(useCached ? "restriction overview analysis, 22 enzymes (ceiling 600 s)" : "restriction overview analysis started and cancelled (not measured)", async () => {
+    await main.getByRole("tab", { name: "Restriction Overview" }).click({ timeout: 30_000 });
     const form = main.getByRole("form", { name: "Restriction settings" });
-    await form.getByLabel("Enzymes", { exact: true }).fill(ENZYMES);
-    await form.getByRole("button", { name: "Run analysis" }).click();
-    try {
-      await expect(main.getByTestId("restriction-source")).toBeVisible({ timeout: CEILING_MS });
-    } catch {
-      finished = false;
+    await form.getByLabel("Enzymes", { exact: true }).fill(ENZYMES, { timeout: 30_000 });
+    await form.getByRole("button", { name: "Run analysis" }).click({ timeout: 30_000 });
+    await expect(job).toBeVisible({ timeout: 60_000 });
+    const waitMs = useCached ? CEILING_MS : 20_000;
+    const start = Date.now();
+    while (Date.now() - start < waitMs) {
+      if (await main.getByTestId("restriction-source").isVisible()) { finished = true; break; }
+      // An error or a refused run is a failure, not "did not finish".
+      expect(await errorNotice.count(), "the restriction analysis reported an ERROR").toBe(0);
+      await page.waitForTimeout(2_000);
+    }
+    if (!finished) {
+      expect(await errorNotice.count(), "the restriction analysis reported an ERROR").toBe(0);
+      await expect(job, "the restriction analysis is not visibly running").toBeVisible({ timeout: 10_000 });
     }
   });
   if (finished) {
     console.log("RESTRICTION ANALYSIS: finished within 600 s");
   } else {
-    const line = "RESTRICTION ANALYSIS: DID NOT FINISH within 600 s (cancelled)";
+    const line = useCached
+      ? "RESTRICTION ANALYSIS: DID NOT FINISH within 600 s (cancelled)"
+      : "RESTRICTION ANALYSIS: not measured on the generated input (it does not finish within 600 s; measured locally, see PHASE11_CONTINUATION)";
     console.log(line);
     timings.push(line);
-    await main.getByTestId("module-job").getByRole("button", { name: "Cancel" }).click();
+    await job.getByRole("button", { name: "Cancel" }).click({ timeout: 30_000 });
     await expect(main.getByText("Cancelled. Run the analysis again when you are ready.")).toBeVisible({ timeout: CEILING_MS });
     await expect.poll(() => engineStatus(page), { timeout: CEILING_MS }).toBe("ready");
   }

@@ -7,21 +7,23 @@ from here.
 
 ## What has and has not happened
 
-- **Plan 1 (foundation, overview, ORF) is on GitHub** with green CI (see
-  "Plan 1 record" at the end).
+- **Plan 1 (foundation, overview, ORF) is on GitHub.** GitHub Actions run
+  46077216933 on commit `a54dbca` completed with conclusion "success" (all
+  jobs, including job `web` with the identity step) on 2026-11-27 (see "Plan
+  1 record" at the end).
 - **Plan 2 is done on the branch:** the Sequence tab (virtualized viewer,
   ruler, IUPAC motif search), RNA, Protein, Restriction & cloning and Primer
   design modules in the browser, five thin `core.api` wrappers, six values
   moved out of `ui/` into UI-free functions, a test that the browser's
   results equal the native results (16 cases), and a genome-scale test.
-- **Every test was run in Microsoft Edge** (`PW_CHANNEL=msedge`). No test has
-  run in Firefox or Safari. The new CI step (the genome-scale spec) has
-  **not** run on GitHub; see "Open points".
+- **Every browser test was run in Microsoft Edge** (`PW_CHANNEL=msedge`). No test has
+  run in Firefox or Safari. The new genome-scale spec has **not** run on
+  GitHub.
 - **The restriction overview analysis with the 22 Type II enzymes did not
   finish within 10 minutes in the browser**, neither on the 4.6-Mb genome nor
   on the generated 1-Mb sequence (see "Genome-scale measurements"). It was
-  cancelled at the ceiling and the app stayed usable. It also took longer
-  than 600 s natively (finding 6).
+  cancelled at the ceiling and the app stayed usable. A native run
+  taking longer than 600 s was reported during Task 7 (finding 6).
 - **Not built:** mutation and variants, reports and export, help, BLAST and
   literature from the browser, the public website, deployment. CRISPR and
   the AI Experiment Planner stay excluded (owner decision). ViennaRNA is not
@@ -69,6 +71,10 @@ step is asserted; the times are printed in the test output. The spec says
 which input it used: locally the cached genome
 `.cache/benchmarks/NC_000913.3.fasta` (4,641,652 bp) when present, else a
 seeded generated 1-Mb sequence (CI; `GENOME_SCALE_INPUT=generated` forces it).
+With the cached genome the restriction overview analysis is measured up to
+the 600-s ceiling. With the generated input the spec only starts it, checks
+that it is running (an ERROR fails the test), waits 20 s and cancels it,
+because it is known not to finish; it prints that it was not measured.
 
 **Machine:** Windows 11, Intel Core Ultra 7 255HX, 16 GB RAM, Microsoft Edge
 158.0.4370.45 (Playwright channel `msedge`), Node 26.13.0.
@@ -93,7 +99,9 @@ when you are ready." appeared, the engine status returned to "ready" and the
 viewer worked afterwards. How long it would take to finish is not known; the
 native run of the same call took longer than 600 s on the 4.6-Mb genome too.
 The cancel during the RNA run left the app usable and the next RNA run
-finished. The generated 1-Mb run was done once, with the same spec.
+finished. The generated 1-Mb column is from one run with the first version
+of the spec, which waited the full 600 s for the restriction analysis; the
+spec's CI mode (short path) was run once afterwards and passed in 1.3 min.
 
 ## Rulings of plan 2 that changed behavior or interfaces
 
@@ -174,11 +182,6 @@ were closed in plan 2; the page payload projection of `page` is done (the
 `session_state` part below remains open).
 
 **Needs an owner decision**
-- The genome-scale spec runs in CI job `web` as part of the end-to-end
-  tests. On the generated 1-Mb input the restriction step alone waits the
-  full 600 s, so the job gains about 11 minutes on this machine (10.6 min measured) (more on a
-  slower runner). Options: a separate on-demand job, a smaller ceiling in CI,
-  or leaving it. The spec has not run on GitHub.
 - Two browser tabs share the IndexedDB key `current`: the last tab to save
   wins and the other tab's session is lost on reload (plan 1's "high
   priority in plan 2"; not done).
@@ -211,7 +214,8 @@ were closed in plan 2; the page payload projection of `page` is done (the
   (as in restriction); the strategy list is keyed by index; after a restore a
   form index can point to another record (the result itself is protected by
   its hash check).
-- Primer: `primerTarget` is consumed while a protein record is selected; the
+- Primer: `BindingSitesTests` in the bridge tests sit after the `__main__`
+  guard; `primerTarget` is consumed while a protein record is selected; the
   GC percentage uses the Tm text helper; `Math.min` on an empty feature list;
   "N of M" comment; the `analyze_primer` wrapper also accepts a
   `ProfessionalPrimerConfig`; NaN or infinite settings pass to the engine's
@@ -352,7 +356,8 @@ decision.
    (`analyses/_primer/ranking.py:437`, `analyses/_primer/design.py:485`)
    while its digest listing prints them 1-based. The web shows them 1-based.
 6. **The restriction overview analysis with 22 enzymes on the 4.6-Mb genome
-   took longer than 600 s natively**, and in the browser it did not finish
+   took longer than 600 s natively** (reported during Task 7, not re-run
+   here), and in the browser it did not finish
    within 600 s either (4.6-Mb genome in two runs, and the generated 1-Mb
    sequence once; "Genome-scale measurements"). The time to finish is not
    known.
