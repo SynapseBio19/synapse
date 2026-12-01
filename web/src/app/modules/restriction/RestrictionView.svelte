@@ -15,7 +15,10 @@
   import RestrictionMap from "./RestrictionMap.svelte";
   import RestrictionReport from "./RestrictionReport.svelte";
   import { capitalize, checkEnzymes, parseEnzymeList, type EnzymeDatabase } from "./restrictionFormat";
-  import { restrictionState as st, syncRecord } from "./restrictionState.svelte";
+  import CloningReport from "./CloningReport.svelte";
+  import CloningView from "./CloningView.svelte";
+  import StrategyList from "./StrategyList.svelte";
+  import { cloningState as cl, restrictionState as st, startCloning, syncRecord } from "./restrictionState.svelte";
 
   // The terminal's menu entries, in its order; "Cloning Analysis" is the cloning dialogs' tab.
   const TABS = [
@@ -43,15 +46,15 @@
     }
   });
 
-  /** "analysis": Overview, Map and Report share one engine run; "digest": Digest & Gel; "cloning": none yet. */
+  /** "analysis": Overview, Map and Report share one engine run; "digest": Digest & Gel; "cloning": the cloning analyses. */
   const group = $derived(st.tab === "digest" ? "digest" : st.tab === "cloning" ? "cloning" : "analysis");
-  const moduleId: RunModule = $derived(group === "digest" ? "restriction" : "restriction_analysis");
-  const applied = $derived(group === "digest" ? st.digest : group === "analysis" ? st.analysis : null);
+  const moduleId: RunModule = $derived(group === "cloning" ? cl.kind : group === "digest" ? "restriction" : "restriction_analysis");
+  const applied = $derived(group === "digest" ? st.digest : group === "analysis" ? st.analysis : cl.applied[cl.kind]);
   const view = $derived(applied && record ? session.currentFor(moduleId, $state.snapshot(applied)) : null);
   const data = $derived(view ? (view.data as any) : null);
   const status = $derived(session.statusOf(moduleId));
   const frameStatus: RunStatus = $derived(
-    group === "cloning" || !applied ? "idle"
+    !applied ? "idle"
       : status === "running" ? "running"
       : view ? "done"
       : status === "cancelled" || status === "error" ? status
@@ -66,7 +69,7 @@
       : { enzymes, topology: st.topology };
   });
   /** The form differs from the settings of the result on show. */
-  const changed = $derived(applied !== null && JSON.stringify(settingsNow) !== JSON.stringify($state.snapshot(applied)));
+  const changed = $derived(group !== "cloning" && applied !== null && JSON.stringify(settingsNow) !== JSON.stringify($state.snapshot(applied)));
 
   function start(settings: typeof st.analysis | typeof st.digest) {
     if (settings === null) return;
@@ -94,7 +97,9 @@
 
   function runAgain() {
     const settings = $state.snapshot(applied);
-    if (settings) start(settings);
+    if (!settings) return;
+    if (group === "cloning") startCloning(cl.kind, settings);
+    else start(settings as typeof st.analysis | typeof st.digest);
   }
 
   const topologyName = (name: string) => capitalize(name);
@@ -113,7 +118,9 @@
     onTab={() => (formError = null)}
   >
     {#snippet settings()}
-      {#if group !== "cloning"}
+      {#if group === "cloning"}
+        <CloningView {database} busy={status === "running"} />
+      {:else}
         <form class="card settings" aria-label="Restriction settings" novalidate onsubmit={submit}>
           <EnzymePicker {database} bind:text={st.text} typeIIS={group === "digest"} all={group === "analysis"} oninput={() => (formError = null)} />
           <fieldset class="topology">
@@ -139,7 +146,16 @@
     {/snippet}
     {#snippet kpis()}
       {#if data}
-        {#if group === "digest"}
+        {#if group === "cloning"}
+          {#if cl.kind === "cloning"}
+            <KpiCard label="Strategies evaluated" value={formatInt(data.evaluated_count)} />
+            <KpiCard label="Valid strategies" value={formatInt(data.valid_count)} />
+            <KpiCard label="Rejected strategies" value={formatInt(data.rejected_count)} />
+          {:else if data.score}
+            <KpiCard label="Score" value={`${data.score.score}/${data.score.maximum}`} />
+            <KpiCard label="Category" value={data.score.category} />
+          {/if}
+        {:else if group === "digest"}
           <KpiCard label="Topology" value={topologyName(data.topology)} />
           <KpiCard label="Cut events" value={formatInt(data.cut_count)} />
           <KpiCard label="Cut boundaries" value={formatInt(data.unique_cut_count)} />
@@ -155,7 +171,22 @@
     {/snippet}
     {#snippet body(id)}
       {#if id === "cloning"}
-        <p class="muted">Available in a coming version of the web app</p>
+        {#if view && data}
+          <p class="source" data-testid="cloning-source">
+            Vector: {data.vector_record.identifier} · {formatInt(data.vector_record.length)} bp · {topologyName(data.vector_record.topology)}
+            · Insert: {data.insert_record.identifier} · {formatInt(data.insert_record.length)} bp · {topologyName(data.insert_record.topology)}
+          </p>
+          {#if cl.kind === "cloning"}
+            <StrategyList {data} showList={view.parameters.top_n !== 1} />
+          {:else}
+            <CloningReport kind={cl.kind} {data} />
+          {/if}
+          {#if view.limitations.length > 0}
+            <p class="limitation" data-testid="cloning-limitation">{view.limitations.join(" ")}</p>
+          {/if}
+        {:else if frameStatus === "idle"}
+          <p class="muted">Choose a vector, an insert and an analysis. Nothing runs until you do.</p>
+        {/if}
       {:else if view}
         {#if id === "overview"}
           <RestrictionReport {view} complete={false} {database} />
@@ -186,6 +217,7 @@
   .settings input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .settings :global(.notice) { margin: 0; padding: 4px 8px; font-size: 12px; flex: 1 1 100%; }
   .changed { margin: 0; font-size: 12px; color: var(--muted); flex: 1 1 100%; }
+  .limitation { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
   .source { margin: 0; font-size: 13px; color: var(--muted); }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .btn.primary { background: var(--cyan); color: #04121c; border-color: var(--cyan); font-weight: 600; }

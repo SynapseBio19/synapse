@@ -138,3 +138,25 @@ export function fragmentEnds(fragment: any, lookup: EndLookup): { left: string; 
 export function abundance(value: number | undefined): string {
   return value === undefined ? "not reported" : value.toLocaleString("en-US", { maximumFractionDigits: 3 });
 }
+
+/** Why a record cannot be a vector or an insert (restriction enzymes cut DNA), or null when it can. */
+export function cloningRecordIssue(record: { alphabet: string; type_evidence: string }): string | null {
+  if (record.alphabet === "RNA") return "RNA: restriction enzymes cut DNA";
+  if (record.alphabet === "PROTEIN") return "Protein: restriction enzymes cut DNA";
+  if (record.alphabet !== "DNA" || record.type_evidence === "INVALID" || record.type_evidence === "AMBIGUOUS") {
+    return "not determined to be DNA, and restriction enzymes cut DNA";
+  }
+  return null;
+}
+
+/** A cloning dialog takes one Type II enzyme per field, as the terminal's enzyme prompt does. */
+export function checkCloningEnzyme(raw: string, database: EnzymeDatabase): { name: string; error: string | null } {
+  const name = raw.trim();
+  if (name === "") return { name, error: "Please select an enzyme." };
+  if (!database.type_ii.some((entry) => entry.name === name)) return { name, error: `Unknown enzyme(s): ${name}` };
+  return { name, error: null };
+}
+
+/** The terminal's yes/no and pass/fail words for an engine boolean. */
+export const yesNo = (value: boolean) => (value ? "YES" : "NO");
+export const passFail = (value: boolean) => (value ? "PASS" : "FAIL");

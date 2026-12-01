@@ -368,13 +368,14 @@ describe("Restriction module view", () => {
     expect(await screen.findByRole("button", { name: "Run again" })).toBeTruthy();
   });
 
-  it("the Cloning Analysis tab is a placeholder for the next step", async () => {
+  it("the Cloning Analysis tab holds the cloning form instead of the restriction form", async () => {
     attach();
     session.selected = record();
     render(RestrictionView);
     await openForm();
     await fireEvent.click(screen.getByRole("tab", { name: "Cloning Analysis" }));
-    expect(screen.getByText("Available in a coming version of the web app")).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Cloning settings" })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Restriction settings" })).toBeNull();
   });
 
   it("the complete report adds the engine's recommended pairs with their reasons", async () => {

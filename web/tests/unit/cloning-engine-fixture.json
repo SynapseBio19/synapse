@@ -1,0 +1,3752 @@
+{
+ "planner": {
+  "parameters": {
+   "enzymes": null,
+   "top_n": 3,
+   "vector_topology": "linear",
+   "insert_topology": "linear",
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Strategies are sequence-level; they do not model ligation efficiency, methylation blocking or star activity."
+  ],
+  "input_description": "vec + ins",
+  "data": {
+   "status": "VALID STRATEGY FOUND",
+   "best": {
+    "status": "VALID",
+    "valid": true,
+    "mode": "two-enzyme",
+    "vector": {
+     "length": 912,
+     "topology": "linear",
+     "left": {
+      "enzyme": "EcoRI",
+      "position": 401,
+      "recognition_sequence": "GAATTC",
+      "cut_type": "5_prime",
+      "overhang": "AATT",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     },
+     "right": {
+      "enzyme": "BamHI",
+      "position": 707,
+      "recognition_sequence": "GGATCC",
+      "cut_type": "5_prime",
+      "overhang": "GATC",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     }
+    },
+    "insert": {
+     "length": 252,
+     "topology": "linear",
+     "left": {
+      "enzyme": "EcoRI",
+      "position": 1,
+      "recognition_sequence": "GAATTC",
+      "cut_type": "5_prime",
+      "overhang": "AATT",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     },
+     "right": {
+      "enzyme": "BamHI",
+      "position": 247,
+      "recognition_sequence": "GGATCC",
+      "cut_type": "5_prime",
+      "overhang": "GATC",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     }
+    },
+    "assumptions": [],
+    "vector_definition": {
+     "valid": true,
+     "mode": "two-enzyme",
+     "reason": "Each selected enzyme occurs exactly once.",
+     "left_analysis": {
+      "enzyme": "EcoRI",
+      "recognition_sequence": "GAATTC",
+      "site_count": 1,
+      "sites": {
+       "total": 1,
+       "first": [
+        401
+       ]
+      },
+      "possible_site_count": 0,
+      "possible_sites": {
+       "total": 0,
+       "first": []
+      },
+      "site_matches": {
+       "total": 1,
+       "first": [
+        {
+         "position": 400,
+         "position_1based": 401,
+         "status": "CONFIRMED",
+         "ambiguous_offsets": [],
+         "sequence": "GAATTC",
+         "recognition_sequence": "GAATTC",
+         "wraps_origin": false
+        }
+       ]
+      },
+      "topology": "linear",
+      "cut_type": "5_prime",
+      "overhang": "AATT",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     },
+     "right_analysis": {
+      "enzyme": "BamHI",
+      "recognition_sequence": "GGATCC",
+      "site_count": 1,
+      "sites": {
+       "total": 1,
+       "first": [
+        707
+       ]
+      },
+      "possible_site_count": 0,
+      "possible_sites": {
+       "total": 0,
+       "first": []
+      },
+      "site_matches": {
+       "total": 1,
+       "first": [
+        {
+         "position": 706,
+         "position_1based": 707,
+         "status": "CONFIRMED",
+         "ambiguous_offsets": [],
+         "sequence": "GGATCC",
+         "recognition_sequence": "GGATCC",
+         "wraps_origin": false
+        }
+       ]
+      },
+      "topology": "linear",
+      "cut_type": "5_prime",
+      "overhang": "GATC",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     },
+     "left_site": {
+      "enzyme": "EcoRI",
+      "position": 401,
+      "recognition_sequence": "GAATTC",
+      "cut_type": "5_prime",
+      "overhang": "AATT",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     },
+     "right_site": {
+      "enzyme": "BamHI",
+      "position": 707,
+      "recognition_sequence": "GGATCC",
+      "cut_type": "5_prime",
+      "overhang": "GATC",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     }
+    },
+    "insert_definition": {
+     "valid": true,
+     "mode": "two-enzyme",
+     "reason": "Each selected enzyme occurs exactly once.",
+     "left_analysis": {
+      "enzyme": "EcoRI",
+      "recognition_sequence": "GAATTC",
+      "site_count": 1,
+      "sites": {
+       "total": 1,
+       "first": [
+        1
+       ]
+      },
+      "possible_site_count": 0,
+      "possible_sites": {
+       "total": 0,
+       "first": []
+      },
+      "site_matches": {
+       "total": 1,
+       "first": [
+        {
+         "position": 0,
+         "position_1based": 1,
+         "status": "CONFIRMED",
+         "ambiguous_offsets": [],
+         "sequence": "GAATTC",
+         "recognition_sequence": "GAATTC",
+         "wraps_origin": false
+        }
+       ]
+      },
+      "topology": "linear",
+      "cut_type": "5_prime",
+      "overhang": "AATT",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     },
+     "right_analysis": {
+      "enzyme": "BamHI",
+      "recognition_sequence": "GGATCC",
+      "site_count": 1,
+      "sites": {
+       "total": 1,
+       "first": [
+        247
+       ]
+      },
+      "possible_site_count": 0,
+      "possible_sites": {
+       "total": 0,
+       "first": []
+      },
+      "site_matches": {
+       "total": 1,
+       "first": [
+        {
+         "position": 246,
+         "position_1based": 247,
+         "status": "CONFIRMED",
+         "ambiguous_offsets": [],
+         "sequence": "GGATCC",
+         "recognition_sequence": "GGATCC",
+         "wraps_origin": false
+        }
+       ]
+      },
+      "topology": "linear",
+      "cut_type": "5_prime",
+      "overhang": "GATC",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     },
+     "left_site": {
+      "enzyme": "EcoRI",
+      "position": 1,
+      "recognition_sequence": "GAATTC",
+      "cut_type": "5_prime",
+      "overhang": "AATT",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     },
+     "right_site": {
+      "enzyme": "BamHI",
+      "position": 247,
+      "recognition_sequence": "GGATCC",
+      "cut_type": "5_prime",
+      "overhang": "GATC",
+      "overhang_type": "Cohesive",
+      "overhang_length": 4,
+      "overhang_polarity": "5_prime",
+      "is_blunt": false
+     }
+    },
+    "vector_internal_sites": {
+     "valid": true,
+     "additional_sites": {
+      "total": 0,
+      "first": []
+     },
+     "additional_site_count": 0,
+     "reason": "No additional selected-enzyme restriction sites detected."
+    },
+    "insert_internal_sites": {
+     "valid": true,
+     "additional_sites": {
+      "total": 0,
+      "first": []
+     },
+     "additional_site_count": 0,
+     "reason": "No additional selected-enzyme restriction sites detected."
+    },
+    "junctions": {
+     "left": {
+      "side": "LEFT",
+      "compatible": true,
+      "status": "COMPATIBLE",
+      "mechanism": "Compatible cohesive/blunt DNA ends.",
+      "vector_enzyme": "EcoRI",
+      "insert_enzyme": "EcoRI",
+      "vector_position": 401,
+      "insert_position": 1,
+      "vector_overhang": "AATT",
+      "insert_overhang": "AATT",
+      "vector_end_type": "COHESIVE",
+      "insert_end_type": "COHESIVE"
+     },
+     "right": {
+      "side": "RIGHT",
+      "compatible": true,
+      "status": "COMPATIBLE",
+      "mechanism": "Compatible cohesive/blunt DNA ends.",
+      "vector_enzyme": "BamHI",
+      "insert_enzyme": "BamHI",
+      "vector_position": 707,
+      "insert_position": 247,
+      "vector_overhang": "GATC",
+      "insert_overhang": "GATC",
+      "vector_end_type": "COHESIVE",
+      "insert_end_type": "COHESIVE"
+     }
+    },
+    "reverse_orientation": {
+     "left": {
+      "compatible": false,
+      "status": "INCOMPATIBLE",
+      "type": "Cohesive",
+      "mechanism": "The selected DNA ends are incompatible.",
+      "vector_end": "AATT",
+      "insert_end": "GATC"
+     },
+     "right": {
+      "compatible": false,
+      "status": "INCOMPATIBLE",
+      "type": "Cohesive",
+      "mechanism": "The selected DNA ends are incompatible.",
+      "vector_end": "GATC",
+      "insert_end": "AATT"
+     },
+     "compatible": false
+    },
+    "strategy": {
+     "directional": true,
+     "orientation": "Directional",
+     "status": "Both intended junctions are compatible and the reverse orientation is blocked.",
+     "self_ligation_risk": false,
+     "vector_self_compatibility": false,
+     "insert_self_compatibility": false
+    },
+    "digest": {
+     "vector": {
+      "enzymes": [
+       "EcoRI",
+       "BamHI"
+      ],
+      "cuts": {
+       "total": 2,
+       "first": [
+        {
+         "enzyme": "EcoRI",
+         "position": 401,
+         "recognition_start": 401
+        },
+        {
+         "enzyme": "BamHI",
+         "position": 707,
+         "recognition_start": 707
+        }
+       ]
+      },
+      "unique_cut_positions": {
+       "total": 2,
+       "first": [
+        401,
+        707
+       ]
+      },
+      "cut_count": 2,
+      "fragment_count": 3,
+      "fragments": {
+       "total": 3,
+       "first": [
+        {
+         "fragment": 1,
+         "start": 1,
+         "end": 401,
+         "length": 401
+        },
+        {
+         "fragment": 2,
+         "start": 402,
+         "end": 707,
+         "length": 306
+        },
+        {
+         "fragment": 3,
+         "start": 708,
+         "end": 912,
+         "length": 205
+        }
+       ]
+      },
+      "topology": "linear"
+     },
+     "insert": {
+      "enzymes": [
+       "EcoRI",
+       "BamHI"
+      ],
+      "cuts": {
+       "total": 2,
+       "first": [
+        {
+         "enzyme": "EcoRI",
+         "position": 1,
+         "recognition_start": 1
+        },
+        {
+         "enzyme": "BamHI",
+         "position": 247,
+         "recognition_start": 247
+        }
+       ]
+      },
+      "unique_cut_positions": {
+       "total": 2,
+       "first": [
+        1,
+        247
+       ]
+      },
+      "cut_count": 2,
+      "fragment_count": 3,
+      "fragments": {
+       "total": 3,
+       "first": [
+        {
+         "fragment": 1,
+         "start": 1,
+         "end": 1,
+         "length": 1
+        },
+        {
+         "fragment": 2,
+         "start": 2,
+         "end": 247,
+         "length": 246
+        },
+        {
+         "fragment": 3,
+         "start": 248,
+         "end": 252,
+         "length": 5
+        }
+       ]
+      },
+      "topology": "linear"
+     }
+    },
+    "validity": {
+     "all_required_sites": true,
+     "required_sites": true,
+     "vector_unique": true,
+     "insert_unique": true,
+     "no_internal_sites": true,
+     "junctions_compatible": true,
+     "compatibility_known": true,
+     "reverse_orientation_compatible": false,
+     "vector_self_compatible": false,
+     "valid": true
+    },
+    "score": {
+     "score": 100,
+     "maximum": 100,
+     "percentage": 100,
+     "category": "Excellent",
+     "components": {
+      "required_sites": 20,
+      "unique_end_architecture": 20,
+      "junction_compatibility": 25,
+      "directionality": 15,
+      "vector_end_orthogonality": 10,
+      "compatibility_metadata": 10
+     },
+     "reasons": [
+      "All selected enzymes define the required two-end architecture.",
+      "No additional selected-enzyme sites interfere with the intended ends.",
+      "Both intended vector-insert junctions are compatible.",
+      "The intended orientation is compatible and the reverse orientation is blocked.",
+      "The two vector ends are not mutually compatible."
+     ]
+    },
+    "legacy_score": {
+     "score": 10,
+     "maximum": 10,
+     "category": "Excellent",
+     "reasons": [
+      "All required restriction sites are present.",
+      "Selected enzymes define clean two-end architectures.",
+      "Both cloning junctions are compatible.",
+      "The strategy provides directional cloning.",
+      "Vector ends are not mutually compatible."
+     ]
+    },
+    "warnings": [
+     "No major sequence-level design warnings detected."
+    ]
+   },
+   "strategies": {
+    "total": 3,
+    "first": [
+     {
+      "status": "VALID",
+      "valid": true,
+      "mode": "two-enzyme",
+      "vector": {
+       "length": 912,
+       "topology": "linear",
+       "left": {
+        "enzyme": "EcoRI",
+        "position": 401,
+        "recognition_sequence": "GAATTC",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right": {
+        "enzyme": "BamHI",
+        "position": 707,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "insert": {
+       "length": 252,
+       "topology": "linear",
+       "left": {
+        "enzyme": "EcoRI",
+        "position": 1,
+        "recognition_sequence": "GAATTC",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right": {
+        "enzyme": "BamHI",
+        "position": 247,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "assumptions": [],
+      "vector_definition": {
+       "valid": true,
+       "mode": "two-enzyme",
+       "reason": "Each selected enzyme occurs exactly once.",
+       "left_analysis": {
+        "enzyme": "EcoRI",
+        "recognition_sequence": "GAATTC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          401
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 400,
+           "position_1based": 401,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GAATTC",
+           "recognition_sequence": "GAATTC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_analysis": {
+        "enzyme": "BamHI",
+        "recognition_sequence": "GGATCC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          707
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 706,
+           "position_1based": 707,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GGATCC",
+           "recognition_sequence": "GGATCC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "left_site": {
+        "enzyme": "EcoRI",
+        "position": 401,
+        "recognition_sequence": "GAATTC",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_site": {
+        "enzyme": "BamHI",
+        "position": 707,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "insert_definition": {
+       "valid": true,
+       "mode": "two-enzyme",
+       "reason": "Each selected enzyme occurs exactly once.",
+       "left_analysis": {
+        "enzyme": "EcoRI",
+        "recognition_sequence": "GAATTC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          1
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 0,
+           "position_1based": 1,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GAATTC",
+           "recognition_sequence": "GAATTC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_analysis": {
+        "enzyme": "BamHI",
+        "recognition_sequence": "GGATCC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          247
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 246,
+           "position_1based": 247,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GGATCC",
+           "recognition_sequence": "GGATCC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "left_site": {
+        "enzyme": "EcoRI",
+        "position": 1,
+        "recognition_sequence": "GAATTC",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_site": {
+        "enzyme": "BamHI",
+        "position": 247,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "vector_internal_sites": {
+       "valid": true,
+       "additional_sites": {
+        "total": 0,
+        "first": []
+       },
+       "additional_site_count": 0,
+       "reason": "No additional selected-enzyme restriction sites detected."
+      },
+      "insert_internal_sites": {
+       "valid": true,
+       "additional_sites": {
+        "total": 0,
+        "first": []
+       },
+       "additional_site_count": 0,
+       "reason": "No additional selected-enzyme restriction sites detected."
+      },
+      "junctions": {
+       "left": {
+        "side": "LEFT",
+        "compatible": true,
+        "status": "COMPATIBLE",
+        "mechanism": "Compatible cohesive/blunt DNA ends.",
+        "vector_enzyme": "EcoRI",
+        "insert_enzyme": "EcoRI",
+        "vector_position": 401,
+        "insert_position": 1,
+        "vector_overhang": "AATT",
+        "insert_overhang": "AATT",
+        "vector_end_type": "COHESIVE",
+        "insert_end_type": "COHESIVE"
+       },
+       "right": {
+        "side": "RIGHT",
+        "compatible": true,
+        "status": "COMPATIBLE",
+        "mechanism": "Compatible cohesive/blunt DNA ends.",
+        "vector_enzyme": "BamHI",
+        "insert_enzyme": "BamHI",
+        "vector_position": 707,
+        "insert_position": 247,
+        "vector_overhang": "GATC",
+        "insert_overhang": "GATC",
+        "vector_end_type": "COHESIVE",
+        "insert_end_type": "COHESIVE"
+       }
+      },
+      "reverse_orientation": {
+       "left": {
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "type": "Cohesive",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_end": "AATT",
+        "insert_end": "GATC"
+       },
+       "right": {
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "type": "Cohesive",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_end": "GATC",
+        "insert_end": "AATT"
+       },
+       "compatible": false
+      },
+      "strategy": {
+       "directional": true,
+       "orientation": "Directional",
+       "status": "Both intended junctions are compatible and the reverse orientation is blocked.",
+       "self_ligation_risk": false,
+       "vector_self_compatibility": false,
+       "insert_self_compatibility": false
+      },
+      "digest": {
+       "vector": {
+        "enzymes": [
+         "EcoRI",
+         "BamHI"
+        ],
+        "cuts": {
+         "total": 2,
+         "first": [
+          {
+           "enzyme": "EcoRI",
+           "position": 401,
+           "recognition_start": 401
+          },
+          {
+           "enzyme": "BamHI",
+           "position": 707,
+           "recognition_start": 707
+          }
+         ]
+        },
+        "unique_cut_positions": {
+         "total": 2,
+         "first": [
+          401,
+          707
+         ]
+        },
+        "cut_count": 2,
+        "fragment_count": 3,
+        "fragments": {
+         "total": 3,
+         "first": [
+          {
+           "fragment": 1,
+           "start": 1,
+           "end": 401,
+           "length": 401
+          },
+          {
+           "fragment": 2,
+           "start": 402,
+           "end": 707,
+           "length": 306
+          },
+          {
+           "fragment": 3,
+           "start": 708,
+           "end": 912,
+           "length": 205
+          }
+         ]
+        },
+        "topology": "linear"
+       },
+       "insert": {
+        "enzymes": [
+         "EcoRI",
+         "BamHI"
+        ],
+        "cuts": {
+         "total": 2,
+         "first": [
+          {
+           "enzyme": "EcoRI",
+           "position": 1,
+           "recognition_start": 1
+          },
+          {
+           "enzyme": "BamHI",
+           "position": 247,
+           "recognition_start": 247
+          }
+         ]
+        },
+        "unique_cut_positions": {
+         "total": 2,
+         "first": [
+          1,
+          247
+         ]
+        },
+        "cut_count": 2,
+        "fragment_count": 3,
+        "fragments": {
+         "total": 3,
+         "first": [
+          {
+           "fragment": 1,
+           "start": 1,
+           "end": 1,
+           "length": 1
+          },
+          {
+           "fragment": 2,
+           "start": 2,
+           "end": 247,
+           "length": 246
+          },
+          {
+           "fragment": 3,
+           "start": 248,
+           "end": 252,
+           "length": 5
+          }
+         ]
+        },
+        "topology": "linear"
+       }
+      },
+      "validity": {
+       "all_required_sites": true,
+       "required_sites": true,
+       "vector_unique": true,
+       "insert_unique": true,
+       "no_internal_sites": true,
+       "junctions_compatible": true,
+       "compatibility_known": true,
+       "reverse_orientation_compatible": false,
+       "vector_self_compatible": false,
+       "valid": true
+      },
+      "score": {
+       "score": 100,
+       "maximum": 100,
+       "percentage": 100,
+       "category": "Excellent",
+       "components": {
+        "required_sites": 20,
+        "unique_end_architecture": 20,
+        "junction_compatibility": 25,
+        "directionality": 15,
+        "vector_end_orthogonality": 10,
+        "compatibility_metadata": 10
+       },
+       "reasons": [
+        "All selected enzymes define the required two-end architecture.",
+        "No additional selected-enzyme sites interfere with the intended ends.",
+        "Both intended vector-insert junctions are compatible.",
+        "The intended orientation is compatible and the reverse orientation is blocked.",
+        "The two vector ends are not mutually compatible."
+       ]
+      },
+      "legacy_score": {
+       "score": 10,
+       "maximum": 10,
+       "category": "Excellent",
+       "reasons": [
+        "All required restriction sites are present.",
+        "Selected enzymes define clean two-end architectures.",
+        "Both cloning junctions are compatible.",
+        "The strategy provides directional cloning.",
+        "Vector ends are not mutually compatible."
+       ]
+      },
+      "warnings": [
+       "No major sequence-level design warnings detected."
+      ]
+     },
+     {
+      "status": "INVALID",
+      "valid": false,
+      "mode": "two-enzyme",
+      "vector": {
+       "length": 912,
+       "topology": "linear",
+       "left": {
+        "enzyme": "PstI",
+        "position": 440,
+        "recognition_sequence": "CTGCAG",
+        "cut_type": "3_prime",
+        "overhang": "TGCA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "3_prime",
+        "is_blunt": false
+       },
+       "right": {
+        "enzyme": "NcoI",
+        "position": 644,
+        "recognition_sequence": "CCATGG",
+        "cut_type": "5_prime",
+        "overhang": "CATG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "insert": {
+       "length": 252,
+       "topology": "linear",
+       "left": {
+        "enzyme": "XhoI",
+        "position": 208,
+        "recognition_sequence": "CTCGAG",
+        "cut_type": "5_prime",
+        "overhang": "TCGA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right": {
+        "enzyme": "TaqI",
+        "position": 209,
+        "recognition_sequence": "TCGA",
+        "cut_type": "5_prime",
+        "overhang": "CG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 2,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "assumptions": [],
+      "vector_definition": {
+       "valid": true,
+       "mode": "two-enzyme",
+       "reason": "Each selected enzyme occurs exactly once.",
+       "left_analysis": {
+        "enzyme": "PstI",
+        "recognition_sequence": "CTGCAG",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          440
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 439,
+           "position_1based": 440,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "CTGCAG",
+           "recognition_sequence": "CTGCAG",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "3_prime",
+        "overhang": "TGCA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "3_prime",
+        "is_blunt": false
+       },
+       "right_analysis": {
+        "enzyme": "NcoI",
+        "recognition_sequence": "CCATGG",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          644
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 643,
+           "position_1based": 644,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "CCATGG",
+           "recognition_sequence": "CCATGG",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "CATG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "left_site": {
+        "enzyme": "PstI",
+        "position": 440,
+        "recognition_sequence": "CTGCAG",
+        "cut_type": "3_prime",
+        "overhang": "TGCA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "3_prime",
+        "is_blunt": false
+       },
+       "right_site": {
+        "enzyme": "NcoI",
+        "position": 644,
+        "recognition_sequence": "CCATGG",
+        "cut_type": "5_prime",
+        "overhang": "CATG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "insert_definition": {
+       "valid": true,
+       "mode": "two-enzyme",
+       "reason": "Each selected enzyme occurs exactly once.",
+       "left_analysis": {
+        "enzyme": "XhoI",
+        "recognition_sequence": "CTCGAG",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          208
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 207,
+           "position_1based": 208,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "CTCGAG",
+           "recognition_sequence": "CTCGAG",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "TCGA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_analysis": {
+        "enzyme": "TaqI",
+        "recognition_sequence": "TCGA",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          209
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 208,
+           "position_1based": 209,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "TCGA",
+           "recognition_sequence": "TCGA",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "CG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 2,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "left_site": {
+        "enzyme": "XhoI",
+        "position": 208,
+        "recognition_sequence": "CTCGAG",
+        "cut_type": "5_prime",
+        "overhang": "TCGA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_site": {
+        "enzyme": "TaqI",
+        "position": 209,
+        "recognition_sequence": "TCGA",
+        "cut_type": "5_prime",
+        "overhang": "CG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 2,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "vector_internal_sites": {
+       "valid": true,
+       "additional_sites": {
+        "total": 0,
+        "first": []
+       },
+       "additional_site_count": 0,
+       "reason": "No additional selected-enzyme restriction sites detected."
+      },
+      "insert_internal_sites": {
+       "valid": true,
+       "additional_sites": {
+        "total": 0,
+        "first": []
+       },
+       "additional_site_count": 0,
+       "reason": "No additional selected-enzyme restriction sites detected."
+      },
+      "junctions": {
+       "left": {
+        "side": "LEFT",
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_enzyme": "PstI",
+        "insert_enzyme": "XhoI",
+        "vector_position": 440,
+        "insert_position": 208,
+        "vector_overhang": "TGCA",
+        "insert_overhang": "TCGA",
+        "vector_end_type": "COHESIVE",
+        "insert_end_type": "COHESIVE"
+       },
+       "right": {
+        "side": "RIGHT",
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_enzyme": "NcoI",
+        "insert_enzyme": "TaqI",
+        "vector_position": 644,
+        "insert_position": 209,
+        "vector_overhang": "CATG",
+        "insert_overhang": "CG",
+        "vector_end_type": "COHESIVE",
+        "insert_end_type": "COHESIVE"
+       }
+      },
+      "reverse_orientation": {
+       "left": {
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "type": "Cohesive",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_end": "TGCA",
+        "insert_end": "CG"
+       },
+       "right": {
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "type": "Cohesive",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_end": "CATG",
+        "insert_end": "TCGA"
+       },
+       "compatible": false
+      },
+      "strategy": {
+       "directional": false,
+       "orientation": "Invalid",
+       "status": "One or both intended junctions are incompatible.",
+       "self_ligation_risk": false,
+       "vector_self_compatibility": false,
+       "insert_self_compatibility": false
+      },
+      "digest": {
+       "vector": {
+        "enzymes": [
+         "PstI",
+         "NcoI"
+        ],
+        "cuts": {
+         "total": 2,
+         "first": [
+          {
+           "enzyme": "PstI",
+           "position": 444,
+           "recognition_start": 440
+          },
+          {
+           "enzyme": "NcoI",
+           "position": 644,
+           "recognition_start": 644
+          }
+         ]
+        },
+        "unique_cut_positions": {
+         "total": 2,
+         "first": [
+          444,
+          644
+         ]
+        },
+        "cut_count": 2,
+        "fragment_count": 3,
+        "fragments": {
+         "total": 3,
+         "first": [
+          {
+           "fragment": 1,
+           "start": 1,
+           "end": 444,
+           "length": 444
+          },
+          {
+           "fragment": 2,
+           "start": 445,
+           "end": 644,
+           "length": 200
+          },
+          {
+           "fragment": 3,
+           "start": 645,
+           "end": 912,
+           "length": 268
+          }
+         ]
+        },
+        "topology": "linear"
+       },
+       "insert": {
+        "enzymes": [
+         "XhoI",
+         "TaqI"
+        ],
+        "cuts": {
+         "total": 2,
+         "first": [
+          {
+           "enzyme": "XhoI",
+           "position": 208,
+           "recognition_start": 208
+          },
+          {
+           "enzyme": "TaqI",
+           "position": 209,
+           "recognition_start": 209
+          }
+         ]
+        },
+        "unique_cut_positions": {
+         "total": 2,
+         "first": [
+          208,
+          209
+         ]
+        },
+        "cut_count": 2,
+        "fragment_count": 3,
+        "fragments": {
+         "total": 3,
+         "first": [
+          {
+           "fragment": 1,
+           "start": 1,
+           "end": 208,
+           "length": 208
+          },
+          {
+           "fragment": 2,
+           "start": 209,
+           "end": 209,
+           "length": 1
+          },
+          {
+           "fragment": 3,
+           "start": 210,
+           "end": 252,
+           "length": 43
+          }
+         ]
+        },
+        "topology": "linear"
+       }
+      },
+      "validity": {
+       "all_required_sites": true,
+       "required_sites": true,
+       "vector_unique": true,
+       "insert_unique": true,
+       "no_internal_sites": true,
+       "junctions_compatible": false,
+       "compatibility_known": true,
+       "reverse_orientation_compatible": false,
+       "vector_self_compatible": false,
+       "valid": false
+      },
+      "score": {
+       "score": 60,
+       "maximum": 100,
+       "percentage": 60,
+       "category": "Good",
+       "components": {
+        "required_sites": 20,
+        "unique_end_architecture": 20,
+        "junction_compatibility": 0,
+        "directionality": 0,
+        "vector_end_orthogonality": 10,
+        "compatibility_metadata": 10
+       },
+       "reasons": [
+        "All selected enzymes define the required two-end architecture.",
+        "No additional selected-enzyme sites interfere with the intended ends.",
+        "One or both intended vector-insert junctions are not compatible.",
+        "The two vector ends are not mutually compatible."
+       ]
+      },
+      "legacy_score": {
+       "score": 5,
+       "maximum": 10,
+       "category": "Moderate",
+       "reasons": [
+        "All required restriction sites are present.",
+        "Selected enzymes define clean two-end architectures.",
+        "One or both cloning junctions are incompatible.",
+        "The strategy does not provide strong directional control.",
+        "Vector ends are not mutually compatible."
+       ]
+      },
+      "warnings": [
+       "Left cloning junction is incompatible.",
+       "Right cloning junction is incompatible."
+      ]
+     },
+     {
+      "status": "INVALID",
+      "valid": false,
+      "mode": "two-enzyme",
+      "vector": {
+       "length": 912,
+       "topology": "linear",
+       "left": {
+        "enzyme": "PstI",
+        "position": 440,
+        "recognition_sequence": "CTGCAG",
+        "cut_type": "3_prime",
+        "overhang": "TGCA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "3_prime",
+        "is_blunt": false
+       },
+       "right": {
+        "enzyme": "NcoI",
+        "position": 644,
+        "recognition_sequence": "CCATGG",
+        "cut_type": "5_prime",
+        "overhang": "CATG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "insert": {
+       "length": 252,
+       "topology": "linear",
+       "left": {
+        "enzyme": "XhoI",
+        "position": 208,
+        "recognition_sequence": "CTCGAG",
+        "cut_type": "5_prime",
+        "overhang": "TCGA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right": {
+        "enzyme": "BamHI",
+        "position": 247,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "assumptions": [],
+      "vector_definition": {
+       "valid": true,
+       "mode": "two-enzyme",
+       "reason": "Each selected enzyme occurs exactly once.",
+       "left_analysis": {
+        "enzyme": "PstI",
+        "recognition_sequence": "CTGCAG",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          440
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 439,
+           "position_1based": 440,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "CTGCAG",
+           "recognition_sequence": "CTGCAG",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "3_prime",
+        "overhang": "TGCA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "3_prime",
+        "is_blunt": false
+       },
+       "right_analysis": {
+        "enzyme": "NcoI",
+        "recognition_sequence": "CCATGG",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          644
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 643,
+           "position_1based": 644,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "CCATGG",
+           "recognition_sequence": "CCATGG",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "CATG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "left_site": {
+        "enzyme": "PstI",
+        "position": 440,
+        "recognition_sequence": "CTGCAG",
+        "cut_type": "3_prime",
+        "overhang": "TGCA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "3_prime",
+        "is_blunt": false
+       },
+       "right_site": {
+        "enzyme": "NcoI",
+        "position": 644,
+        "recognition_sequence": "CCATGG",
+        "cut_type": "5_prime",
+        "overhang": "CATG",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "insert_definition": {
+       "valid": true,
+       "mode": "two-enzyme",
+       "reason": "Each selected enzyme occurs exactly once.",
+       "left_analysis": {
+        "enzyme": "BamHI",
+        "recognition_sequence": "GGATCC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          247
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 246,
+           "position_1based": 247,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GGATCC",
+           "recognition_sequence": "GGATCC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_analysis": {
+        "enzyme": "XhoI",
+        "recognition_sequence": "CTCGAG",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          208
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 207,
+           "position_1based": 208,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "CTCGAG",
+           "recognition_sequence": "CTCGAG",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "TCGA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "left_site": {
+        "enzyme": "XhoI",
+        "position": 208,
+        "recognition_sequence": "CTCGAG",
+        "cut_type": "5_prime",
+        "overhang": "TCGA",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_site": {
+        "enzyme": "BamHI",
+        "position": 247,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "vector_internal_sites": {
+       "valid": true,
+       "additional_sites": {
+        "total": 0,
+        "first": []
+       },
+       "additional_site_count": 0,
+       "reason": "No additional selected-enzyme restriction sites detected."
+      },
+      "insert_internal_sites": {
+       "valid": true,
+       "additional_sites": {
+        "total": 0,
+        "first": []
+       },
+       "additional_site_count": 0,
+       "reason": "No additional selected-enzyme restriction sites detected."
+      },
+      "junctions": {
+       "left": {
+        "side": "LEFT",
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_enzyme": "PstI",
+        "insert_enzyme": "XhoI",
+        "vector_position": 440,
+        "insert_position": 208,
+        "vector_overhang": "TGCA",
+        "insert_overhang": "TCGA",
+        "vector_end_type": "COHESIVE",
+        "insert_end_type": "COHESIVE"
+       },
+       "right": {
+        "side": "RIGHT",
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_enzyme": "NcoI",
+        "insert_enzyme": "BamHI",
+        "vector_position": 644,
+        "insert_position": 247,
+        "vector_overhang": "CATG",
+        "insert_overhang": "GATC",
+        "vector_end_type": "COHESIVE",
+        "insert_end_type": "COHESIVE"
+       }
+      },
+      "reverse_orientation": {
+       "left": {
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "type": "Cohesive",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_end": "TGCA",
+        "insert_end": "GATC"
+       },
+       "right": {
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "type": "Cohesive",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_end": "CATG",
+        "insert_end": "TCGA"
+       },
+       "compatible": false
+      },
+      "strategy": {
+       "directional": false,
+       "orientation": "Invalid",
+       "status": "One or both intended junctions are incompatible.",
+       "self_ligation_risk": false,
+       "vector_self_compatibility": false,
+       "insert_self_compatibility": false
+      },
+      "digest": {
+       "vector": {
+        "enzymes": [
+         "PstI",
+         "NcoI"
+        ],
+        "cuts": {
+         "total": 2,
+         "first": [
+          {
+           "enzyme": "PstI",
+           "position": 444,
+           "recognition_start": 440
+          },
+          {
+           "enzyme": "NcoI",
+           "position": 644,
+           "recognition_start": 644
+          }
+         ]
+        },
+        "unique_cut_positions": {
+         "total": 2,
+         "first": [
+          444,
+          644
+         ]
+        },
+        "cut_count": 2,
+        "fragment_count": 3,
+        "fragments": {
+         "total": 3,
+         "first": [
+          {
+           "fragment": 1,
+           "start": 1,
+           "end": 444,
+           "length": 444
+          },
+          {
+           "fragment": 2,
+           "start": 445,
+           "end": 644,
+           "length": 200
+          },
+          {
+           "fragment": 3,
+           "start": 645,
+           "end": 912,
+           "length": 268
+          }
+         ]
+        },
+        "topology": "linear"
+       },
+       "insert": {
+        "enzymes": [
+         "XhoI",
+         "BamHI"
+        ],
+        "cuts": {
+         "total": 2,
+         "first": [
+          {
+           "enzyme": "XhoI",
+           "position": 208,
+           "recognition_start": 208
+          },
+          {
+           "enzyme": "BamHI",
+           "position": 247,
+           "recognition_start": 247
+          }
+         ]
+        },
+        "unique_cut_positions": {
+         "total": 2,
+         "first": [
+          208,
+          247
+         ]
+        },
+        "cut_count": 2,
+        "fragment_count": 3,
+        "fragments": {
+         "total": 3,
+         "first": [
+          {
+           "fragment": 1,
+           "start": 1,
+           "end": 208,
+           "length": 208
+          },
+          {
+           "fragment": 2,
+           "start": 209,
+           "end": 247,
+           "length": 39
+          },
+          {
+           "fragment": 3,
+           "start": 248,
+           "end": 252,
+           "length": 5
+          }
+         ]
+        },
+        "topology": "linear"
+       }
+      },
+      "validity": {
+       "all_required_sites": true,
+       "required_sites": true,
+       "vector_unique": true,
+       "insert_unique": true,
+       "no_internal_sites": true,
+       "junctions_compatible": false,
+       "compatibility_known": true,
+       "reverse_orientation_compatible": false,
+       "vector_self_compatible": false,
+       "valid": false
+      },
+      "score": {
+       "score": 60,
+       "maximum": 100,
+       "percentage": 60,
+       "category": "Good",
+       "components": {
+        "required_sites": 20,
+        "unique_end_architecture": 20,
+        "junction_compatibility": 0,
+        "directionality": 0,
+        "vector_end_orthogonality": 10,
+        "compatibility_metadata": 10
+       },
+       "reasons": [
+        "All selected enzymes define the required two-end architecture.",
+        "No additional selected-enzyme sites interfere with the intended ends.",
+        "One or both intended vector-insert junctions are not compatible.",
+        "The two vector ends are not mutually compatible."
+       ]
+      },
+      "legacy_score": {
+       "score": 5,
+       "maximum": 10,
+       "category": "Moderate",
+       "reasons": [
+        "All required restriction sites are present.",
+        "Selected enzymes define clean two-end architectures.",
+        "One or both cloning junctions are incompatible.",
+        "The strategy does not provide strong directional control.",
+        "Vector ends are not mutually compatible."
+       ]
+      },
+      "warnings": [
+       "Left cloning junction is incompatible.",
+       "Right cloning junction is incompatible."
+      ]
+     }
+    ]
+   },
+   "valid_strategies": {
+    "total": 1,
+    "first": [
+     {
+      "status": "VALID",
+      "valid": true,
+      "mode": "two-enzyme",
+      "vector": {
+       "length": 912,
+       "topology": "linear",
+       "left": {
+        "enzyme": "EcoRI",
+        "position": 401,
+        "recognition_sequence": "GAATTC",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right": {
+        "enzyme": "BamHI",
+        "position": 707,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "insert": {
+       "length": 252,
+       "topology": "linear",
+       "left": {
+        "enzyme": "EcoRI",
+        "position": 1,
+        "recognition_sequence": "GAATTC",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right": {
+        "enzyme": "BamHI",
+        "position": 247,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "assumptions": [],
+      "vector_definition": {
+       "valid": true,
+       "mode": "two-enzyme",
+       "reason": "Each selected enzyme occurs exactly once.",
+       "left_analysis": {
+        "enzyme": "EcoRI",
+        "recognition_sequence": "GAATTC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          401
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 400,
+           "position_1based": 401,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GAATTC",
+           "recognition_sequence": "GAATTC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_analysis": {
+        "enzyme": "BamHI",
+        "recognition_sequence": "GGATCC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          707
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 706,
+           "position_1based": 707,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GGATCC",
+           "recognition_sequence": "GGATCC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "left_site": {
+        "enzyme": "EcoRI",
+        "position": 401,
+        "recognition_sequence": "GAATTC",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_site": {
+        "enzyme": "BamHI",
+        "position": 707,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "insert_definition": {
+       "valid": true,
+       "mode": "two-enzyme",
+       "reason": "Each selected enzyme occurs exactly once.",
+       "left_analysis": {
+        "enzyme": "EcoRI",
+        "recognition_sequence": "GAATTC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          1
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 0,
+           "position_1based": 1,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GAATTC",
+           "recognition_sequence": "GAATTC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_analysis": {
+        "enzyme": "BamHI",
+        "recognition_sequence": "GGATCC",
+        "site_count": 1,
+        "sites": {
+         "total": 1,
+         "first": [
+          247
+         ]
+        },
+        "possible_site_count": 0,
+        "possible_sites": {
+         "total": 0,
+         "first": []
+        },
+        "site_matches": {
+         "total": 1,
+         "first": [
+          {
+           "position": 246,
+           "position_1based": 247,
+           "status": "CONFIRMED",
+           "ambiguous_offsets": [],
+           "sequence": "GGATCC",
+           "recognition_sequence": "GGATCC",
+           "wraps_origin": false
+          }
+         ]
+        },
+        "topology": "linear",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "left_site": {
+        "enzyme": "EcoRI",
+        "position": 1,
+        "recognition_sequence": "GAATTC",
+        "cut_type": "5_prime",
+        "overhang": "AATT",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       },
+       "right_site": {
+        "enzyme": "BamHI",
+        "position": 247,
+        "recognition_sequence": "GGATCC",
+        "cut_type": "5_prime",
+        "overhang": "GATC",
+        "overhang_type": "Cohesive",
+        "overhang_length": 4,
+        "overhang_polarity": "5_prime",
+        "is_blunt": false
+       }
+      },
+      "vector_internal_sites": {
+       "valid": true,
+       "additional_sites": {
+        "total": 0,
+        "first": []
+       },
+       "additional_site_count": 0,
+       "reason": "No additional selected-enzyme restriction sites detected."
+      },
+      "insert_internal_sites": {
+       "valid": true,
+       "additional_sites": {
+        "total": 0,
+        "first": []
+       },
+       "additional_site_count": 0,
+       "reason": "No additional selected-enzyme restriction sites detected."
+      },
+      "junctions": {
+       "left": {
+        "side": "LEFT",
+        "compatible": true,
+        "status": "COMPATIBLE",
+        "mechanism": "Compatible cohesive/blunt DNA ends.",
+        "vector_enzyme": "EcoRI",
+        "insert_enzyme": "EcoRI",
+        "vector_position": 401,
+        "insert_position": 1,
+        "vector_overhang": "AATT",
+        "insert_overhang": "AATT",
+        "vector_end_type": "COHESIVE",
+        "insert_end_type": "COHESIVE"
+       },
+       "right": {
+        "side": "RIGHT",
+        "compatible": true,
+        "status": "COMPATIBLE",
+        "mechanism": "Compatible cohesive/blunt DNA ends.",
+        "vector_enzyme": "BamHI",
+        "insert_enzyme": "BamHI",
+        "vector_position": 707,
+        "insert_position": 247,
+        "vector_overhang": "GATC",
+        "insert_overhang": "GATC",
+        "vector_end_type": "COHESIVE",
+        "insert_end_type": "COHESIVE"
+       }
+      },
+      "reverse_orientation": {
+       "left": {
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "type": "Cohesive",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_end": "AATT",
+        "insert_end": "GATC"
+       },
+       "right": {
+        "compatible": false,
+        "status": "INCOMPATIBLE",
+        "type": "Cohesive",
+        "mechanism": "The selected DNA ends are incompatible.",
+        "vector_end": "GATC",
+        "insert_end": "AATT"
+       },
+       "compatible": false
+      },
+      "strategy": {
+       "directional": true,
+       "orientation": "Directional",
+       "status": "Both intended junctions are compatible and the reverse orientation is blocked.",
+       "self_ligation_risk": false,
+       "vector_self_compatibility": false,
+       "insert_self_compatibility": false
+      },
+      "digest": {
+       "vector": {
+        "enzymes": [
+         "EcoRI",
+         "BamHI"
+        ],
+        "cuts": {
+         "total": 2,
+         "first": [
+          {
+           "enzyme": "EcoRI",
+           "position": 401,
+           "recognition_start": 401
+          },
+          {
+           "enzyme": "BamHI",
+           "position": 707,
+           "recognition_start": 707
+          }
+         ]
+        },
+        "unique_cut_positions": {
+         "total": 2,
+         "first": [
+          401,
+          707
+         ]
+        },
+        "cut_count": 2,
+        "fragment_count": 3,
+        "fragments": {
+         "total": 3,
+         "first": [
+          {
+           "fragment": 1,
+           "start": 1,
+           "end": 401,
+           "length": 401
+          },
+          {
+           "fragment": 2,
+           "start": 402,
+           "end": 707,
+           "length": 306
+          },
+          {
+           "fragment": 3,
+           "start": 708,
+           "end": 912,
+           "length": 205
+          }
+         ]
+        },
+        "topology": "linear"
+       },
+       "insert": {
+        "enzymes": [
+         "EcoRI",
+         "BamHI"
+        ],
+        "cuts": {
+         "total": 2,
+         "first": [
+          {
+           "enzyme": "EcoRI",
+           "position": 1,
+           "recognition_start": 1
+          },
+          {
+           "enzyme": "BamHI",
+           "position": 247,
+           "recognition_start": 247
+          }
+         ]
+        },
+        "unique_cut_positions": {
+         "total": 2,
+         "first": [
+          1,
+          247
+         ]
+        },
+        "cut_count": 2,
+        "fragment_count": 3,
+        "fragments": {
+         "total": 3,
+         "first": [
+          {
+           "fragment": 1,
+           "start": 1,
+           "end": 1,
+           "length": 1
+          },
+          {
+           "fragment": 2,
+           "start": 2,
+           "end": 247,
+           "length": 246
+          },
+          {
+           "fragment": 3,
+           "start": 248,
+           "end": 252,
+           "length": 5
+          }
+         ]
+        },
+        "topology": "linear"
+       }
+      },
+      "validity": {
+       "all_required_sites": true,
+       "required_sites": true,
+       "vector_unique": true,
+       "insert_unique": true,
+       "no_internal_sites": true,
+       "junctions_compatible": true,
+       "compatibility_known": true,
+       "reverse_orientation_compatible": false,
+       "vector_self_compatible": false,
+       "valid": true
+      },
+      "score": {
+       "score": 100,
+       "maximum": 100,
+       "percentage": 100,
+       "category": "Excellent",
+       "components": {
+        "required_sites": 20,
+        "unique_end_architecture": 20,
+        "junction_compatibility": 25,
+        "directionality": 15,
+        "vector_end_orthogonality": 10,
+        "compatibility_metadata": 10
+       },
+       "reasons": [
+        "All selected enzymes define the required two-end architecture.",
+        "No additional selected-enzyme sites interfere with the intended ends.",
+        "Both intended vector-insert junctions are compatible.",
+        "The intended orientation is compatible and the reverse orientation is blocked.",
+        "The two vector ends are not mutually compatible."
+       ]
+      },
+      "legacy_score": {
+       "score": 10,
+       "maximum": 10,
+       "category": "Excellent",
+       "reasons": [
+        "All required restriction sites are present.",
+        "Selected enzymes define clean two-end architectures.",
+        "Both cloning junctions are compatible.",
+        "The strategy provides directional cloning.",
+        "Vector ends are not mutually compatible."
+       ]
+      },
+      "warnings": [
+       "No major sequence-level design warnings detected."
+      ]
+     }
+    ]
+   },
+   "evaluated_count": 605,
+   "valid_count": 1,
+   "rejected_count": 604,
+   "vector_validation": {
+    "role": "vector",
+    "valid": true,
+    "sequence": {
+     "total": 912,
+     "first": "AACGTCCGGCATGTTACACATCTACAAACGTGATGGTTGTACCGCATACCACCCTGGGGTACCCTAAGCAATGGGTTGCAACCGCTAGTAAATGGCAACGACGGATTGAGGCCTTTCGGGAGGTAAGGTGTGAACATATGAGGAATTATGAAGCTTCAATAGTGCACCCGTCTGCTGGCAGATCAATGCCCGACAGAGCAACTCGAGTCTACGATCGTAGAAAGGTTGTCGTTTGATTGATTCGTCTCATACGTTGGTACAGACGTCAACCTTCATGTATGAACAGAAACTCGAGCGGATAGGGCGATCTGAACTTCATGAGTACACCCGGTAGGGGCGAGAAATGTAACGGGCCAGACTCTACGTCGAGGAATTTGAGGTGTGTTATATGCCAGCAGGAGAATTCTAGGCGAGCTCAAAGACAAGTATGTACTTCCAACTGCAGACATGGTTGCATACTCTGCTTAGTTAGTTTGCTGTTGGAAAGATGCTAGCATCTG"
+    },
+    "length": 912,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "invalid_symbols": {
+     "total": 0,
+     "first": []
+    },
+    "ambiguous_symbols": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "insert_validation": {
+    "role": "insert",
+    "valid": true,
+    "sequence": {
+     "total": 252,
+     "first": "GAATTCAACGTCCGGCATGTTACACATCTACAAACGTGATGGTTGTACCGCATACCACCCTGGGGTACCCTAAGCAATGGGTTGCAACCGCTAGTAAATGGCAACGACGGATTGAGGCCTTTCGGGAGGTAAGGTGTGAACATATGAGGAATTATGAAGCTTCAATAGTGCACCCGTCTGCTGGCAGATCAATGCCCGACAGAGCAACTCGAGTCTACGATCGTAGAAAGGTTGTCGTTTGATTGAGGATCC"
+    },
+    "length": 252,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "invalid_symbols": {
+     "total": 0,
+     "first": []
+    },
+    "ambiguous_symbols": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "topology": {
+    "vector": "linear",
+    "insert": "linear"
+   },
+   "search": {
+    "enzyme_count": 22,
+    "enzyme_names": [
+     "EcoRI",
+     "BamHI",
+     "HindIII",
+     "XhoI",
+     "SalI",
+     "PstI",
+     "KpnI",
+     "SacI",
+     "SphI",
+     "NdeI",
+     "NcoI",
+     "XbaI",
+     "SpeI",
+     "ClaI",
+     "EcoRV",
+     "SmaI",
+     "AluI",
+     "HaeIII",
+     "MspI",
+     "HpaII",
+     "TaqI",
+     "DpnI"
+    ]
+   },
+   "diagnostics": {
+    "primary_reason": "At least one strategy passed all implemented sequence-level cloning checks.",
+    "recommendations": [
+     "Review the ranked alternatives before choosing the final design."
+    ]
+   },
+   "vector_record": {
+    "index": 0,
+    "identifier": "vec",
+    "length": 912,
+    "topology": "linear"
+   },
+   "insert_record": {
+    "index": 1,
+    "identifier": "ins",
+    "length": 252,
+    "topology": "linear"
+   },
+   "design_reasons": {
+    "positive": [
+     "All selected enzymes define the required two-end architecture.",
+     "No additional selected-enzyme sites interfere with the intended ends.",
+     "Both intended vector-insert junctions are compatible.",
+     "The intended orientation is compatible and the reverse orientation is blocked.",
+     "The two vector ends are not mutually compatible."
+    ],
+    "warnings": [
+     "No major sequence-level design warnings detected."
+    ]
+   }
+  }
+ },
+ "design": {
+  "parameters": {
+   "mode": "single enzyme",
+   "vector_enzyme": "EcoRI",
+   "insert_enzyme": "EcoRI",
+   "vector_topology": "linear",
+   "insert_topology": "linear",
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Strategies are sequence-level; they do not model ligation efficiency, methylation blocking or star activity."
+  ],
+  "input_description": "vec + ins",
+  "data": {
+   "mode": "single-enzyme",
+   "vector_enzyme": "EcoRI",
+   "insert_enzyme": "EcoRI",
+   "vector": {
+    "enzyme": "EcoRI",
+    "recognition_sequence": "GAATTC",
+    "site_count": 1,
+    "sites": {
+     "total": 1,
+     "first": [
+      401
+     ]
+    },
+    "possible_site_count": 0,
+    "possible_sites": {
+     "total": 0,
+     "first": []
+    },
+    "site_matches": {
+     "total": 1,
+     "first": [
+      {
+       "position": 400,
+       "position_1based": 401,
+       "status": "CONFIRMED",
+       "ambiguous_offsets": [],
+       "sequence": "GAATTC",
+       "recognition_sequence": "GAATTC",
+       "wraps_origin": false
+      }
+     ]
+    },
+    "topology": "linear",
+    "cut_type": "5_prime",
+    "overhang": "AATT",
+    "overhang_type": "Cohesive",
+    "overhang_length": 4,
+    "overhang_polarity": "5_prime",
+    "is_blunt": false
+   },
+   "insert": {
+    "enzyme": "EcoRI",
+    "recognition_sequence": "GAATTC",
+    "site_count": 1,
+    "sites": {
+     "total": 1,
+     "first": [
+      1
+     ]
+    },
+    "possible_site_count": 0,
+    "possible_sites": {
+     "total": 0,
+     "first": []
+    },
+    "site_matches": {
+     "total": 1,
+     "first": [
+      {
+       "position": 0,
+       "position_1based": 1,
+       "status": "CONFIRMED",
+       "ambiguous_offsets": [],
+       "sequence": "GAATTC",
+       "recognition_sequence": "GAATTC",
+       "wraps_origin": false
+      }
+     ]
+    },
+    "topology": "linear",
+    "cut_type": "5_prime",
+    "overhang": "AATT",
+    "overhang_type": "Cohesive",
+    "overhang_length": 4,
+    "overhang_polarity": "5_prime",
+    "is_blunt": false
+   },
+   "vector_site": {
+    "enzyme": "EcoRI",
+    "position": 401,
+    "recognition_sequence": "GAATTC",
+    "cut_type": "5_prime",
+    "overhang": "AATT",
+    "overhang_type": "Cohesive",
+    "overhang_length": 4,
+    "overhang_polarity": "5_prime",
+    "is_blunt": false
+   },
+   "insert_site": {
+    "enzyme": "EcoRI",
+    "position": 1,
+    "recognition_sequence": "GAATTC",
+    "cut_type": "5_prime",
+    "overhang": "AATT",
+    "overhang_type": "Cohesive",
+    "overhang_length": 4,
+    "overhang_polarity": "5_prime",
+    "is_blunt": false
+   },
+   "compatibility": {
+    "compatible": true,
+    "status": "COMPATIBLE",
+    "type": "Cohesive",
+    "mechanism": "Compatible cohesive/blunt DNA ends.",
+    "vector_end": "AATT",
+    "insert_end": "AATT"
+   },
+   "strategy": {
+    "strategy": "Single-enzyme cloning",
+    "orientation": "Non-directional",
+    "directional": false,
+    "self_ligation_risk": true,
+    "status": "Compatible ends.",
+    "left": {
+     "compatible": true,
+     "status": "COMPATIBLE",
+     "type": "Cohesive",
+     "mechanism": "Compatible cohesive/blunt DNA ends.",
+     "vector_end": "AATT",
+     "insert_end": "AATT"
+    },
+    "right": {
+     "compatible": true,
+     "status": "COMPATIBLE",
+     "type": "Cohesive",
+     "mechanism": "Compatible cohesive/blunt DNA ends.",
+     "vector_end": "AATT",
+     "insert_end": "AATT"
+    }
+   },
+   "score": {
+    "score": 6,
+    "maximum": 10,
+    "category": "Good",
+    "reasons": [
+     "All required restriction sites are present.",
+     "Selected enzymes define clean two-end architectures.",
+     "Both cloning junctions are compatible.",
+     "The strategy does not provide strong directional control.",
+     "Vector ends are mutually compatible."
+    ]
+   },
+   "validity": {
+    "all_required_sites": true,
+    "vector_unique": true,
+    "insert_unique": true,
+    "no_internal_sites": true,
+    "junctions_compatible": true,
+    "compatibility_known": true,
+    "valid": true
+   },
+   "warnings": [],
+   "vector_record": {
+    "index": 0,
+    "identifier": "vec",
+    "length": 912,
+    "topology": "linear"
+   },
+   "insert_record": {
+    "index": 1,
+    "identifier": "ins",
+    "length": 252,
+    "topology": "linear"
+   }
+  }
+ },
+ "evaluation": {
+  "parameters": {
+   "mode": "two-enzyme strategy",
+   "vector_enzymes": [
+    "EcoRI",
+    "BamHI"
+   ],
+   "insert_enzymes": [
+    "EcoRI",
+    "BamHI"
+   ],
+   "vector_topology": "linear",
+   "insert_topology": "linear",
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [
+   "No major sequence-level design warnings detected."
+  ],
+  "limitations": [
+   "Strategies are sequence-level; they do not model ligation efficiency, methylation blocking or star activity."
+  ],
+  "input_description": "vec + ins",
+  "data": {
+   "status": "VALID",
+   "valid": true,
+   "mode": "two-enzyme",
+   "vector": {
+    "length": 912,
+    "topology": "linear",
+    "left": {
+     "enzyme": "EcoRI",
+     "position": 401,
+     "recognition_sequence": "GAATTC",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right": {
+     "enzyme": "BamHI",
+     "position": 707,
+     "recognition_sequence": "GGATCC",
+     "cut_type": "5_prime",
+     "overhang": "GATC",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    }
+   },
+   "insert": {
+    "length": 252,
+    "topology": "linear",
+    "left": {
+     "enzyme": "EcoRI",
+     "position": 1,
+     "recognition_sequence": "GAATTC",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right": {
+     "enzyme": "BamHI",
+     "position": 247,
+     "recognition_sequence": "GGATCC",
+     "cut_type": "5_prime",
+     "overhang": "GATC",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    }
+   },
+   "assumptions": [],
+   "vector_definition": {
+    "valid": true,
+    "mode": "two-enzyme",
+    "reason": "Each selected enzyme occurs exactly once.",
+    "left_analysis": {
+     "enzyme": "EcoRI",
+     "recognition_sequence": "GAATTC",
+     "site_count": 1,
+     "sites": {
+      "total": 1,
+      "first": [
+       401
+      ]
+     },
+     "possible_site_count": 0,
+     "possible_sites": {
+      "total": 0,
+      "first": []
+     },
+     "site_matches": {
+      "total": 1,
+      "first": [
+       {
+        "position": 400,
+        "position_1based": 401,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "GAATTC",
+        "recognition_sequence": "GAATTC",
+        "wraps_origin": false
+       }
+      ]
+     },
+     "topology": "linear",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right_analysis": {
+     "enzyme": "BamHI",
+     "recognition_sequence": "GGATCC",
+     "site_count": 1,
+     "sites": {
+      "total": 1,
+      "first": [
+       707
+      ]
+     },
+     "possible_site_count": 0,
+     "possible_sites": {
+      "total": 0,
+      "first": []
+     },
+     "site_matches": {
+      "total": 1,
+      "first": [
+       {
+        "position": 706,
+        "position_1based": 707,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "GGATCC",
+        "recognition_sequence": "GGATCC",
+        "wraps_origin": false
+       }
+      ]
+     },
+     "topology": "linear",
+     "cut_type": "5_prime",
+     "overhang": "GATC",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "left_site": {
+     "enzyme": "EcoRI",
+     "position": 401,
+     "recognition_sequence": "GAATTC",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right_site": {
+     "enzyme": "BamHI",
+     "position": 707,
+     "recognition_sequence": "GGATCC",
+     "cut_type": "5_prime",
+     "overhang": "GATC",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    }
+   },
+   "insert_definition": {
+    "valid": true,
+    "mode": "two-enzyme",
+    "reason": "Each selected enzyme occurs exactly once.",
+    "left_analysis": {
+     "enzyme": "EcoRI",
+     "recognition_sequence": "GAATTC",
+     "site_count": 1,
+     "sites": {
+      "total": 1,
+      "first": [
+       1
+      ]
+     },
+     "possible_site_count": 0,
+     "possible_sites": {
+      "total": 0,
+      "first": []
+     },
+     "site_matches": {
+      "total": 1,
+      "first": [
+       {
+        "position": 0,
+        "position_1based": 1,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "GAATTC",
+        "recognition_sequence": "GAATTC",
+        "wraps_origin": false
+       }
+      ]
+     },
+     "topology": "linear",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right_analysis": {
+     "enzyme": "BamHI",
+     "recognition_sequence": "GGATCC",
+     "site_count": 1,
+     "sites": {
+      "total": 1,
+      "first": [
+       247
+      ]
+     },
+     "possible_site_count": 0,
+     "possible_sites": {
+      "total": 0,
+      "first": []
+     },
+     "site_matches": {
+      "total": 1,
+      "first": [
+       {
+        "position": 246,
+        "position_1based": 247,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "GGATCC",
+        "recognition_sequence": "GGATCC",
+        "wraps_origin": false
+       }
+      ]
+     },
+     "topology": "linear",
+     "cut_type": "5_prime",
+     "overhang": "GATC",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "left_site": {
+     "enzyme": "EcoRI",
+     "position": 1,
+     "recognition_sequence": "GAATTC",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right_site": {
+     "enzyme": "BamHI",
+     "position": 247,
+     "recognition_sequence": "GGATCC",
+     "cut_type": "5_prime",
+     "overhang": "GATC",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    }
+   },
+   "vector_internal_sites": {
+    "valid": true,
+    "additional_sites": {
+     "total": 0,
+     "first": []
+    },
+    "additional_site_count": 0,
+    "reason": "No additional selected-enzyme restriction sites detected."
+   },
+   "insert_internal_sites": {
+    "valid": true,
+    "additional_sites": {
+     "total": 0,
+     "first": []
+    },
+    "additional_site_count": 0,
+    "reason": "No additional selected-enzyme restriction sites detected."
+   },
+   "junctions": {
+    "left": {
+     "side": "LEFT",
+     "compatible": true,
+     "status": "COMPATIBLE",
+     "mechanism": "Compatible cohesive/blunt DNA ends.",
+     "vector_enzyme": "EcoRI",
+     "insert_enzyme": "EcoRI",
+     "vector_position": 401,
+     "insert_position": 1,
+     "vector_overhang": "AATT",
+     "insert_overhang": "AATT",
+     "vector_end_type": "COHESIVE",
+     "insert_end_type": "COHESIVE"
+    },
+    "right": {
+     "side": "RIGHT",
+     "compatible": true,
+     "status": "COMPATIBLE",
+     "mechanism": "Compatible cohesive/blunt DNA ends.",
+     "vector_enzyme": "BamHI",
+     "insert_enzyme": "BamHI",
+     "vector_position": 707,
+     "insert_position": 247,
+     "vector_overhang": "GATC",
+     "insert_overhang": "GATC",
+     "vector_end_type": "COHESIVE",
+     "insert_end_type": "COHESIVE"
+    }
+   },
+   "reverse_orientation": {
+    "left": {
+     "compatible": false,
+     "status": "INCOMPATIBLE",
+     "type": "Cohesive",
+     "mechanism": "The selected DNA ends are incompatible.",
+     "vector_end": "AATT",
+     "insert_end": "GATC"
+    },
+    "right": {
+     "compatible": false,
+     "status": "INCOMPATIBLE",
+     "type": "Cohesive",
+     "mechanism": "The selected DNA ends are incompatible.",
+     "vector_end": "GATC",
+     "insert_end": "AATT"
+    },
+    "compatible": false
+   },
+   "strategy": {
+    "directional": true,
+    "orientation": "Directional",
+    "status": "Both intended junctions are compatible and the reverse orientation is blocked.",
+    "self_ligation_risk": false,
+    "vector_self_compatibility": false,
+    "insert_self_compatibility": false
+   },
+   "digest": {
+    "vector": {
+     "enzymes": [
+      "EcoRI",
+      "BamHI"
+     ],
+     "cuts": {
+      "total": 2,
+      "first": [
+       {
+        "enzyme": "EcoRI",
+        "position": 401,
+        "recognition_start": 401
+       },
+       {
+        "enzyme": "BamHI",
+        "position": 707,
+        "recognition_start": 707
+       }
+      ]
+     },
+     "unique_cut_positions": {
+      "total": 2,
+      "first": [
+       401,
+       707
+      ]
+     },
+     "cut_count": 2,
+     "fragment_count": 3,
+     "fragments": {
+      "total": 3,
+      "first": [
+       {
+        "fragment": 1,
+        "start": 1,
+        "end": 401,
+        "length": 401
+       },
+       {
+        "fragment": 2,
+        "start": 402,
+        "end": 707,
+        "length": 306
+       },
+       {
+        "fragment": 3,
+        "start": 708,
+        "end": 912,
+        "length": 205
+       }
+      ]
+     },
+     "topology": "linear"
+    },
+    "insert": {
+     "enzymes": [
+      "EcoRI",
+      "BamHI"
+     ],
+     "cuts": {
+      "total": 2,
+      "first": [
+       {
+        "enzyme": "EcoRI",
+        "position": 1,
+        "recognition_start": 1
+       },
+       {
+        "enzyme": "BamHI",
+        "position": 247,
+        "recognition_start": 247
+       }
+      ]
+     },
+     "unique_cut_positions": {
+      "total": 2,
+      "first": [
+       1,
+       247
+      ]
+     },
+     "cut_count": 2,
+     "fragment_count": 3,
+     "fragments": {
+      "total": 3,
+      "first": [
+       {
+        "fragment": 1,
+        "start": 1,
+        "end": 1,
+        "length": 1
+       },
+       {
+        "fragment": 2,
+        "start": 2,
+        "end": 247,
+        "length": 246
+       },
+       {
+        "fragment": 3,
+        "start": 248,
+        "end": 252,
+        "length": 5
+       }
+      ]
+     },
+     "topology": "linear"
+    }
+   },
+   "validity": {
+    "all_required_sites": true,
+    "required_sites": true,
+    "vector_unique": true,
+    "insert_unique": true,
+    "no_internal_sites": true,
+    "junctions_compatible": true,
+    "compatibility_known": true,
+    "reverse_orientation_compatible": false,
+    "vector_self_compatible": false,
+    "valid": true
+   },
+   "score": {
+    "score": 100,
+    "maximum": 100,
+    "percentage": 100,
+    "category": "Excellent",
+    "components": {
+     "required_sites": 20,
+     "unique_end_architecture": 20,
+     "junction_compatibility": 25,
+     "directionality": 15,
+     "vector_end_orthogonality": 10,
+     "compatibility_metadata": 10
+    },
+    "reasons": [
+     "All selected enzymes define the required two-end architecture.",
+     "No additional selected-enzyme sites interfere with the intended ends.",
+     "Both intended vector-insert junctions are compatible.",
+     "The intended orientation is compatible and the reverse orientation is blocked.",
+     "The two vector ends are not mutually compatible."
+    ]
+   },
+   "legacy_score": {
+    "score": 10,
+    "maximum": 10,
+    "category": "Excellent",
+    "reasons": [
+     "All required restriction sites are present.",
+     "Selected enzymes define clean two-end architectures.",
+     "Both cloning junctions are compatible.",
+     "The strategy provides directional cloning.",
+     "Vector ends are not mutually compatible."
+    ]
+   },
+   "warnings": [
+    "No major sequence-level design warnings detected."
+   ],
+   "vector_record": {
+    "index": 0,
+    "identifier": "vec",
+    "length": 912,
+    "topology": "linear"
+   },
+   "insert_record": {
+    "index": 1,
+    "identifier": "ins",
+    "length": 252,
+    "topology": "linear"
+   },
+   "design_reasons": {
+    "positive": [
+     "All selected enzymes define the required two-end architecture.",
+     "No additional selected-enzyme sites interfere with the intended ends.",
+     "Both intended vector-insert junctions are compatible.",
+     "The intended orientation is compatible and the reverse orientation is blocked.",
+     "The two vector ends are not mutually compatible."
+    ],
+    "warnings": [
+     "No major sequence-level design warnings detected."
+    ]
+   }
+  }
+ },
+ "invalid": {
+  "parameters": {
+   "mode": "two-enzyme strategy",
+   "vector_enzymes": [
+    "EcoRI",
+    "XhoI"
+   ],
+   "insert_enzymes": [
+    "EcoRI",
+    "BamHI"
+   ],
+   "vector_topology": "linear",
+   "insert_topology": "linear",
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Strategies are sequence-level; they do not model ligation efficiency, methylation blocking or star activity."
+  ],
+  "input_description": "vec + ins",
+  "data": {
+   "status": "INVALID_VECTOR_ENDS",
+   "valid": false,
+   "vector_validation": {
+    "role": "vector",
+    "valid": true,
+    "sequence": {
+     "total": 912,
+     "first": "AACGTCCGGCATGTTACACATCTACAAACGTGATGGTTGTACCGCATACCACCCTGGGGTACCCTAAGCAATGGGTTGCAACCGCTAGTAAATGGCAACGACGGATTGAGGCCTTTCGGGAGGTAAGGTGTGAACATATGAGGAATTATGAAGCTTCAATAGTGCACCCGTCTGCTGGCAGATCAATGCCCGACAGAGCAACTCGAGTCTACGATCGTAGAAAGGTTGTCGTTTGATTGATTCGTCTCATACGTTGGTACAGACGTCAACCTTCATGTATGAACAGAAACTCGAGCGGATAGGGCGATCTGAACTTCATGAGTACACCCGGTAGGGGCGAGAAATGTAACGGGCCAGACTCTACGTCGAGGAATTTGAGGTGTGTTATATGCCAGCAGGAGAATTCTAGGCGAGCTCAAAGACAAGTATGTACTTCCAACTGCAGACATGGTTGCATACTCTGCTTAGTTAGTTTGCTGTTGGAAAGATGCTAGCATCTG"
+    },
+    "length": 912,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "invalid_symbols": {
+     "total": 0,
+     "first": []
+    },
+    "ambiguous_symbols": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "insert_validation": {
+    "role": "insert",
+    "valid": true,
+    "sequence": {
+     "total": 252,
+     "first": "GAATTCAACGTCCGGCATGTTACACATCTACAAACGTGATGGTTGTACCGCATACCACCCTGGGGTACCCTAAGCAATGGGTTGCAACCGCTAGTAAATGGCAACGACGGATTGAGGCCTTTCGGGAGGTAAGGTGTGAACATATGAGGAATTATGAAGCTTCAATAGTGCACCCGTCTGCTGGCAGATCAATGCCCGACAGAGCAACTCGAGTCTACGATCGTAGAAAGGTTGTCGTTTGATTGAGGATCC"
+    },
+    "length": 252,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "invalid_symbols": {
+     "total": 0,
+     "first": []
+    },
+    "ambiguous_symbols": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "vector_definition": {
+    "valid": false,
+    "mode": "two-enzyme",
+    "reason": "Different enzymes must each occur exactly once to define two clean physical ends.",
+    "left_analysis": {
+     "enzyme": "EcoRI",
+     "recognition_sequence": "GAATTC",
+     "site_count": 1,
+     "sites": {
+      "total": 1,
+      "first": [
+       401
+      ]
+     },
+     "possible_site_count": 0,
+     "possible_sites": {
+      "total": 0,
+      "first": []
+     },
+     "site_matches": {
+      "total": 1,
+      "first": [
+       {
+        "position": 400,
+        "position_1based": 401,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "GAATTC",
+        "recognition_sequence": "GAATTC",
+        "wraps_origin": false
+       }
+      ]
+     },
+     "topology": "linear",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right_analysis": {
+     "enzyme": "XhoI",
+     "recognition_sequence": "CTCGAG",
+     "site_count": 2,
+     "sites": {
+      "total": 2,
+      "first": [
+       202,
+       290
+      ]
+     },
+     "possible_site_count": 0,
+     "possible_sites": {
+      "total": 0,
+      "first": []
+     },
+     "site_matches": {
+      "total": 2,
+      "first": [
+       {
+        "position": 201,
+        "position_1based": 202,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "CTCGAG",
+        "recognition_sequence": "CTCGAG",
+        "wraps_origin": false
+       },
+       {
+        "position": 289,
+        "position_1based": 290,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "CTCGAG",
+        "recognition_sequence": "CTCGAG",
+        "wraps_origin": false
+       }
+      ]
+     },
+     "topology": "linear",
+     "cut_type": "5_prime",
+     "overhang": "TCGA",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "left_site": {
+     "enzyme": "EcoRI",
+     "position": 401,
+     "recognition_sequence": "GAATTC",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right_site": null
+   },
+   "insert_definition": {
+    "valid": true,
+    "mode": "two-enzyme",
+    "reason": "Each selected enzyme occurs exactly once.",
+    "left_analysis": {
+     "enzyme": "EcoRI",
+     "recognition_sequence": "GAATTC",
+     "site_count": 1,
+     "sites": {
+      "total": 1,
+      "first": [
+       1
+      ]
+     },
+     "possible_site_count": 0,
+     "possible_sites": {
+      "total": 0,
+      "first": []
+     },
+     "site_matches": {
+      "total": 1,
+      "first": [
+       {
+        "position": 0,
+        "position_1based": 1,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "GAATTC",
+        "recognition_sequence": "GAATTC",
+        "wraps_origin": false
+       }
+      ]
+     },
+     "topology": "linear",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right_analysis": {
+     "enzyme": "BamHI",
+     "recognition_sequence": "GGATCC",
+     "site_count": 1,
+     "sites": {
+      "total": 1,
+      "first": [
+       247
+      ]
+     },
+     "possible_site_count": 0,
+     "possible_sites": {
+      "total": 0,
+      "first": []
+     },
+     "site_matches": {
+      "total": 1,
+      "first": [
+       {
+        "position": 246,
+        "position_1based": 247,
+        "status": "CONFIRMED",
+        "ambiguous_offsets": [],
+        "sequence": "GGATCC",
+        "recognition_sequence": "GGATCC",
+        "wraps_origin": false
+       }
+      ]
+     },
+     "topology": "linear",
+     "cut_type": "5_prime",
+     "overhang": "GATC",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "left_site": {
+     "enzyme": "EcoRI",
+     "position": 1,
+     "recognition_sequence": "GAATTC",
+     "cut_type": "5_prime",
+     "overhang": "AATT",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    },
+    "right_site": {
+     "enzyme": "BamHI",
+     "position": 247,
+     "recognition_sequence": "GGATCC",
+     "cut_type": "5_prime",
+     "overhang": "GATC",
+     "overhang_type": "Cohesive",
+     "overhang_length": 4,
+     "overhang_polarity": "5_prime",
+     "is_blunt": false
+    }
+   },
+   "reason": "Different enzymes must each occur exactly once to define two clean physical ends.",
+   "vector_record": {
+    "index": 0,
+    "identifier": "vec",
+    "length": 912,
+    "topology": "linear"
+   },
+   "insert_record": {
+    "index": 1,
+    "identifier": "ins",
+    "length": 252,
+    "topology": "linear"
+   },
+   "design_reasons": {
+    "positive": [],
+    "warnings": []
+   }
+  }
+ },
+ "none": {
+  "parameters": {
+   "enzymes": [
+    "XhoI"
+   ],
+   "top_n": 2,
+   "vector_topology": "linear",
+   "insert_topology": "linear",
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Strategies are sequence-level; they do not model ligation efficiency, methylation blocking or star activity."
+  ],
+  "input_description": "vec + ins",
+  "data": {
+   "status": "NO STRATEGY COULD BE EVALUATED",
+   "best": null,
+   "strategies": {
+    "total": 0,
+    "first": []
+   },
+   "valid_strategies": {
+    "total": 0,
+    "first": []
+   },
+   "evaluated_count": 0,
+   "valid_count": 0,
+   "rejected_count": 0,
+   "vector_validation": {
+    "role": "vector",
+    "valid": true,
+    "sequence": {
+     "total": 912,
+     "first": "AACGTCCGGCATGTTACACATCTACAAACGTGATGGTTGTACCGCATACCACCCTGGGGTACCCTAAGCAATGGGTTGCAACCGCTAGTAAATGGCAACGACGGATTGAGGCCTTTCGGGAGGTAAGGTGTGAACATATGAGGAATTATGAAGCTTCAATAGTGCACCCGTCTGCTGGCAGATCAATGCCCGACAGAGCAACTCGAGTCTACGATCGTAGAAAGGTTGTCGTTTGATTGATTCGTCTCATACGTTGGTACAGACGTCAACCTTCATGTATGAACAGAAACTCGAGCGGATAGGGCGATCTGAACTTCATGAGTACACCCGGTAGGGGCGAGAAATGTAACGGGCCAGACTCTACGTCGAGGAATTTGAGGTGTGTTATATGCCAGCAGGAGAATTCTAGGCGAGCTCAAAGACAAGTATGTACTTCCAACTGCAGACATGGTTGCATACTCTGCTTAGTTAGTTTGCTGTTGGAAAGATGCTAGCATCTG"
+    },
+    "length": 912,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "invalid_symbols": {
+     "total": 0,
+     "first": []
+    },
+    "ambiguous_symbols": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "insert_validation": {
+    "role": "insert",
+    "valid": true,
+    "sequence": {
+     "total": 252,
+     "first": "GAATTCAACGTCCGGCATGTTACACATCTACAAACGTGATGGTTGTACCGCATACCACCCTGGGGTACCCTAAGCAATGGGTTGCAACCGCTAGTAAATGGCAACGACGGATTGAGGCCTTTCGGGAGGTAAGGTGTGAACATATGAGGAATTATGAAGCTTCAATAGTGCACCCGTCTGCTGGCAGATCAATGCCCGACAGAGCAACTCGAGTCTACGATCGTAGAAAGGTTGTCGTTTGATTGAGGATCC"
+    },
+    "length": 252,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "invalid_symbols": {
+     "total": 0,
+     "first": []
+    },
+    "ambiguous_symbols": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "topology": {
+    "vector": "linear",
+    "insert": "linear"
+   },
+   "search": {
+    "enzyme_count": 1,
+    "enzyme_names": [
+     "XhoI"
+    ]
+   },
+   "diagnostics": {
+    "primary_reason": "Restriction sites exist, but no complete two-end architecture passed the cloning checks.",
+    "recommendations": [
+     "Inspect the ranked rejected architectures for incompatible junctions, internal sites, or non-directional orientation."
+    ],
+    "vector": {
+     "enzyme_diagnostics": [
+      {
+       "role": "vector",
+       "enzyme": "XhoI",
+       "site_count": 2,
+       "sites": {
+        "total": 2,
+        "first": [
+         202,
+         290
+        ]
+       },
+       "possible_site_count": 0,
+       "possible_sites": {
+        "total": 0,
+        "first": []
+       },
+       "status": "TWO_SITES"
+      }
+     ]
+    },
+    "insert": {
+     "enzyme_diagnostics": [
+      {
+       "role": "insert",
+       "enzyme": "XhoI",
+       "site_count": 1,
+       "sites": {
+        "total": 1,
+        "first": [
+         208
+        ]
+       },
+       "possible_site_count": 0,
+       "possible_sites": {
+        "total": 0,
+        "first": []
+       },
+       "status": "UNIQUE"
+      }
+     ]
+    }
+   },
+   "vector_record": {
+    "index": 0,
+    "identifier": "vec",
+    "length": 912,
+    "topology": "linear"
+   },
+   "insert_record": {
+    "index": 1,
+    "identifier": "ins",
+    "length": 252,
+    "topology": "linear"
+   },
+   "design_reasons": null
+  }
+ }
+}

@@ -99,7 +99,7 @@ test("pUC19, EcoRI + HindIII: fragments of 51 and 2,635 bp, two cuts on the map,
   await axe(page);
 
   await main.getByRole("tab", { name: "Cloning Analysis" }).click();
-  await expect(main.getByText("Available in a coming version of the web app")).toBeVisible();
+  await expect(main.getByRole("form", { name: "Cloning settings" })).toBeVisible();
   await axe(page);
 });
 
