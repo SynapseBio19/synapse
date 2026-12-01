@@ -7,6 +7,7 @@
   three       run_digest, EcoRI + HindIII + PstI (three bands)
   type_iis    run_digest, BsaI + EcoRI (a Type IIS cut)
   methylation run_digest of the first enzyme that carries a methylation note
+  mcs_sites   every site of the Type II enzymes (ALL, circular) between positions 396 and 454, as the engine lists them
   enzymes     the bridge's enzymes()
   rna_error   the engine's refusal of an RNA record
 Each {"total", "first"} list is cut to its first two items (texts stay whole). The unit and e2e tests read their
@@ -57,6 +58,11 @@ fixture = {
     "methylation": kept(call("run_digest", enzymes=[noted], topology="circular")),
     "enzymes": enzymes,
 }
+every = call("run_restriction_analysis", enzymes=[e["name"] for e in enzymes["type_ii"]], topology="circular")
+fixture["mcs_sites"] = [
+    {"enzyme": site["enzyme"], "site_position": site["site_position"]}
+    for site in every["data"]["restriction_map"]["first"] if 396 <= site["site_position"] <= 454
+]
 loaded = call("load_text", filename="pasted-sequence.txt", text=">r\nAUGGCUAAUGGCUAGCUAGCUAGCUAG\n")["records"]
 call("select_record", index=loaded[0]["index"])
 reply = handle({"id": 1, "fn": "run_restriction_analysis", "args": {"enzymes": ["EcoRI"]}})

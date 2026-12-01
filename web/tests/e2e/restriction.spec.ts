@@ -46,7 +46,7 @@ test("pUC19, EcoRI + HindIII: fragments of 51 and 2,635 bp, two cuts on the map,
 
   await form.getByLabel("Enzymes", { exact: true }).fill("EcoRI,HindIII");
   await form.getByRole("button", { name: "Run analysis" }).click();
-  await expect(main.getByTestId("restriction-source")).toHaveText("Source: L09137.2 · 2,686 bp · Circular", { timeout: 120_000 });
+  await expect(main.getByTestId("restriction-source")).toHaveText("Source: L09137.2 · 2,686 bp · Circular · Enzymes: EcoRI, HindIII", { timeout: 120_000 });
   const data = await page.evaluate(() => (window as any).__session.results.restriction_analysis.data);
   // The browser's engine computed exactly the native values.
   expect(data.digest.fragments.first.map((f: any) => [f.start, f.end, f.length])).toEqual(
@@ -56,6 +56,9 @@ test("pUC19, EcoRI + HindIII: fragments of 51 and 2,635 bp, two cuts on the map,
   await expect(fragments).toHaveCount(2);
   await expect(fragments.nth(0)).toContainText("51");
   await expect(fragments.nth(1)).toContainText("2,635");
+  const overhang = (name: string) => ANALYSIS.restriction_map.first.find((s: any) => s.enzyme === name).overhang_sequence;
+  await expect(fragments.nth(0)).toContainText(`EcoRI, 5′ overhang ${overhang("EcoRI")}`);
+  await expect(fragments.nth(0)).toContainText(`HindIII, 5′ overhang ${overhang("HindIII")}`);
   expect(ANALYSIS.digest.fragments.first.map((f: any) => f.length)).toEqual([51, 2635]);
   await axe(page);
 

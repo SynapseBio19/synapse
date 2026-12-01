@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import CutMap from "../../src/app/modules/restriction/CutMap.svelte";
+import { boxesIntersect } from "../../src/app/modules/restriction/mapLayout";
 import RestrictionView from "../../src/app/modules/restriction/RestrictionView.svelte";
+import engine from "./restriction-engine-fixture.json";
 import { resetRestrictionState } from "../../src/app/modules/restriction/restrictionState.svelte";
 import { EngineError } from "../../src/app/engine/protocol";
 import { session, type RecordInfo } from "../../src/app/state/session.svelte";
@@ -107,7 +110,7 @@ describe("Restriction module view", () => {
     render(RestrictionView);
     await runAnalysis();
     const source = await screen.findByTestId("restriction-source");
-    expect(source.textContent).toBe("Source: pUC19 · 2,686 bp · Circular");
+    expect(source.textContent).toBe("Source: pUC19 · 2,686 bp · Circular · Enzymes: EcoRI, HindIII");
     expect(calls.filter((c) => c.fn === "run_restriction_analysis").map((c) => c.args)).toEqual([
       { enzymes: ["EcoRI", "HindIII"], topology: "circular" },
     ]);
@@ -126,6 +129,12 @@ describe("Restriction module view", () => {
     expect(rows[1]).toContain("Spans the origin");
     expect(rows[0]).not.toContain("Spans the origin");
     expect(rows[0]).toContain("EcoRI, HindIII");
+    // The ends as the engine reports them: the cut enzyme and its overhang.
+    const map = ANALYSIS.restriction_map.first;
+    const over = (name: string) => map.find((s: any) => s.enzyme === name).overhang_sequence;
+    expect(rows[0]).toContain(`EcoRI, 5′ overhang ${over("EcoRI")}`);
+    expect(rows[0]).toContain(`HindIII, 5′ overhang ${over("HindIII")}`);
+    expect(screen.getByText("End compatibility between fragments is reported by the engine in the Cloning Analysis tab.")).toBeTruthy();
   });
 
   it("the map lists the cuts with the engine's 1-based positions and draws them with labels", async () => {
@@ -193,7 +202,33 @@ describe("Restriction module view", () => {
     // The engine gives no size ladder, so none is drawn.
     expect(screen.getByText(/no size ladder/i)).toBeTruthy();
     expect(gel.querySelector("[data-ladder]")).toBeNull();
-    expect(screen.getByRole("table", { name: "Predicted gel bands" })).toBeTruthy();
+    const bandRows = within(screen.getByRole("table", { name: "Predicted gel bands" })).getAllByRole("row").slice(1);
+    // The engine's relative abundance is in the table, so the darkness of a band is not the only carrier.
+    expect(bandRows.map((r) => r.querySelectorAll("td")[2].textContent)).toEqual(bands.map((b: any) => `${b.relative_abundance}`));
+    expect(screen.queryByText(/Drawn: /)).toBeNull();
+  });
+
+  it("when the gel draws only the bands loaded so far, the caption says how many", async () => {
+    attach({ digestKind: "three" });
+    session.selected = record();
+    render(RestrictionView);
+    await runDigest("EcoRI,HindIII,PstI");
+    const total = restrictionData("three").gel_bands.total;
+    const loaded = restrictionData("three").gel_bands.first.length;
+    expect(total).toBeGreaterThan(loaded);
+    expect((await screen.findByTestId("gel")).closest("figure")?.textContent).toContain(`Drawn: ${loaded} of ${total} bands`);
+  });
+
+  it("the circular map of the engine's dense cloning-site set has no intersecting label boxes", () => {
+    const sites = (engine as any).mcs_sites as { enzyme: string; site_position: number }[];
+    render(CutMap, { sites, length: 2686, shape: "circular" });
+    const labels = [...document.querySelectorAll("text.site-label")];
+    expect(labels).toHaveLength(sites.length);
+    const boxes = labels.map((l) => {
+      const [x0, y0, x1, y1] = l.getAttribute("data-box")!.split(",").map(Number);
+      return { x0, y0, x1, y1 };
+    });
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(boxesIntersect(boxes[i], boxes[j])).toBe(false);
   });
 
   it("Type IIS cuts are listed with the terminal's wording, and the guide's hint is shown", async () => {
@@ -277,7 +312,8 @@ describe("Restriction module view", () => {
     const form = screen.getByRole("form", { name: "Restriction settings" });
     expect(within(form).queryByText(/Settings changed/)).toBeNull();
     await fireEvent.click(within(form).getByRole("radio", { name: "Linear" }));
-    expect(within(form).getByText("Settings changed since the last run. Run again to apply them.")).toBeTruthy();
+    const changed = within(form).getByText("Settings changed since the last run. Run again to apply them.");
+    expect(changed.getAttribute("role")).toBe("status");
     expect(screen.getByTestId("restriction-source")).toBeTruthy();
     await fireEvent.click(within(form).getByRole("button", { name: "Run analysis" }));
     await waitFor(() => expect(runs(calls, "run_restriction_analysis")).toBe(2));

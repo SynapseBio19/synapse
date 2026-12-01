@@ -74,25 +74,6 @@ export function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-/**
- * Label lanes for sites at `positions` (1-based) on a molecule of `length`: a site's label goes in the first lane
- * whose previous label is at least `minGap` (a fraction of the length) away, else it gets no label (null). The result
- * follows the order of the input.
- */
-export function layoutLabels(positions: number[], length: number, minGap: number, lanes: number): (number | null)[] {
-  const order = positions.map((position, index) => ({ position, index })).sort((a, b) => a.position - b.position);
-  const last: number[] = Array(lanes).fill(-Infinity);
-  const result: (number | null)[] = Array(positions.length).fill(null);
-  for (const { position, index } of order) {
-    const lane = last.findIndex((at) => position - at >= minGap * length);
-    if (lane >= 0) {
-      last[lane] = position;
-      result[index] = lane;
-    }
-  }
-  return result;
-}
-
 /** The angle of 1-based `position` on a circular map: base 1 at the top, clockwise. */
 export function siteAngle(position: number, length: number): number {
   return (2 * Math.PI * (position - 1)) / length;
@@ -113,3 +94,47 @@ export function gelRows(bands: { size: number }[], top: number, span: number): n
 
 /** A 1-based position or length as the page shows it. */
 export const num = formatInt;
+
+/** What the page looks up to name the ends of a fragment: the engine's site and cut records and enzyme database. */
+export interface EndLookup {
+  length: number;
+  database: EnzymeDatabase | null;
+  /** Restriction map entries (enzyme, top_cut, overhang_sequence); empty where the run has no map. */
+  sites: any[];
+  /** Digest cut records (enzyme, position_1based, cut_info.overhang). */
+  cuts: any[];
+}
+
+const OVERHANG_WORDS: Record<string, string> = { "5_prime": "5′ overhang", "3_prime": "3′ overhang" };
+
+function cutEnd(event: { enzyme: string; position_1based: number }, lookup: EndLookup): string {
+  const entry = [...(lookup.database?.type_ii ?? []), ...(lookup.database?.type_iis ?? [])].find((e) => e.name === event.enzyme);
+  const site = lookup.sites.find((s) => s.enzyme === event.enzyme && s.top_cut === event.position_1based);
+  const cut = lookup.cuts.find((c) => c.enzyme === event.enzyme && c.position_1based === event.position_1based);
+  if (entry?.is_blunt || site?.overhang_type === "blunt") return `${event.enzyme}, blunt`;
+  const kind = OVERHANG_WORDS[entry?.overhang_type ?? site?.overhang_type ?? ""];
+  if (!kind) return `${event.enzyme}, overhang not reported`;
+  const sequence = site?.overhang_sequence || cut?.cut_info?.overhang;
+  return `${event.enzyme}, ${kind} ${sequence || "(sequence not reported)"}`;
+}
+
+/**
+ * The left and right end of a fragment as the engine reports them: the cut events at its two boundaries (the engine's
+ * `cut_events`, matched to the fragment's own start and end) joined to the engine's site data for that cut. A molecule's
+ * own end is named as such; anything the engine does not report is "not reported", never derived.
+ */
+export function fragmentEnds(fragment: any, lookup: EndLookup): { left: string; right: string } {
+  const events: { enzyme: string; position_1based: number }[] = fragment.cut_events ?? [];
+  const at = (boundary0: number) => [...new Set(events.filter((e) => e.position_1based - 1 === boundary0).map((e) => cutEnd(e, lookup)))];
+  const left = at(fragment.start_0based);
+  const right = at(fragment.end_0based_exclusive);
+  return {
+    left: left.join(" / ") || (fragment.start_0based === 0 ? "Sequence start" : "not reported"),
+    right: right.join(" / ") || (fragment.end_0based_exclusive === lookup.length ? "Sequence end" : "not reported"),
+  };
+}
+
+/** The engine's relative abundance of a gel band. */
+export function abundance(value: number | undefined): string {
+  return value === undefined ? "not reported" : value.toLocaleString("en-US", { maximumFractionDigits: 3 });
+}

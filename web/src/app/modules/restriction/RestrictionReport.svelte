@@ -8,9 +8,9 @@
   import type { ResultView } from "../../state/session.svelte";
   import PagedTable from "../rna/PagedTable.svelte";
   import FragmentTable from "./FragmentTable.svelte";
-  import { capitalize, interpretation, num } from "./restrictionFormat";
+  import { abundance, capitalize, interpretation, num, type EnzymeDatabase } from "./restrictionFormat";
 
-  let { view, complete }: { view: ResultView; complete: boolean } = $props();
+  let { view, complete, database }: { view: ResultView; complete: boolean; database: EnzymeDatabase | null } = $props();
   const data = $derived(view.data as any);
   const digest = $derived(data.digest);
   const ambiguous = $derived(data.sequence_status?.ambiguous_positions ?? { total: 0, first: [] });
@@ -28,6 +28,7 @@
   const bandColumns = [
     { label: "Size (bp)", cell: (b: any) => num(b.size), align: "right" as const },
     { label: "Fragments", cell: (b: any) => num(b.copies), align: "right" as const },
+    { label: "Relative abundance", cell: (b: any) => abundance(b.relative_abundance), align: "right" as const },
   ];
 </script>
 
@@ -83,7 +84,7 @@
     <dt>Physical cut boundaries</dt><dd>{num(digest.unique_cut_count)}</dd>
     <dt>Expected fragments</dt><dd>{num(digest.fragment_count)}</dd>
   </dl>
-  <FragmentTable resultId={view.result_id} field="digest.fragments" fragments={digest.fragments} />
+  <FragmentTable resultId={view.result_id} field="digest.fragments" fragments={digest.fragments} lookup={{ length: data.sequence_length, database, sites: data.restriction_map.first, cuts: digest.cuts.first }} />
 </section>
 
 {#if complete}

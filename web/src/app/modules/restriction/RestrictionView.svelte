@@ -127,12 +127,12 @@
           <button type="submit" class="btn primary" disabled={!database || status === "running"}>
             {group === "digest" ? "Run digest" : "Run analysis"}
           </button>
-          {#if changed}<p class="changed">{settingsNote}</p>{/if}
+          {#if changed}<p class="changed" role="status">{settingsNote}</p>{/if}
           {#if formError}<Notice level="error" text={formError} />{/if}
         </form>
         {#if view && data && record}
           <p class="source" data-testid="restriction-source">
-            Source: {record.identifier} · {formatInt(data.sequence_length)} bp · {topologyName(data.topology)}
+            Source: {record.identifier} · {formatInt(data.sequence_length)} bp · {topologyName(data.topology)} · Enzymes: {data.enzymes.join(", ")}
           </p>
         {/if}
       {/if}
@@ -158,13 +158,13 @@
         <p class="muted">Available in a coming version of the web app</p>
       {:else if view}
         {#if id === "overview"}
-          <RestrictionReport {view} complete={false} />
+          <RestrictionReport {view} complete={false} {database} />
         {:else if id === "map"}
           <RestrictionMap {view} />
         {:else if id === "digest"}
-          <DigestGel {view} />
+          <DigestGel {view} {database} />
         {:else if id === "report"}
-          <RestrictionReport {view} complete={true} />
+          <RestrictionReport {view} complete={true} {database} />
         {/if}
       {:else if frameStatus === "idle"}
         <p class="muted">

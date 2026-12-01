@@ -6,7 +6,7 @@
   import { gelRows, num } from "./restrictionFormat";
 
   interface Band { size: number; copies: number; relative_abundance?: number }
-  let { bands }: { bands: Band[] } = $props();
+  let { bands, total }: { bands: Band[]; total: number } = $props();
 
   const TOP = 56;
   const SPAN = 200;
@@ -44,6 +44,7 @@
   </svg>
   <figcaption>
     Bands are drawn from the engine's predicted sizes, larger ones nearer the well. There is no size ladder: the engine provides none.
+    {#if total > bands.length}Drawn: {num(bands.length)} of {num(total)} bands. {/if}
     {#if omitted > 0}{num(omitted)} labels are left out where they would overlap; the table lists every band.{/if}
   </figcaption>
 </figure>

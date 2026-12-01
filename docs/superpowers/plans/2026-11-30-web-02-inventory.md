@@ -113,6 +113,13 @@ Texts, as `{"total": n, "first": [≤ 500 characters], "preview"?}`, read throug
   status is; only its hairpin-screen part needs the current RNA result.
 - Translation tab, also engine fields: `codon_usage.total_codons`, `.unique_codons`, `.codon_counts` (table),
   `.gc3_content`, `codon_diversity` and `genetic_code` (the terminal shows these in the report's codon statistics).
+- Fragment ends (web view, R18): the fragment table also names each fragment's left and right end. The page matches the
+  engine's `fragments[].cut_events` (enzyme, `position_1based`) to the fragment's own `start_0based` / `end_0based_exclusive`
+  (same boundary), then looks up that cut in the engine's site data: `restriction_map[]` (`overhang_sequence`, by enzyme and
+  `top_cut`), digest `cuts[].cut_info.overhang` (Type IIS) and the enzyme database (`overhang_type`, `is_blunt`). A field the
+  engine does not give is shown as "not reported", never derived; a molecule's own end is "Sequence start" / "Sequence end".
+  End compatibility between fragments: reported by the engine only in cloning (see Cloning Analysis, Task 9); the fragment
+  table carries a one-line hint to that tab.
 - Position fields, as shown (no conversion unless stated):
   - `structure.hairpins[].start/end`: 1-based inclusive (`_rna/structure.py` 163-167); shown as they are.
   - `homopolymers[]`, `poly_a[]`, `poly_u[]` `.start/.end`: 1-based inclusive (`_rna/composition.py` 647-651, 694-698, 716-720); shown as they are.

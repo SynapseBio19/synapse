@@ -1841,5 +1841,75 @@
   "database_version": "synapse-2026-10-29",
   "type_iis_database_version": "synapse-2026-11-11"
  },
+ "mcs_sites": [
+  {
+   "enzyme": "EcoRI",
+   "site_position": 396
+  },
+  {
+   "enzyme": "TaqI",
+   "site_position": 400
+  },
+  {
+   "enzyme": "SacI",
+   "site_position": 402
+  },
+  {
+   "enzyme": "AluI",
+   "site_position": 403
+  },
+  {
+   "enzyme": "KpnI",
+   "site_position": 408
+  },
+  {
+   "enzyme": "SmaI",
+   "site_position": 412
+  },
+  {
+   "enzyme": "HpaII",
+   "site_position": 413
+  },
+  {
+   "enzyme": "MspI",
+   "site_position": 413
+  },
+  {
+   "enzyme": "BamHI",
+   "site_position": 417
+  },
+  {
+   "enzyme": "DpnI",
+   "site_position": 418
+  },
+  {
+   "enzyme": "XbaI",
+   "site_position": 423
+  },
+  {
+   "enzyme": "SalI",
+   "site_position": 429
+  },
+  {
+   "enzyme": "TaqI",
+   "site_position": 430
+  },
+  {
+   "enzyme": "PstI",
+   "site_position": 435
+  },
+  {
+   "enzyme": "SphI",
+   "site_position": 441
+  },
+  {
+   "enzyme": "HindIII",
+   "site_position": 447
+  },
+  {
+   "enzyme": "AluI",
+   "site_position": 448
+  }
+ ],
  "rna_error": "A restriction analysis needs a DNA sequence, but this is RNA (probable): only A, C, G, U and N; also a valid peptide, so the type is probable, not confirmed."
 }

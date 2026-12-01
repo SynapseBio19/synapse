@@ -7,9 +7,9 @@
   import PagedTable from "../rna/PagedTable.svelte";
   import FragmentTable from "./FragmentTable.svelte";
   import Gel from "./Gel.svelte";
-  import { num, TYPE_IIS_NOTE } from "./restrictionFormat";
+  import { abundance, num, TYPE_IIS_NOTE, type EnzymeDatabase } from "./restrictionFormat";
 
-  let { view }: { view: ResultView } = $props();
+  let { view, database }: { view: ResultView; database: EnzymeDatabase | null } = $props();
   const data = $derived(view.data as any);
   const notes = $derived(Object.entries((data.methylation_notes ?? {}) as Record<string, string>));
   const iis = $derived(data.type_iis_cuts as { total: number; first: any[] });
@@ -26,6 +26,7 @@
   const bandColumns = [
     { label: "Size (bp)", cell: (b: any) => num(b.size), align: "right" as const },
     { label: "Fragments", cell: (b: any) => num(b.copies), align: "right" as const },
+    { label: "Relative abundance", cell: (b: any) => abundance(b.relative_abundance), align: "right" as const },
   ];
 </script>
 
@@ -59,7 +60,7 @@
 
 <section>
   <h2>Fragments</h2>
-  <FragmentTable resultId={view.result_id} field="fragments" fragments={data.fragments} />
+  <FragmentTable resultId={view.result_id} field="fragments" fragments={data.fragments} lookup={{ length: data.sequence_length, database, sites: [], cuts: [...data.cuts.first, ...iis.first] }} />
 </section>
 
 <section>
@@ -68,7 +69,7 @@
     <p class="muted">No bands available.</p>
   {:else}
     <div class="gel">
-      <Gel bands={bands.first} />
+      <Gel bands={bands.first} total={bands.total} />
       <div class="bands">
         <PagedTable
           label="Predicted gel bands" resultId={view.result_id} field="gel_bands" total={bands.total} first={bands.first}
