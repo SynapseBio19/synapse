@@ -4,6 +4,7 @@
 import type { NoticeItem } from "../modules";
 import { addNotice, dismissNotice } from "../notices";
 import type { SessionState } from "../persistence/projectFile";
+import type { EnzymeDatabase } from "../modules/restriction/restrictionFormat";
 
 export interface RecordInfo {
   /** 0-based bridge index; the screen shows index + 1. */
@@ -170,6 +171,7 @@ export class Session {
     sha256: string; params: Record<string, unknown>; orf: string | null; reads: string[];
   }>> = $state({});
   private options: Promise<OrfOptions | null> | null = null;
+  private enzymes: Promise<EnzymeDatabase | null> | null = null;
 
   constructor(client: SessionClient | null = null) {
     this.client = client;
@@ -506,6 +508,20 @@ export class Session {
       });
     }
     return this.options;
+  }
+
+  /** The engine's enzyme database (Type II and Type IIS, bridge `enzymes`); asked once. */
+  enzymeDatabase(): Promise<EnzymeDatabase | null> {
+    if (!this.enzymes) {
+      const client = this.requireClient();
+      if (!client) return Promise.resolve(null);
+      this.enzymes = this.call<EnzymeDatabase>(client, "enzymes").catch((error) => {
+        this.enzymes = null;
+        this.report(error);
+        return null;
+      });
+    }
+    return this.enzymes;
   }
 
   /** A page of the latest ORF result (beyond the first 500 that the run returns). */

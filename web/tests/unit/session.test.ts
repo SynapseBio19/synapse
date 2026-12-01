@@ -612,6 +612,24 @@ describe("Session ORF search", () => {
     expect(client.calls.filter((c) => c.fn === "genetic_codes")).toHaveLength(1);
   });
 
+  it("enzymeDatabase asks the engine's enzyme list once", async () => {
+    const calls: string[] = [];
+    const database = { type_ii: [{ name: "EcoRI" }], type_iis: [] };
+    const session = new Session({
+      async call(fn: string) {
+        calls.push(fn);
+        return fn === "enzymes" ? database : {};
+      },
+      cancel: async () => undefined,
+      setRestoreState: () => undefined,
+    });
+    const a = await session.enzymeDatabase();
+    const b = await session.enzymeDatabase();
+    expect(a).toEqual(database);
+    expect(b).toBe(a);
+    expect(calls.filter((fn) => fn === "enzymes")).toHaveLength(1);
+  });
+
   it("a cancel drops the ORF result the engine no longer holds; ensureOrfs recomputes and select and page work", async () => {
     const { client } = orfClient();
     const session = new Session(client);

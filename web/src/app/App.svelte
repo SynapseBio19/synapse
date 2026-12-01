@@ -11,6 +11,7 @@
   import OrfView from "./modules/orf/OrfView.svelte";
   import RnaView from "./modules/rna/RnaView.svelte";
   import ProteinView from "./modules/protein/ProteinView.svelte";
+  import RestrictionView from "./modules/restriction/RestrictionView.svelte";
   import SelectedOrfBar from "./components/SelectedOrfBar.svelte";
   import { labelOf, type ModuleId, type NoticeItem } from "./modules";
   import { clearAllData, createAutosave, type SaveStatus } from "./persistence/autosave";
@@ -288,6 +289,8 @@
       <RnaView />
     {:else if id === "protein"}
       <ProteinView />
+    {:else if id === "restriction"}
+      <RestrictionView />
     {:else}
       <h1 class="module">{labelOf(id)}</h1>
       <p class="muted">Available in a coming version of the web app</p>

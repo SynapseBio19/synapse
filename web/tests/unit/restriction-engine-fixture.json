@@ -1,0 +1,1845 @@
+{
+ "analysis": {
+  "parameters": {
+   "enzymes": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "topology": "circular",
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Methylation notes are informational; blocking by methylation and star activity are not modeled."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "topology": "circular",
+   "enzymes": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "enzyme_results": {
+    "EcoRI": {
+     "enzyme": "EcoRI",
+     "recognition_sequence": "GAATTC",
+     "site_count": 1,
+     "confirmed_site_count": 1,
+     "possible_site_count": 0,
+     "sites": {
+      "total": 1,
+      "first": [
+       {
+        "enzyme": "EcoRI",
+        "recognition_sequence": "GAATTC",
+        "site_position": 396,
+        "site_position_0based": 395,
+        "site_end": 401,
+        "site_end_1based": 401,
+        "top_cut": 397,
+        "top_cut_0based": 396,
+        "bottom_cut": 401,
+        "bottom_cut_0based": 400,
+        "overhang_type": "5_prime",
+        "overhang_length": 4,
+        "overhang_sequence": "AATT",
+        "is_blunt": false,
+        "cut_type": "Sticky",
+        "match_status": "CONFIRMED",
+        "ambiguity_dependent": false
+       }
+      ]
+     },
+     "cut_type": "Sticky",
+     "overhang_type": "5_prime",
+     "overhang_length": 4,
+     "database_valid": true
+    },
+    "HindIII": {
+     "enzyme": "HindIII",
+     "recognition_sequence": "AAGCTT",
+     "site_count": 1,
+     "confirmed_site_count": 1,
+     "possible_site_count": 0,
+     "sites": {
+      "total": 1,
+      "first": [
+       {
+        "enzyme": "HindIII",
+        "recognition_sequence": "AAGCTT",
+        "site_position": 447,
+        "site_position_0based": 446,
+        "site_end": 452,
+        "site_end_1based": 452,
+        "top_cut": 448,
+        "top_cut_0based": 447,
+        "bottom_cut": 452,
+        "bottom_cut_0based": 451,
+        "overhang_type": "5_prime",
+        "overhang_length": 4,
+        "overhang_sequence": "AGCT",
+        "is_blunt": false,
+        "cut_type": "Sticky",
+        "match_status": "CONFIRMED",
+        "ambiguity_dependent": false
+       }
+      ]
+     },
+     "cut_type": "Sticky",
+     "overhang_type": "5_prime",
+     "overhang_length": 4,
+     "database_valid": true
+    }
+   },
+   "restriction_map": {
+    "total": 2,
+    "first": [
+     {
+      "enzyme": "EcoRI",
+      "recognition_sequence": "GAATTC",
+      "site_position": 396,
+      "site_position_0based": 395,
+      "site_end": 401,
+      "site_end_1based": 401,
+      "top_cut": 397,
+      "top_cut_0based": 396,
+      "bottom_cut": 401,
+      "bottom_cut_0based": 400,
+      "overhang_type": "5_prime",
+      "overhang_length": 4,
+      "overhang_sequence": "AATT",
+      "is_blunt": false,
+      "cut_type": "Sticky",
+      "match_status": "CONFIRMED",
+      "ambiguity_dependent": false,
+      "wraps_origin": false
+     },
+     {
+      "enzyme": "HindIII",
+      "recognition_sequence": "AAGCTT",
+      "site_position": 447,
+      "site_position_0based": 446,
+      "site_end": 452,
+      "site_end_1based": 452,
+      "top_cut": 448,
+      "top_cut_0based": 447,
+      "bottom_cut": 452,
+      "bottom_cut_0based": 451,
+      "overhang_type": "5_prime",
+      "overhang_length": 4,
+      "overhang_sequence": "AGCT",
+      "is_blunt": false,
+      "cut_type": "Sticky",
+      "match_status": "CONFIRMED",
+      "ambiguity_dependent": false,
+      "wraps_origin": false
+     }
+    ]
+   },
+   "digest": {
+    "sequence_length": 2686,
+    "topology": "circular",
+    "enzymes": [
+     "EcoRI",
+     "HindIII"
+    ],
+    "cut_count": 2,
+    "unique_cut_count": 2,
+    "cuts": {
+     "total": 2,
+     "first": [
+      {
+       "position": 396,
+       "position_0based": 396,
+       "position_1based": 397,
+       "enzyme": "EcoRI",
+       "site_position": 396,
+       "site_position_0based": 395,
+       "site_position_1based": 396,
+       "top_cut": 397,
+       "bottom_cut": 401,
+       "top_cut_0based": 396,
+       "bottom_cut_0based": 400,
+       "top_cut_1based": 397,
+       "bottom_cut_1based": 401,
+       "cut_info": {
+        "top_cut": 396,
+        "bottom_cut": 400,
+        "top_cut_0based": 396,
+        "bottom_cut_0based": 400,
+        "top_cut_1based": 397,
+        "bottom_cut_1based": 401,
+        "recognition_start": 395,
+        "recognition_end": 400,
+        "recognition_start_1based": 396,
+        "recognition_end_1based": 401,
+        "overhang_length": 4
+       },
+       "status": "CONFIRMED",
+       "wraps_origin": false
+      },
+      {
+       "position": 447,
+       "position_0based": 447,
+       "position_1based": 448,
+       "enzyme": "HindIII",
+       "site_position": 447,
+       "site_position_0based": 446,
+       "site_position_1based": 447,
+       "top_cut": 448,
+       "bottom_cut": 452,
+       "top_cut_0based": 447,
+       "bottom_cut_0based": 451,
+       "top_cut_1based": 448,
+       "bottom_cut_1based": 452,
+       "cut_info": {
+        "top_cut": 447,
+        "bottom_cut": 451,
+        "top_cut_0based": 447,
+        "bottom_cut_0based": 451,
+        "top_cut_1based": 448,
+        "bottom_cut_1based": 452,
+        "recognition_start": 446,
+        "recognition_end": 451,
+        "recognition_start_1based": 447,
+        "recognition_end_1based": 452,
+        "overhang_length": 4
+       },
+       "status": "CONFIRMED",
+       "wraps_origin": false
+      }
+     ]
+    },
+    "cut_positions": {
+     "total": 2,
+     "first": [
+      396,
+      447
+     ]
+    },
+    "fragment_count": 2,
+    "fragments": {
+     "total": 2,
+     "first": [
+      {
+       "fragment": 1,
+       "start": 397,
+       "end": 447,
+       "start_0based": 396,
+       "end_0based_exclusive": 447,
+       "length": 51,
+       "wraps_origin": false,
+       "enzymes": [
+        "EcoRI",
+        "HindIII"
+       ],
+       "cut_events": [
+        {
+         "enzyme": "EcoRI",
+         "position_1based": 397
+        },
+        {
+         "enzyme": "HindIII",
+         "position_1based": 448
+        }
+       ]
+      },
+      {
+       "fragment": 2,
+       "start": 448,
+       "end": 396,
+       "start_0based": 447,
+       "end_0based_exclusive": 396,
+       "length": 2635,
+       "wraps_origin": true,
+       "enzymes": [
+        "EcoRI",
+        "HindIII"
+       ],
+       "cut_events": [
+        {
+         "enzyme": "EcoRI",
+         "position_1based": 397
+        },
+        {
+         "enzyme": "HindIII",
+         "position_1based": 448
+        }
+       ]
+      }
+     ]
+    },
+    "has_cut": true,
+    "possible_cuts": {
+     "total": 0,
+     "first": []
+    },
+    "possible_cuts_included": false
+   },
+   "gel_bands": {
+    "total": 2,
+    "first": [
+     {
+      "size": 2635,
+      "copies": 1,
+      "fragments": [
+       2
+      ],
+      "relative_abundance": 1
+     },
+     {
+      "size": 51,
+      "copies": 1,
+      "fragments": [
+       1
+      ],
+      "relative_abundance": 1
+     }
+    ]
+   },
+   "unique_cutters": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "non_cutters": [],
+   "internal_sites": [],
+   "recommended_pairs": [
+    {
+     "enzyme_a": "EcoRI",
+     "enzyme_b": "HindIII",
+     "score": 16,
+     "maximum": 16,
+     "reasons": [
+      "EcoRI cuts exactly once at a confirmed site",
+      "HindIII cuts exactly once at a confirmed site",
+      "Two distinct physical cut positions",
+      "Both enzymes generate sticky ends",
+      "Distinct recognition sequences",
+      "Both enzymes generate sticky ends of the same length"
+     ],
+     "warnings": [],
+     "site_count_a": 1,
+     "site_count_b": 1,
+     "distinct_cut_positions": true,
+     "cut_position_a_0based": 396,
+     "cut_position_b_0based": 447,
+     "sticky_ends": true
+    }
+   ],
+   "site_statistics": {
+    "total_site_events": 2,
+    "confirmed_site_events": 2,
+    "possible_site_events": 0,
+    "physical_cut_boundaries": 2
+   },
+   "sequence_status": {
+    "sequence": {
+     "total": 2686,
+     "first": "TCGCGCGTTTCGGTGATGACGGTGAAAACCTCTGACACATGCAGCTCCCGGAGACGGTCACAGCTTGTCTGTAAGCGGATGCCGGGAGCAGACAAGCCCGTCAGGGCGCGTCAGCGGGTGTTGGCGGGTGTCGGGGCTGGCTTAACTATGCGGCATCAGAGCAGATTGTACTGAGAGTGCACCATATGCGGTGTGAAATACCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGCAACTGTTGGGAAGGGCGATCGGTGCGGGCCTCTTCGCTATTACGCCAGCTGGCGAAAGGGGGATGTGCTGCAAGGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCT"
+    },
+    "valid": true,
+    "length": 2686,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "invalid_symbols": [],
+    "ambiguous_positions": {
+     "total": 0,
+     "first": []
+    }
+   }
+  }
+ },
+ "analysis_linear": {
+  "parameters": {
+   "enzymes": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "topology": "linear",
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Methylation notes are informational; blocking by methylation and star activity are not modeled."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "topology": "linear",
+   "enzymes": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "enzyme_results": {
+    "EcoRI": {
+     "enzyme": "EcoRI",
+     "recognition_sequence": "GAATTC",
+     "site_count": 1,
+     "confirmed_site_count": 1,
+     "possible_site_count": 0,
+     "sites": {
+      "total": 1,
+      "first": [
+       {
+        "enzyme": "EcoRI",
+        "recognition_sequence": "GAATTC",
+        "site_position": 396,
+        "site_position_0based": 395,
+        "site_end": 401,
+        "site_end_1based": 401,
+        "top_cut": 397,
+        "top_cut_0based": 396,
+        "bottom_cut": 401,
+        "bottom_cut_0based": 400,
+        "overhang_type": "5_prime",
+        "overhang_length": 4,
+        "overhang_sequence": "AATT",
+        "is_blunt": false,
+        "cut_type": "Sticky",
+        "match_status": "CONFIRMED",
+        "ambiguity_dependent": false
+       }
+      ]
+     },
+     "cut_type": "Sticky",
+     "overhang_type": "5_prime",
+     "overhang_length": 4,
+     "database_valid": true
+    },
+    "HindIII": {
+     "enzyme": "HindIII",
+     "recognition_sequence": "AAGCTT",
+     "site_count": 1,
+     "confirmed_site_count": 1,
+     "possible_site_count": 0,
+     "sites": {
+      "total": 1,
+      "first": [
+       {
+        "enzyme": "HindIII",
+        "recognition_sequence": "AAGCTT",
+        "site_position": 447,
+        "site_position_0based": 446,
+        "site_end": 452,
+        "site_end_1based": 452,
+        "top_cut": 448,
+        "top_cut_0based": 447,
+        "bottom_cut": 452,
+        "bottom_cut_0based": 451,
+        "overhang_type": "5_prime",
+        "overhang_length": 4,
+        "overhang_sequence": "AGCT",
+        "is_blunt": false,
+        "cut_type": "Sticky",
+        "match_status": "CONFIRMED",
+        "ambiguity_dependent": false
+       }
+      ]
+     },
+     "cut_type": "Sticky",
+     "overhang_type": "5_prime",
+     "overhang_length": 4,
+     "database_valid": true
+    }
+   },
+   "restriction_map": {
+    "total": 2,
+    "first": [
+     {
+      "enzyme": "EcoRI",
+      "recognition_sequence": "GAATTC",
+      "site_position": 396,
+      "site_position_0based": 395,
+      "site_end": 401,
+      "site_end_1based": 401,
+      "top_cut": 397,
+      "top_cut_0based": 396,
+      "bottom_cut": 401,
+      "bottom_cut_0based": 400,
+      "overhang_type": "5_prime",
+      "overhang_length": 4,
+      "overhang_sequence": "AATT",
+      "is_blunt": false,
+      "cut_type": "Sticky",
+      "match_status": "CONFIRMED",
+      "ambiguity_dependent": false,
+      "wraps_origin": false
+     },
+     {
+      "enzyme": "HindIII",
+      "recognition_sequence": "AAGCTT",
+      "site_position": 447,
+      "site_position_0based": 446,
+      "site_end": 452,
+      "site_end_1based": 452,
+      "top_cut": 448,
+      "top_cut_0based": 447,
+      "bottom_cut": 452,
+      "bottom_cut_0based": 451,
+      "overhang_type": "5_prime",
+      "overhang_length": 4,
+      "overhang_sequence": "AGCT",
+      "is_blunt": false,
+      "cut_type": "Sticky",
+      "match_status": "CONFIRMED",
+      "ambiguity_dependent": false,
+      "wraps_origin": false
+     }
+    ]
+   },
+   "digest": {
+    "sequence_length": 2686,
+    "topology": "linear",
+    "enzymes": [
+     "EcoRI",
+     "HindIII"
+    ],
+    "cut_count": 2,
+    "unique_cut_count": 2,
+    "cuts": {
+     "total": 2,
+     "first": [
+      {
+       "position": 396,
+       "position_0based": 396,
+       "position_1based": 397,
+       "enzyme": "EcoRI",
+       "site_position": 396,
+       "site_position_0based": 395,
+       "site_position_1based": 396,
+       "top_cut": 397,
+       "bottom_cut": 401,
+       "top_cut_0based": 396,
+       "bottom_cut_0based": 400,
+       "top_cut_1based": 397,
+       "bottom_cut_1based": 401,
+       "cut_info": {
+        "top_cut": 396,
+        "bottom_cut": 400,
+        "top_cut_0based": 396,
+        "bottom_cut_0based": 400,
+        "top_cut_1based": 397,
+        "bottom_cut_1based": 401,
+        "recognition_start": 395,
+        "recognition_end": 400,
+        "recognition_start_1based": 396,
+        "recognition_end_1based": 401,
+        "overhang_length": 4
+       },
+       "status": "CONFIRMED",
+       "wraps_origin": false
+      },
+      {
+       "position": 447,
+       "position_0based": 447,
+       "position_1based": 448,
+       "enzyme": "HindIII",
+       "site_position": 447,
+       "site_position_0based": 446,
+       "site_position_1based": 447,
+       "top_cut": 448,
+       "bottom_cut": 452,
+       "top_cut_0based": 447,
+       "bottom_cut_0based": 451,
+       "top_cut_1based": 448,
+       "bottom_cut_1based": 452,
+       "cut_info": {
+        "top_cut": 447,
+        "bottom_cut": 451,
+        "top_cut_0based": 447,
+        "bottom_cut_0based": 451,
+        "top_cut_1based": 448,
+        "bottom_cut_1based": 452,
+        "recognition_start": 446,
+        "recognition_end": 451,
+        "recognition_start_1based": 447,
+        "recognition_end_1based": 452,
+        "overhang_length": 4
+       },
+       "status": "CONFIRMED",
+       "wraps_origin": false
+      }
+     ]
+    },
+    "cut_positions": {
+     "total": 2,
+     "first": [
+      396,
+      447
+     ]
+    },
+    "fragment_count": 3,
+    "fragments": {
+     "total": 3,
+     "first": [
+      {
+       "fragment": 1,
+       "start": 1,
+       "end": 396,
+       "start_0based": 0,
+       "end_0based_exclusive": 396,
+       "length": 396,
+       "wraps_origin": false,
+       "enzymes": [
+        "EcoRI"
+       ],
+       "cut_events": [
+        {
+         "enzyme": "EcoRI",
+         "position_1based": 397
+        }
+       ]
+      },
+      {
+       "fragment": 2,
+       "start": 397,
+       "end": 447,
+       "start_0based": 396,
+       "end_0based_exclusive": 447,
+       "length": 51,
+       "wraps_origin": false,
+       "enzymes": [
+        "EcoRI",
+        "HindIII"
+       ],
+       "cut_events": [
+        {
+         "enzyme": "EcoRI",
+         "position_1based": 397
+        },
+        {
+         "enzyme": "HindIII",
+         "position_1based": 448
+        }
+       ]
+      }
+     ]
+    },
+    "has_cut": true,
+    "possible_cuts": {
+     "total": 0,
+     "first": []
+    },
+    "possible_cuts_included": false
+   },
+   "gel_bands": {
+    "total": 3,
+    "first": [
+     {
+      "size": 2239,
+      "copies": 1,
+      "fragments": [
+       3
+      ],
+      "relative_abundance": 1
+     },
+     {
+      "size": 396,
+      "copies": 1,
+      "fragments": [
+       1
+      ],
+      "relative_abundance": 1
+     }
+    ]
+   },
+   "unique_cutters": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "non_cutters": [],
+   "internal_sites": [],
+   "recommended_pairs": [
+    {
+     "enzyme_a": "EcoRI",
+     "enzyme_b": "HindIII",
+     "score": 16,
+     "maximum": 16,
+     "reasons": [
+      "EcoRI cuts exactly once at a confirmed site",
+      "HindIII cuts exactly once at a confirmed site",
+      "Two distinct physical cut positions",
+      "Both enzymes generate sticky ends",
+      "Distinct recognition sequences",
+      "Both enzymes generate sticky ends of the same length"
+     ],
+     "warnings": [],
+     "site_count_a": 1,
+     "site_count_b": 1,
+     "distinct_cut_positions": true,
+     "cut_position_a_0based": 396,
+     "cut_position_b_0based": 447,
+     "sticky_ends": true
+    }
+   ],
+   "site_statistics": {
+    "total_site_events": 2,
+    "confirmed_site_events": 2,
+    "possible_site_events": 0,
+    "physical_cut_boundaries": 2
+   },
+   "sequence_status": {
+    "sequence": {
+     "total": 2686,
+     "first": "TCGCGCGTTTCGGTGATGACGGTGAAAACCTCTGACACATGCAGCTCCCGGAGACGGTCACAGCTTGTCTGTAAGCGGATGCCGGGAGCAGACAAGCCCGTCAGGGCGCGTCAGCGGGTGTTGGCGGGTGTCGGGGCTGGCTTAACTATGCGGCATCAGAGCAGATTGTACTGAGAGTGCACCATATGCGGTGTGAAATACCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGCAACTGTTGGGAAGGGCGATCGGTGCGGGCCTCTTCGCTATTACGCCAGCTGGCGAAAGGGGGATGTGCTGCAAGGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCT"
+    },
+    "valid": true,
+    "length": 2686,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "invalid_symbols": [],
+    "ambiguous_positions": {
+     "total": 0,
+     "first": []
+    }
+   }
+  }
+ },
+ "digest": {
+  "parameters": {
+   "enzymes": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "topology": "circular",
+   "include_possible": false,
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Methylation notes are informational; blocking by methylation and star activity are not modeled."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "topology": "circular",
+   "enzymes": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "cut_count": 2,
+   "unique_cut_count": 2,
+   "cuts": {
+    "total": 2,
+    "first": [
+     {
+      "position": 396,
+      "position_0based": 396,
+      "position_1based": 397,
+      "enzyme": "EcoRI",
+      "site_position": 396,
+      "site_position_0based": 395,
+      "site_position_1based": 396,
+      "top_cut": 397,
+      "bottom_cut": 401,
+      "top_cut_0based": 396,
+      "bottom_cut_0based": 400,
+      "top_cut_1based": 397,
+      "bottom_cut_1based": 401,
+      "cut_info": {
+       "top_cut": 396,
+       "bottom_cut": 400,
+       "top_cut_0based": 396,
+       "bottom_cut_0based": 400,
+       "top_cut_1based": 397,
+       "bottom_cut_1based": 401,
+       "recognition_start": 395,
+       "recognition_end": 400,
+       "recognition_start_1based": 396,
+       "recognition_end_1based": 401,
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false
+     },
+     {
+      "position": 447,
+      "position_0based": 447,
+      "position_1based": 448,
+      "enzyme": "HindIII",
+      "site_position": 447,
+      "site_position_0based": 446,
+      "site_position_1based": 447,
+      "top_cut": 448,
+      "bottom_cut": 452,
+      "top_cut_0based": 447,
+      "bottom_cut_0based": 451,
+      "top_cut_1based": 448,
+      "bottom_cut_1based": 452,
+      "cut_info": {
+       "top_cut": 447,
+       "bottom_cut": 451,
+       "top_cut_0based": 447,
+       "bottom_cut_0based": 451,
+       "top_cut_1based": 448,
+       "bottom_cut_1based": 452,
+       "recognition_start": 446,
+       "recognition_end": 451,
+       "recognition_start_1based": 447,
+       "recognition_end_1based": 452,
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false
+     }
+    ]
+   },
+   "cut_positions": {
+    "total": 2,
+    "first": [
+     396,
+     447
+    ]
+   },
+   "fragment_count": 2,
+   "fragments": {
+    "total": 2,
+    "first": [
+     {
+      "fragment": 1,
+      "start": 397,
+      "end": 447,
+      "start_0based": 396,
+      "end_0based_exclusive": 447,
+      "length": 51,
+      "wraps_origin": false,
+      "enzymes": [
+       "EcoRI",
+       "HindIII"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "EcoRI",
+        "position_1based": 397
+       },
+       {
+        "enzyme": "HindIII",
+        "position_1based": 448
+       }
+      ]
+     },
+     {
+      "fragment": 2,
+      "start": 448,
+      "end": 396,
+      "start_0based": 447,
+      "end_0based_exclusive": 396,
+      "length": 2635,
+      "wraps_origin": true,
+      "enzymes": [
+       "EcoRI",
+       "HindIII"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "EcoRI",
+        "position_1based": 397
+       },
+       {
+        "enzyme": "HindIII",
+        "position_1based": 448
+       }
+      ]
+     }
+    ]
+   },
+   "has_cut": true,
+   "possible_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "possible_cuts_included": false,
+   "gel_bands": {
+    "total": 2,
+    "first": [
+     {
+      "size": 2635,
+      "copies": 1,
+      "fragments": [
+       2
+      ],
+      "relative_abundance": 1
+     },
+     {
+      "size": 51,
+      "copies": 1,
+      "fragments": [
+       1
+      ],
+      "relative_abundance": 1
+     }
+    ]
+   },
+   "type_iis_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "methylation_notes": {}
+  }
+ },
+ "linear": {
+  "parameters": {
+   "enzymes": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "topology": "linear",
+   "include_possible": false,
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Methylation notes are informational; blocking by methylation and star activity are not modeled."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "topology": "linear",
+   "enzymes": [
+    "EcoRI",
+    "HindIII"
+   ],
+   "cut_count": 2,
+   "unique_cut_count": 2,
+   "cuts": {
+    "total": 2,
+    "first": [
+     {
+      "position": 396,
+      "position_0based": 396,
+      "position_1based": 397,
+      "enzyme": "EcoRI",
+      "site_position": 396,
+      "site_position_0based": 395,
+      "site_position_1based": 396,
+      "top_cut": 397,
+      "bottom_cut": 401,
+      "top_cut_0based": 396,
+      "bottom_cut_0based": 400,
+      "top_cut_1based": 397,
+      "bottom_cut_1based": 401,
+      "cut_info": {
+       "top_cut": 396,
+       "bottom_cut": 400,
+       "top_cut_0based": 396,
+       "bottom_cut_0based": 400,
+       "top_cut_1based": 397,
+       "bottom_cut_1based": 401,
+       "recognition_start": 395,
+       "recognition_end": 400,
+       "recognition_start_1based": 396,
+       "recognition_end_1based": 401,
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false
+     },
+     {
+      "position": 447,
+      "position_0based": 447,
+      "position_1based": 448,
+      "enzyme": "HindIII",
+      "site_position": 447,
+      "site_position_0based": 446,
+      "site_position_1based": 447,
+      "top_cut": 448,
+      "bottom_cut": 452,
+      "top_cut_0based": 447,
+      "bottom_cut_0based": 451,
+      "top_cut_1based": 448,
+      "bottom_cut_1based": 452,
+      "cut_info": {
+       "top_cut": 447,
+       "bottom_cut": 451,
+       "top_cut_0based": 447,
+       "bottom_cut_0based": 451,
+       "top_cut_1based": 448,
+       "bottom_cut_1based": 452,
+       "recognition_start": 446,
+       "recognition_end": 451,
+       "recognition_start_1based": 447,
+       "recognition_end_1based": 452,
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false
+     }
+    ]
+   },
+   "cut_positions": {
+    "total": 2,
+    "first": [
+     396,
+     447
+    ]
+   },
+   "fragment_count": 3,
+   "fragments": {
+    "total": 3,
+    "first": [
+     {
+      "fragment": 1,
+      "start": 1,
+      "end": 396,
+      "start_0based": 0,
+      "end_0based_exclusive": 396,
+      "length": 396,
+      "wraps_origin": false,
+      "enzymes": [
+       "EcoRI"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "EcoRI",
+        "position_1based": 397
+       }
+      ]
+     },
+     {
+      "fragment": 2,
+      "start": 397,
+      "end": 447,
+      "start_0based": 396,
+      "end_0based_exclusive": 447,
+      "length": 51,
+      "wraps_origin": false,
+      "enzymes": [
+       "EcoRI",
+       "HindIII"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "EcoRI",
+        "position_1based": 397
+       },
+       {
+        "enzyme": "HindIII",
+        "position_1based": 448
+       }
+      ]
+     }
+    ]
+   },
+   "has_cut": true,
+   "possible_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "possible_cuts_included": false,
+   "gel_bands": {
+    "total": 3,
+    "first": [
+     {
+      "size": 2239,
+      "copies": 1,
+      "fragments": [
+       3
+      ],
+      "relative_abundance": 1
+     },
+     {
+      "size": 396,
+      "copies": 1,
+      "fragments": [
+       1
+      ],
+      "relative_abundance": 1
+     }
+    ]
+   },
+   "type_iis_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "methylation_notes": {}
+  }
+ },
+ "three": {
+  "parameters": {
+   "enzymes": [
+    "EcoRI",
+    "HindIII",
+    "PstI"
+   ],
+   "topology": "circular",
+   "include_possible": false,
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Methylation notes are informational; blocking by methylation and star activity are not modeled."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "topology": "circular",
+   "enzymes": [
+    "EcoRI",
+    "HindIII",
+    "PstI"
+   ],
+   "cut_count": 3,
+   "unique_cut_count": 3,
+   "cuts": {
+    "total": 3,
+    "first": [
+     {
+      "position": 396,
+      "position_0based": 396,
+      "position_1based": 397,
+      "enzyme": "EcoRI",
+      "site_position": 396,
+      "site_position_0based": 395,
+      "site_position_1based": 396,
+      "top_cut": 397,
+      "bottom_cut": 401,
+      "top_cut_0based": 396,
+      "bottom_cut_0based": 400,
+      "top_cut_1based": 397,
+      "bottom_cut_1based": 401,
+      "cut_info": {
+       "top_cut": 396,
+       "bottom_cut": 400,
+       "top_cut_0based": 396,
+       "bottom_cut_0based": 400,
+       "top_cut_1based": 397,
+       "bottom_cut_1based": 401,
+       "recognition_start": 395,
+       "recognition_end": 400,
+       "recognition_start_1based": 396,
+       "recognition_end_1based": 401,
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false
+     },
+     {
+      "position": 439,
+      "position_0based": 439,
+      "position_1based": 440,
+      "enzyme": "PstI",
+      "site_position": 435,
+      "site_position_0based": 434,
+      "site_position_1based": 435,
+      "top_cut": 440,
+      "bottom_cut": 436,
+      "top_cut_0based": 439,
+      "bottom_cut_0based": 435,
+      "top_cut_1based": 440,
+      "bottom_cut_1based": 436,
+      "cut_info": {
+       "top_cut": 439,
+       "bottom_cut": 435,
+       "top_cut_0based": 439,
+       "bottom_cut_0based": 435,
+       "top_cut_1based": 440,
+       "bottom_cut_1based": 436,
+       "recognition_start": 434,
+       "recognition_end": 439,
+       "recognition_start_1based": 435,
+       "recognition_end_1based": 440,
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false
+     }
+    ]
+   },
+   "cut_positions": {
+    "total": 3,
+    "first": [
+     396,
+     439
+    ]
+   },
+   "fragment_count": 3,
+   "fragments": {
+    "total": 3,
+    "first": [
+     {
+      "fragment": 1,
+      "start": 397,
+      "end": 439,
+      "start_0based": 396,
+      "end_0based_exclusive": 439,
+      "length": 43,
+      "wraps_origin": false,
+      "enzymes": [
+       "EcoRI",
+       "PstI"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "EcoRI",
+        "position_1based": 397
+       },
+       {
+        "enzyme": "PstI",
+        "position_1based": 440
+       }
+      ]
+     },
+     {
+      "fragment": 2,
+      "start": 440,
+      "end": 447,
+      "start_0based": 439,
+      "end_0based_exclusive": 447,
+      "length": 8,
+      "wraps_origin": false,
+      "enzymes": [
+       "HindIII",
+       "PstI"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "PstI",
+        "position_1based": 440
+       },
+       {
+        "enzyme": "HindIII",
+        "position_1based": 448
+       }
+      ]
+     }
+    ]
+   },
+   "has_cut": true,
+   "possible_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "possible_cuts_included": false,
+   "gel_bands": {
+    "total": 3,
+    "first": [
+     {
+      "size": 2635,
+      "copies": 1,
+      "fragments": [
+       3
+      ],
+      "relative_abundance": 1
+     },
+     {
+      "size": 43,
+      "copies": 1,
+      "fragments": [
+       1
+      ],
+      "relative_abundance": 1
+     }
+    ]
+   },
+   "type_iis_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "methylation_notes": {}
+  }
+ },
+ "type_iis": {
+  "parameters": {
+   "enzymes": [
+    "BsaI",
+    "EcoRI"
+   ],
+   "topology": "circular",
+   "include_possible": false,
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Methylation notes are informational; blocking by methylation and star activity are not modeled."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "topology": "circular",
+   "enzymes": [
+    "BsaI",
+    "EcoRI"
+   ],
+   "cut_count": 2,
+   "unique_cut_count": 2,
+   "cuts": {
+    "total": 2,
+    "first": [
+     {
+      "position": 396,
+      "position_0based": 396,
+      "position_1based": 397,
+      "enzyme": "EcoRI",
+      "site_position": 396,
+      "site_position_0based": 395,
+      "site_position_1based": 396,
+      "top_cut": 397,
+      "bottom_cut": 401,
+      "top_cut_0based": 396,
+      "bottom_cut_0based": 400,
+      "top_cut_1based": 397,
+      "bottom_cut_1based": 401,
+      "cut_info": {
+       "top_cut": 396,
+       "bottom_cut": 400,
+       "top_cut_0based": 396,
+       "bottom_cut_0based": 400,
+       "top_cut_1based": 397,
+       "bottom_cut_1based": 401,
+       "recognition_start": 395,
+       "recognition_end": 400,
+       "recognition_start_1based": 396,
+       "recognition_end_1based": 401,
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false
+     },
+     {
+      "position": 1760,
+      "position_0based": 1760,
+      "position_1based": 1761,
+      "enzyme": "BsaI",
+      "site_position": 1766,
+      "site_position_0based": 1765,
+      "site_position_1based": 1766,
+      "top_cut": 1761,
+      "bottom_cut": 1765,
+      "top_cut_0based": 1760,
+      "bottom_cut_0based": 1764,
+      "top_cut_1based": 1761,
+      "bottom_cut_1based": 1765,
+      "cut_info": {
+       "strand": "-",
+       "overhang": "ACCG",
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false,
+      "strand": "-"
+     }
+    ]
+   },
+   "cut_positions": {
+    "total": 2,
+    "first": [
+     396,
+     1760
+    ]
+   },
+   "fragment_count": 2,
+   "fragments": {
+    "total": 2,
+    "first": [
+     {
+      "fragment": 1,
+      "start": 397,
+      "end": 1760,
+      "start_0based": 396,
+      "end_0based_exclusive": 1760,
+      "length": 1364,
+      "wraps_origin": false,
+      "enzymes": [
+       "BsaI",
+       "EcoRI"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "EcoRI",
+        "position_1based": 397
+       },
+       {
+        "enzyme": "BsaI",
+        "position_1based": 1761
+       }
+      ]
+     },
+     {
+      "fragment": 2,
+      "start": 1761,
+      "end": 396,
+      "start_0based": 1760,
+      "end_0based_exclusive": 396,
+      "length": 1322,
+      "wraps_origin": true,
+      "enzymes": [
+       "BsaI",
+       "EcoRI"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "EcoRI",
+        "position_1based": 397
+       },
+       {
+        "enzyme": "BsaI",
+        "position_1based": 1761
+       }
+      ]
+     }
+    ]
+   },
+   "has_cut": true,
+   "possible_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "possible_cuts_included": false,
+   "gel_bands": {
+    "total": 2,
+    "first": [
+     {
+      "size": 1364,
+      "copies": 1,
+      "fragments": [
+       1
+      ],
+      "relative_abundance": 1
+     },
+     {
+      "size": 1322,
+      "copies": 1,
+      "fragments": [
+       2
+      ],
+      "relative_abundance": 1
+     }
+    ]
+   },
+   "type_iis_cuts": {
+    "total": 1,
+    "first": [
+     {
+      "position": 1760,
+      "position_0based": 1760,
+      "position_1based": 1761,
+      "enzyme": "BsaI",
+      "site_position": 1766,
+      "site_position_0based": 1765,
+      "site_position_1based": 1766,
+      "top_cut": 1761,
+      "bottom_cut": 1765,
+      "top_cut_0based": 1760,
+      "bottom_cut_0based": 1764,
+      "top_cut_1based": 1761,
+      "bottom_cut_1based": 1765,
+      "cut_info": {
+       "strand": "-",
+       "overhang": "ACCG",
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false,
+      "strand": "-"
+     }
+    ]
+   },
+   "methylation_notes": {}
+  }
+ },
+ "methylation": {
+  "parameters": {
+   "enzymes": [
+    "XbaI"
+   ],
+   "topology": "circular",
+   "include_possible": false,
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [],
+  "limitations": [
+   "Methylation notes are informational; blocking by methylation and star activity are not modeled."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "topology": "circular",
+   "enzymes": [
+    "XbaI"
+   ],
+   "cut_count": 1,
+   "unique_cut_count": 1,
+   "cuts": {
+    "total": 1,
+    "first": [
+     {
+      "position": 423,
+      "position_0based": 423,
+      "position_1based": 424,
+      "enzyme": "XbaI",
+      "site_position": 423,
+      "site_position_0based": 422,
+      "site_position_1based": 423,
+      "top_cut": 424,
+      "bottom_cut": 428,
+      "top_cut_0based": 423,
+      "bottom_cut_0based": 427,
+      "top_cut_1based": 424,
+      "bottom_cut_1based": 428,
+      "cut_info": {
+       "top_cut": 423,
+       "bottom_cut": 427,
+       "top_cut_0based": 423,
+       "bottom_cut_0based": 427,
+       "top_cut_1based": 424,
+       "bottom_cut_1based": 428,
+       "recognition_start": 422,
+       "recognition_end": 427,
+       "recognition_start_1based": 423,
+       "recognition_end_1based": 428,
+       "overhang_length": 4
+      },
+      "status": "CONFIRMED",
+      "wraps_origin": false
+     }
+    ]
+   },
+   "cut_positions": {
+    "total": 1,
+    "first": [
+     423
+    ]
+   },
+   "fragment_count": 1,
+   "fragments": {
+    "total": 1,
+    "first": [
+     {
+      "fragment": 1,
+      "start": 424,
+      "end": 423,
+      "start_0based": 423,
+      "end_0based_exclusive": 423,
+      "length": 2686,
+      "wraps_origin": true,
+      "enzymes": [
+       "XbaI"
+      ],
+      "cut_events": [
+       {
+        "enzyme": "XbaI",
+        "position_1based": 424
+       }
+      ]
+     }
+    ]
+   },
+   "has_cut": true,
+   "possible_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "possible_cuts_included": false,
+   "gel_bands": {
+    "total": 1,
+    "first": [
+     {
+      "size": 2686,
+      "copies": 1,
+      "fragments": [
+       1
+      ],
+      "relative_abundance": 1
+     }
+    ]
+   },
+   "type_iis_cuts": {
+    "total": 0,
+    "first": []
+   },
+   "methylation_notes": {
+    "XbaI": "Blocked by overlapping Dam methylation (TCTAGATC / GATCTAGA)."
+   }
+  }
+ },
+ "enzymes": {
+  "type_ii": [
+   {
+    "name": "EcoRI",
+    "recognition_sequence": "GAATTC",
+    "cut_top": 1,
+    "cut_bottom": 5,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "BamHI",
+    "recognition_sequence": "GGATCC",
+    "cut_top": 1,
+    "cut_bottom": 5,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "HindIII",
+    "recognition_sequence": "AAGCTT",
+    "cut_top": 1,
+    "cut_bottom": 5,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "XhoI",
+    "recognition_sequence": "CTCGAG",
+    "cut_top": 1,
+    "cut_bottom": 5,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "SalI",
+    "recognition_sequence": "GTCGAC",
+    "cut_top": 1,
+    "cut_bottom": 5,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "PstI",
+    "recognition_sequence": "CTGCAG",
+    "cut_top": 5,
+    "cut_bottom": 1,
+    "overhang_type": "3_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "KpnI",
+    "recognition_sequence": "GGTACC",
+    "cut_top": 5,
+    "cut_bottom": 1,
+    "overhang_type": "3_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "SacI",
+    "recognition_sequence": "GAGCTC",
+    "cut_top": 5,
+    "cut_bottom": 1,
+    "overhang_type": "3_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "SphI",
+    "recognition_sequence": "GCATGC",
+    "cut_top": 5,
+    "cut_bottom": 1,
+    "overhang_type": "3_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "NdeI",
+    "recognition_sequence": "CATATG",
+    "cut_top": 2,
+    "cut_bottom": 4,
+    "overhang_type": "5_prime",
+    "overhang_length": 2,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "NcoI",
+    "recognition_sequence": "CCATGG",
+    "cut_top": 1,
+    "cut_bottom": 5,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "XbaI",
+    "recognition_sequence": "TCTAGA",
+    "cut_top": 1,
+    "cut_bottom": 5,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": "Blocked by overlapping Dam methylation (TCTAGATC / GATCTAGA)."
+   },
+   {
+    "name": "SpeI",
+    "recognition_sequence": "ACTAGT",
+    "cut_top": 1,
+    "cut_bottom": 5,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "ClaI",
+    "recognition_sequence": "ATCGAT",
+    "cut_top": 2,
+    "cut_bottom": 4,
+    "overhang_type": "5_prime",
+    "overhang_length": 2,
+    "is_blunt": false,
+    "methylation_note": "Blocked by overlapping Dam methylation (GATCGAT / ATCGATC)."
+   },
+   {
+    "name": "EcoRV",
+    "recognition_sequence": "GATATC",
+    "cut_top": 3,
+    "cut_bottom": 3,
+    "overhang_type": "blunt",
+    "overhang_length": 0,
+    "is_blunt": true,
+    "methylation_note": null
+   },
+   {
+    "name": "SmaI",
+    "recognition_sequence": "CCCGGG",
+    "cut_top": 3,
+    "cut_bottom": 3,
+    "overhang_type": "blunt",
+    "overhang_length": 0,
+    "is_blunt": true,
+    "methylation_note": null
+   },
+   {
+    "name": "AluI",
+    "recognition_sequence": "AGCT",
+    "cut_top": 2,
+    "cut_bottom": 2,
+    "overhang_type": "blunt",
+    "overhang_length": 0,
+    "is_blunt": true,
+    "methylation_note": null
+   },
+   {
+    "name": "HaeIII",
+    "recognition_sequence": "GGCC",
+    "cut_top": 2,
+    "cut_bottom": 2,
+    "overhang_type": "blunt",
+    "overhang_length": 0,
+    "is_blunt": true,
+    "methylation_note": null
+   },
+   {
+    "name": "MspI",
+    "recognition_sequence": "CCGG",
+    "cut_top": 1,
+    "cut_bottom": 3,
+    "overhang_type": "5_prime",
+    "overhang_length": 2,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "HpaII",
+    "recognition_sequence": "CCGG",
+    "cut_top": 1,
+    "cut_bottom": 3,
+    "overhang_type": "5_prime",
+    "overhang_length": 2,
+    "is_blunt": false,
+    "methylation_note": "Blocked by CpG methylation (CmCGG); MspI is the insensitive isoschizomer."
+   },
+   {
+    "name": "TaqI",
+    "recognition_sequence": "TCGA",
+    "cut_top": 1,
+    "cut_bottom": 3,
+    "overhang_type": "5_prime",
+    "overhang_length": 2,
+    "is_blunt": false,
+    "methylation_note": null
+   },
+   {
+    "name": "DpnI",
+    "recognition_sequence": "GATC",
+    "cut_top": 2,
+    "cut_bottom": 2,
+    "overhang_type": "blunt",
+    "overhang_length": 0,
+    "is_blunt": true,
+    "methylation_note": "Cleaves only Dam-methylated GATC (Gm6ATC); unmethylated PCR products are not cut."
+   }
+  ],
+  "type_iis": [
+   {
+    "name": "BsaI",
+    "recognition_sequence": "GGTCTC",
+    "cut_top": 7,
+    "cut_bottom": 11,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null,
+    "cut_offsets": [
+     1,
+     5
+    ]
+   },
+   {
+    "name": "BsmBI",
+    "recognition_sequence": "CGTCTC",
+    "cut_top": 7,
+    "cut_bottom": 11,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null,
+    "cut_offsets": [
+     1,
+     5
+    ]
+   },
+   {
+    "name": "BbsI",
+    "recognition_sequence": "GAAGAC",
+    "cut_top": 8,
+    "cut_bottom": 12,
+    "overhang_type": "5_prime",
+    "overhang_length": 4,
+    "is_blunt": false,
+    "methylation_note": null,
+    "cut_offsets": [
+     2,
+     6
+    ]
+   },
+   {
+    "name": "SapI",
+    "recognition_sequence": "GCTCTTC",
+    "cut_top": 8,
+    "cut_bottom": 11,
+    "overhang_type": "5_prime",
+    "overhang_length": 3,
+    "is_blunt": false,
+    "methylation_note": null,
+    "cut_offsets": [
+     1,
+     4
+    ]
+   }
+  ],
+  "database_version": "synapse-2026-10-29",
+  "type_iis_database_version": "synapse-2026-11-11"
+ },
+ "rna_error": "A restriction analysis needs a DNA sequence, but this is RNA (probable): only A, C, G, U and N; also a valid peptide, so the type is probable, not confirmed."
+}
