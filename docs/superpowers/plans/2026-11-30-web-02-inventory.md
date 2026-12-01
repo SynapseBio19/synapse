@@ -317,9 +317,9 @@ Lists, as `{"total": n, "first": [≤ 500 items]}`, read through `page(result_id
 - overview/map/report: `restriction_map`, `enzyme_results.<enzyme>.sites`, `digest.cuts`, `digest.cut_positions`,
   `digest.fragments`, `digest.possible_cuts`, `gel_bands`, `internal_sites.<i>.positions`,
   `sequence_status.ambiguous_positions`, `sequence_status.invalid_positions`;
-- digest: `cuts`, `cut_positions`, `fragments`, `possible_cuts`, plus the bridge's `gel_bands` and `type_iis_cuts`
-  (these two are cut at 500 and not paged: the bands are the largest first, and the table lists the first 500 Type IIS
-  cuts);
+- digest: `cuts`, `cut_positions`, `fragments`, `possible_cuts`, plus the bridge's `gel_bands` (largest first) and
+  `type_iis_cuts`; the engine's result has no such fields, so the bridge keeps both lists beside the stored result
+  (`session.extras`, dropped with their result) and `page(result_id, "gel_bands" | "type_iis_cuts", ...)` reads them;
 - planner: `strategies`, `valid_strategies`, and in `best`, `strategies.<i>` and `valid_strategies.<i>` the
   `{vector,insert}_definition.{left,right}_analysis.{sites,possible_sites,site_matches}`,
   `{vector,insert}_internal_sites.additional_sites`, `digest.{vector,insert}.{cuts,unique_cut_positions,fragments}`;
@@ -418,8 +418,13 @@ Both views call the same printer (enzymes: Type II only or "ALL"; topology asked
   choice, the engine reports an invalid architecture otherwise (not a bridge error).
 - `plan_cloning` does not raise for names it does not know (status `NO_ENZYMES_AVAILABLE`); the single-enzyme and
   two-enzyme analyses raise "Unknown restriction enzyme: X".
-- Gel bands and the Type IIS table in the digest view show at most the first 500 entries (the bands largest first);
-  `cuts` and `fragments` page in full.
+- The five run kinds share two pipeline slots, as in the terminal: the overview analysis and the digest both store
+  under module "restriction", the planner, single-enzyme and two-enzyme analyses under "cloning". The pipeline (and a
+  report built from it) holds the newest result of each module only; the session keeps the latest result of each run
+  kind for its own view (bridge test `PipelineSlotTests`).
+- Currency in the store: a restriction or cloning result is current (`hasCurrent(module, params)`, `currentFor`) only for
+  the exact settings it ran with and the SHA-256 of every record it read (the selected record for restriction, the vector
+  and the insert for cloning), not for the selected record.
 - Position fields, as shown (no conversion unless stated):
   - `restriction_map[]` / `enzyme_results.<e>.sites[]`: `site_position` 1-based start of the recognition site
     (`site_position_0based` 0-based); `site_end`/`site_end_1based` 1-based inclusive end; `top_cut`/`bottom_cut` 1-based

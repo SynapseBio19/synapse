@@ -134,9 +134,12 @@ def run_digest(enzymes: Sequence[str], topology: Optional[str] = None, include_p
     result_id = _session._keep_result("restriction", result)
     data = _reshape(result.data, DIGEST_LISTS)
     # The terminal's gel bands: get_gel_band_prediction(digest), largest first.
-    data["gel_bands"] = _first(get_gel_band_prediction(result.data))
-    # Its Type IIS cut table: the cuts that carry a strand (the first 500; every cut is paged from `cuts`).
-    data["type_iis_cuts"] = _first([cut for cut in result.data["cuts"] if "strand" in cut])
+    bands = get_gel_band_prediction(result.data)
+    # Its Type IIS cut table: the cuts that carry a strand.
+    iis_cuts = [cut for cut in result.data["cuts"] if "strand" in cut]
+    data["gel_bands"], data["type_iis_cuts"] = _first(bands), _first(iis_cuts)
+    # Both page through `page(result_id, "gel_bands" | "type_iis_cuts", ...)` like fields of the result.
+    _session.session.extras[result_id] = {"gel_bands": bands, "type_iis_cuts": iis_cuts}
     notes = {name: (get_restriction_enzyme(name) or {}).get("methylation_note") for name in dict.fromkeys(names)}
     data["methylation_notes"] = {name: note for name, note in notes.items() if note}
     return result_view(result, result_id, data)

@@ -1177,3 +1177,84 @@ describe("Session: Restriction & cloning", () => {
     expect(session.results.restriction_analysis.result_id).toMatch(/^run_restriction_analysis-/);
   });
 });
+
+describe("Session: currency of restriction and cloning results", () => {
+  function threeRecords() {
+    const records = [info(0, "a", { sha256: "sa" }), info(1, "b", { sha256: "sb" }), info(2, "c", { sha256: "sc" })];
+    let runs = 0;
+    const client = {
+      setRestoreState: vi.fn(),
+      cancel: vi.fn(async () => {}),
+      async call(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {
+        if (fn === "load_text") return { records };
+        if (fn === "select_record") return records[args.index as number];
+        if (fn === "session_state") return { records: 3, selected_orf_key: null, params: {} };
+        if (fn.startsWith("run_")) { runs += 1; return { result_id: `${fn}-${runs}`, module: fn, data: {} }; }
+        throw new Error(`unexpected ${fn}`);
+      },
+    };
+    return client;
+  }
+  async function start() {
+    const session = new Session(threeRecords());
+    await session.loadText("a.fasta", ">a\nAC\n>b\nAC\n>c\nAC\n");
+    return session;
+  }
+
+  for (const [module, run, params, others] of [
+    ["restriction", "ensureRestriction", { enzymes: ["EcoRI"], topology: "circular" },
+      [{ enzymes: ["HindIII"], topology: "circular" }, { enzymes: ["EcoRI"], topology: "linear" }]],
+    ["restriction_analysis", "ensureRestrictionAnalysis", { enzymes: null, topology: "linear" },
+      [{ enzymes: ["EcoRI"], topology: "linear" }, { enzymes: null, topology: "circular" }]],
+  ] as const) {
+    it(`${module}: current only for the enzymes and topology it ran with`, async () => {
+      const session = await start();
+      await (session as any)[run](params);
+      expect(session.hasCurrent(module, params)).toBe(true);
+      expect(session.currentFor(module, params)).toBe(session.results[module]);
+      for (const other of others) {
+        expect(session.hasCurrent(module, other)).toBe(false);
+        expect(session.currentFor(module, other)).toBeNull();
+      }
+    });
+  }
+
+  const cloning = { vector_index: 1, insert_index: 2, enzymes: null, top_n: 5 };
+  for (const [name, other] of [
+    ["another vector", { ...cloning, vector_index: 0 }],
+    ["another insert", { ...cloning, insert_index: 0 }],
+    ["other enzymes", { ...cloning, enzymes: ["EcoRI"] }],
+    ["another top_n", { ...cloning, top_n: 3 }],
+  ] as const) {
+    it(`cloning: ${name} is not answered by the current result`, async () => {
+      const session = await start();
+      await session.ensureCloning(cloning);
+      expect(session.hasCurrent("cloning", cloning)).toBe(true);
+      expect(session.hasCurrent("cloning", other)).toBe(false);
+      expect(session.currentFor("cloning", other)).toBeNull();
+    });
+  }
+
+  it("cloning results do not depend on the selected record, only on the records the run read", async () => {
+    const session = await start();
+    await session.selectRecord(0);
+    // The vector and the insert are records 1 and 2, unrelated to the selected record 0.
+    await session.ensureCloning(cloning);
+    expect(session.hasCurrent("cloning", cloning)).toBe(true);
+    const design = { vector_index: 1, insert_index: 2, vector_enzyme: "EcoRI", insert_enzyme: "EcoRI" };
+    await session.ensureCloningDesign(design);
+    expect(session.hasCurrent("cloning_design", design)).toBe(true);
+    // A record read by the run changed (another record in its slot): not current.
+    session.records = session.records.map((r) => (r.index === 2 ? { ...r, sha256: "other" } : r));
+    expect(session.hasCurrent("cloning", cloning)).toBe(false);
+    expect(session.hasCurrent("cloning_design", design)).toBe(false);
+  });
+
+  it("selecting another record drops the results (the engine drops them too)", async () => {
+    const session = await start();
+    await session.ensureCloning(cloning);
+    await session.selectRecord(2);
+    expect(session.hasCurrent("cloning", cloning)).toBe(false);
+    expect(session.currentFor("cloning", cloning)).toBeNull();
+  });
+});

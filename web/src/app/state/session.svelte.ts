@@ -67,6 +67,14 @@ export type RunModule =
 /** Modules whose input is the selected ORF when one is selected (else the whole record). */
 const ORF_INPUT_MODULES: ReadonlySet<RunModule> = new Set<RunModule>(["rna", "rna_structure", "protein"]);
 
+/**
+ * Restriction and cloning results answer a question of their own (enzymes, topology, vector, insert, top_n): they
+ * are current for the exact settings they ran with and for the records they read, not for the selected record.
+ */
+const SETTINGS_MODULES: ReadonlySet<RunModule> = new Set<RunModule>([
+  "restriction", "restriction_analysis", "cloning", "cloning_design", "cloning_evaluation",
+]);
+
 /** The bridge function that runs a module (plan 1 modules keep their names). */
 function bridgeFunction(module: RunModule): string {
   return `run_${module}`;
@@ -158,8 +166,9 @@ export class Session {
    * RNA record hashes its DNA-alphabet sequence, so it differs from the record's), the parameters and, for the
    * modules that read the selected ORF, that ORF (`orfInput`; null when none was selected).
    */
-  private resultFor: Partial<Record<RunModule, { sha256: string; params: Record<string, unknown>; orf: string | null }>> =
-    $state({});
+  private resultFor: Partial<Record<RunModule, {
+    sha256: string; params: Record<string, unknown>; orf: string | null; reads: string[];
+  }>> = $state({});
   private options: Promise<OrfOptions | null> | null = null;
 
   constructor(client: SessionClient | null = null) {
@@ -323,13 +332,14 @@ export class Session {
     const generation = this.generation;
     const sha256 = this.selected?.sha256 ?? "";
     const orf = this.orfInput();
+    const reads = this.readsOf(module, params);
     this.runStatus[module] = "running";
     try {
       const view = await this.call<ResultView>(client, bridgeFunction(module), params);
       // The selection changed while this ran: the result belongs to another record.
       if (generation !== this.generation) return null;
       this.results = { ...this.results, [module]: view };
-      this.resultFor[module] = { sha256, params: { ...params }, orf };
+      this.resultFor[module] = { sha256, params: { ...params }, orf, reads };
       this.runStatus[module] = "done";
       if (module === "orfs") {
         if (reselect) await this.selectOrf(reselect);
@@ -432,11 +442,34 @@ export class Session {
    * the selected ORF (RNA, structure, protein) is current only for the ORF selected now (or none, as at run time):
    * selecting or clearing an ORF makes it stale, and its view recomputes through `ensure` or offers "Run again".
    */
-  hasCurrent(module: RunModule): boolean {
+  hasCurrent(module: RunModule, params?: Record<string, unknown>): boolean {
     const done = this.resultFor[module];
+    if (SETTINGS_MODULES.has(module)) {
+      // Current for the settings asked for (when given) and for the SHA-256 of every record the run read.
+      if (!done || !this.results[module]) return false;
+      if (params !== undefined && !sameParams(done.params, params)) return false;
+      const reads = this.readsOf(module, done.params);
+      return reads.length === done.reads.length && reads.every((sha, i) => sha !== "" && sha === done.reads[i]);
+    }
     if (!this.selected || !this.results[module] || !done || done.sha256 !== this.selected.sha256) return false;
     if (ORF_INPUT_MODULES.has(module) && done.orf !== this.orfInput()) return false;
     return module !== "orfs" || sameParams(done.params, this.engineParams.orfs ?? {});
+  }
+
+  /** The result of a restriction or cloning run when it answers exactly `params` for the records it read, else null. */
+  currentFor(module: RunModule, params: Record<string, unknown>): ResultView | null {
+    return this.hasCurrent(module, params) ? (this.results[module] ?? null) : null;
+  }
+
+  /**
+   * The SHA-256 of every record a restriction or cloning run reads, in order: the selected record (restriction), or
+   * the vector and the insert (cloning; bridge record indexes). "" for a record that is not loaded.
+   */
+  private readsOf(module: RunModule, params: Record<string, unknown>): string[] {
+    if (!SETTINGS_MODULES.has(module)) return [];
+    const shaOf = (index: unknown) => this.records.find((r) => r.index === index)?.sha256 ?? "";
+    if (module === "restriction" || module === "restriction_analysis") return [this.selected?.sha256 ?? ""];
+    return [shaOf(params.vector_index), shaOf(params.insert_index)];
   }
 
   /**

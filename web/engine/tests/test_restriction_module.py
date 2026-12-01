@@ -11,6 +11,7 @@ import contextlib
 import copy
 import io
 import json
+import random
 import re
 import unittest
 from pathlib import Path
@@ -161,6 +162,11 @@ def bounded(testcase, value, path="data"):
             bounded(testcase, item, f"{path}.{index}")
     elif isinstance(value, str):
         testcase.assertLessEqual(len(value), SHOWN, path)
+
+
+def random_dna(length):
+    """Uniform pseudo-random DNA (the suite generator repeats its sizes too often for many distinct bands)."""
+    return "".join(random.Random(7).choices("ACGT", k=length))
 
 
 def record_dna(index=0):
@@ -621,6 +627,83 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(error_of("run_cloning_evaluation", vector_index=2, insert_index=2, vector_left="EcoRI",
                                   vector_right="BamHI", insert_left="EcoRI", insert_right="BamHI")["message"],
                          "The insert must be another record than the vector.")
+
+
+class DigestPagingTests(unittest.TestCase):
+    def test_gel_bands_page_past_500(self):
+        start(f">long\n{random_dna(1_000_000)}\n", "long.fasta")
+        enzymes = ["EcoRI", "BamHI", "HindIII", "XhoI"]
+        view = call("run_digest", enzymes=enzymes, topology="linear")
+        digest = to_jsonable(api.restriction_digest(session_module.session.records[0], enzymes,
+                                                    topology="linear").data)
+        bands = to_jsonable(get_gel_band_prediction(digest))
+        self.assertGreater(len(bands), SHOWN)
+        self.assertEqual(view["data"]["gel_bands"]["total"], len(bands))
+        page = call("page", result_id=view["result_id"], field="gel_bands", offset=SHOWN, limit=SHOWN)
+        self.assertEqual(page, {"items": bands[SHOWN:2 * SHOWN], "total": len(bands)})
+
+    def test_type_iis_cuts_page_past_500(self):
+        filler = long_dna(40)
+        start(f">iis\n{''.join('GGTCTCA' + filler for _ in range(700))}\n", "iis.fasta")
+        view = call("run_digest", enzymes=["BsaI"], topology="linear")
+        cuts = [cut for cut in to_jsonable(api.restriction_digest(
+            session_module.session.records[0], ["BsaI"], topology="linear").data["cuts"]) if "strand" in cut]
+        self.assertGreater(len(cuts), SHOWN)
+        self.assertEqual(view["data"]["type_iis_cuts"], {"total": len(cuts), "first": cuts[:SHOWN]})
+        page = call("page", result_id=view["result_id"], field="type_iis_cuts", offset=SHOWN, limit=10)
+        self.assertEqual(page, {"items": cuts[SHOWN:SHOWN + 10], "total": len(cuts)})
+
+    def test_the_pageable_lists_go_with_their_result(self):
+        start()
+        first = call("run_digest", enzymes=["EcoRI", "HindIII"])
+        second = call("run_digest", enzymes=["EcoRI"])
+        self.assertEqual(error_of("page", result_id=first["result_id"], field="gel_bands", offset=0, limit=5)["kind"],
+                         "input")
+        self.assertEqual(call("page", result_id=second["result_id"], field="gel_bands", offset=0, limit=5)["total"], 1)
+        call("select_record", index=0)
+        self.assertEqual(error_of("page", result_id=second["result_id"], field="gel_bands", offset=0, limit=5)["kind"],
+                         "input")
+
+
+class PipelineSlotTests(unittest.TestCase):
+    """The terminal stores restriction results under one module key and cloning results under one; the web keeps
+    that: the newest result of the module is what the pipeline (and a report) holds."""
+
+    def test_digest_then_overview_leaves_the_overview(self):
+        start()
+        call("run_digest", enzymes=["EcoRI"])
+        overview = call("run_restriction_analysis", enzymes=["HindIII"])
+        stored = session_module.session.pipeline.results["restriction"]
+        self.assertEqual(len(stored), 1)
+        self.assertIs(stored[0], session_module.session.results[overview["result_id"]])
+        self.assertIn("restriction_map", stored[0].data)
+        # Both views keep their own result in the session.
+        self.assertEqual(sorted(key.rsplit("-", 1)[0] for key in session_module.session.results),
+                         ["restriction", "restriction_analysis"])
+
+    def test_overview_then_digest_leaves_the_digest(self):
+        start()
+        call("run_restriction_analysis", enzymes=["HindIII"])
+        digest = call("run_digest", enzymes=["EcoRI"])
+        stored = session_module.session.pipeline.results["restriction"]
+        self.assertEqual(len(stored), 1)
+        self.assertIs(stored[0], session_module.session.results[digest["result_id"]])
+        self.assertNotIn("restriction_map", stored[0].data)
+
+    def test_planner_then_design_leaves_the_design(self):
+        start_cloning()
+        call("run_cloning", vector_index=1, insert_index=2)
+        design = call("run_cloning_design", vector_index=1, insert_index=2, vector_enzyme="EcoRI",
+                      insert_enzyme="EcoRI")
+        stored = session_module.session.pipeline.results["cloning"]
+        self.assertEqual(len(stored), 1)
+        self.assertIs(stored[0], session_module.session.results[design["result_id"]])
+        self.assertEqual(stored[0].data["mode"], "single-enzyme")
+        evaluation = call("run_cloning_evaluation", vector_index=1, insert_index=2, vector_left="EcoRI",
+                          vector_right="BamHI", insert_left="EcoRI", insert_right="BamHI")
+        self.assertIs(session_module.session.pipeline.results["cloning"][0],
+                      session_module.session.results[evaluation["result_id"]])
+        self.assertEqual(len(session_module.session.pipeline.results["cloning"]), 1)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,9 @@ class Session:
     # wasm heap does not keep every run of the session. The pipeline keeps its own copy (store_result).
     results: dict[str, AnalysisResult] = field(default_factory=dict)
     params: dict[str, dict] = field(default_factory=dict)
+    # Lists a module derives from its result for the page (the digest's gel bands and Type IIS cuts), by result id
+    # and field name; `page` reads them like fields of the result and they go when their result goes.
+    extras: dict[str, dict[str, list]] = field(default_factory=dict)
     # ORFs of the last ORF run for the selected record, as JSON-safe dicts with keys.
     orf_run: Optional[str] = None
     orfs: list[dict] = field(default_factory=list)
@@ -135,6 +138,7 @@ def _select_record(index: int) -> dict:
     session.selected_index = index
     session.pipeline = pipeline
     session.results = {}
+    session.extras = {}
     session.orf_run = None
     session.orfs = []
     session.raw_orfs = {}
@@ -180,6 +184,7 @@ def _keep_result(module: str, result: AnalysisResult) -> str:
     prefix = f"{module}-"
     session.results = {key: value for key, value in session.results.items() if not key.startswith(prefix)}
     session.results[result_id] = result
+    session.extras = {key: value for key, value in session.extras.items() if key in session.results}
     return result_id
 
 
@@ -311,6 +316,8 @@ def page(result_id: str, field: str, offset: int, limit: int, fields: Optional[l
     orf_list = field == "orfs" and result_id == session.orf_run
     if orf_list:
         items = session.orfs  # the ORF list carries its keys; unchanged since plan 1
+    elif field in session.extras.get(result_id, {}):
+        items = session.extras[result_id][field]
     else:
         items = _resolve_field(_result_data(result_id), field)
         if isinstance(items, (set, frozenset)):
