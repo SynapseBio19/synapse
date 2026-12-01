@@ -341,6 +341,9 @@ statistics and islands, homopolymers, ambiguous IUPAC symbols,
 complement and reverse complement, GC and complexity profiles. Works for
 DNA; RNA is analyzed in module 3.
 
+*Web app:* the web version shows this module, including a sequence viewer
+and an IUPAC motif search (still in development, not published).
+
 ### ORF Analysis (2)
 
 Six-frame ORF search with any of the 27 NCBI genetic codes, start-codon
@@ -356,6 +359,9 @@ Transcription of the selected ORF or the whole sequence, composition,
 codon usage and the three-frame translation in the ORF's genetic code,
 Kozak context, hairpin screen, and the optional MFE structure.
 
+*Web app:* the web version has this module; its structure view states that
+the energy-based folding is available in the desktop/terminal version.
+
 ### Protein Analysis (4)
 
 From a selected ORF or a protein record: translation (ambiguous codons
@@ -363,6 +369,8 @@ give `?`), mass, pI, GRAVY, instability index, extinction coefficient,
 composition, hydropathy profile, and transmembrane and signal-peptide
 screens. The screens use the Kyte-Doolittle scale and are not
 predictions from TMHMM or SignalP.
+
+*Web app:* the web version has this module.
 
 ### Restriction & Cloning (5)
 
@@ -372,12 +380,17 @@ counted as a cut), linear and circular digests, fragment table, gel
 bands, end compatibility, and the cloning planner. Enzyme data:
 REBASE-checked (see METHODS.md).
 
+*Web app:* the web version has this module (restriction analysis, digest
+and gel, cloning analyses).
+
 ### Primer Design (6)
 
 Pair design with nearest-neighbor Tm, GC clamp, hairpin, self- and
 cross-dimer screens, amplicon limits and specificity against the loaded
 sequence. Three Tm models can be chosen (nearest-neighbor, Wallace,
 salt-adjusted).
+
+*Web app:* the web version has this module.
 
 ### Mutation & Variant Analysis (7)
 

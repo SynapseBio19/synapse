@@ -537,7 +537,7 @@ explicitly not implemented.
 
 ---
 
-## 19. Web application (Phase 11, plan 1; branch `web/01-foundation`, not published)
+## 19. Web application (Phase 11, plans 1 and 2; plan 2 on branch `web/02-modules`, not merged)
 
 Sections 1 to 18 describe the terminal software. This section lists what
 exists in the browser version under `web/`. It runs the same engine, so the
@@ -549,8 +549,15 @@ here state only the status of the web interface and the bridge.
 | Engine in the browser (Pyodide, Web Worker, cancel with restore) | all | Implemented | Execution-tested (Vitest, Playwright, `web/engine/tests`) | Self-hosted; no third-party host is contacted: the e2e test `web/tests/e2e/privacy.spec.ts` records every request of the page and its engine worker from boot through loading pUC19 and an ORF run and finds only same-origin ones. A fatal engine failure during a call restarts and restores the worker. |
 | Same results as native CPython | characterization scenarios | Implemented | Integration-tested: identity job, 636 scenarios inside Pyodide | 4 listed differences, all BLAST environment checks (paths, `os.link`); 0 unexpected. Run locally under Node, not in a browser page. |
 | Sequence loading (paste, file, examples), record switcher, type declaration | section 1, `core.alphabets` | Implemented | Execution-tested | Mirrors the terminal's type rules. |
-| Sequence overview with method and limits | section 2 | Implemented | Execution-tested | The sequence tab (viewer, motif search) is plan 2. |
-| ORF analysis (six-frame and circular maps, table, selection, CSV) | section 3 | Implemented | Execution-tested | Handing an ORF on to RNA or protein is plan 2. |
+| Sequence overview with method and limits | section 2 | Implemented | Execution-tested | The Sequence tab is listed below. |
+| ORF analysis (six-frame and circular maps, table, selection, CSV) | section 3 | Implemented | Execution-tested | The selected ORF feeds the RNA and Protein modules (plan 2). |
 | Autosave in the browser; project file (export, import, validation) | none | Implemented | Execution-tested | Not tested with browsers other than the one named in `docs/PHASE11_CONTINUATION.md`. |
-| RNA, protein, restriction, cloning, primer, mutation, variants, reports, literature, BLAST in the browser | sections 4 to 13 | Not implemented | Not applicable | Plans 2 to 4. CRISPR and the AI Experiment Planner stay excluded (owner decision). |
+| Sequence tab: virtualized viewer, ruler, complement, selection, FASTA download, IUPAC motif search | section 2, `core.api.find_motif` | Implemented | Execution-tested (genome scale: see `docs/PHASE11_CONTINUATION.md`) | Hands a selected range to the Primer module as its target. |
+| RNA analysis: overview, translation, features with paged hairpin screen, report, RNA sequence, structure tab | section 4 | Implemented | Execution-tested | The structure tab states that energy-based folding (ViennaRNA) is available in the desktop/terminal version; ViennaRNA is not shipped in the browser. |
+| Protein analysis (from a selected ORF or a protein record) | section 5 | Implemented | Execution-tested | |
+| Restriction analysis, restriction map, digest and gel, complete report | section 6 | Implemented | Execution-tested | The overview analysis and the digest start on a click; the overview analysis on a 4.6-Mb genome with 22 enzymes is a long run (measured in `docs/PHASE11_CONTINUATION.md`). RNA records are refused, as `core.api` does. |
+| Cloning analyses (planner, single-enzyme, two-enzyme strategy) | section 7 | Implemented | Execution-tested | The ranked list is capped at 100 strategies in the web. |
+| Primer design (pairs, restriction-site design, single primer) | section 8 | Implemented | Execution-tested | The web shows amplicon starts 1-based. |
+| Results of the new modules equal the native results | sections 2 to 8 | Implemented | Integration-tested: `identity-modules.spec.ts`, 16 cases, browser digest equals native digest | Run in Edge locally. |
+| Mutation, variants, reports, literature, BLAST in the browser | sections 9 to 13 | Not implemented | Not applicable | Plans 3 and 4. CRISPR and the AI Experiment Planner stay excluded (owner decision). |
 | Public website and deployment | none | Not implemented | Not applicable | Plan 5. |

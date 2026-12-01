@@ -3457,3 +3457,39 @@ characterization snapshots are unchanged; the Python suite passes as before.
   `docs/PHASE11_CONTINUATION.md`, "Test results").
 - Not done in this plan: the other analyses in the browser, the public
   website, BLAST and literature search from the browser, any deployment.
+
+## Phase 11, plan 2 – web analysis modules (2026-12-01)
+
+Branch `web/02-modules`, from `main` at `16761ac`; not merged. **No scientific
+result and no default changed.** The golden-master snapshots and the
+characterization snapshots are unchanged.
+
+- Added to the browser: the Sequence tab (virtualized viewer, IUPAC motif
+  search), RNA, Protein, Restriction & cloning (restriction overview, map,
+  digest and gel, complete report, cloning analyses) and Primer design (pairs,
+  restriction-site design, single primer).
+- New thin `core.api` wrappers, each with native tests against the engine
+  call the terminal makes: `find_motif`, `restriction_analysis`,
+  `design_cloning`, `evaluate_cloning`, `analyze_primer`.
+- Values the terminal computed inside `ui/` were moved, unchanged, into
+  UI-free functions (design section 6.3a): six protein interpretation values
+  (`analyses/_protein/interpretation.py`), `type_iis_cut_offsets`
+  (`analyses/_restriction/sites.py`), `target_interval`,
+  `resolve_enzyme_name` and `salt_model_description` (`analyses/_primer/`).
+  For each move, rendered terminal output was recorded before the move and is
+  identical after it.
+- Evidence that the browser engine gives the same results for the new
+  modules: 16 cases run in the browser and natively; the SHA-256 of each
+  complete result (without `created_at` and `python_version`) is equal.
+- Test counts of the final run: Python 777 (722 before; 5 skipped), bridge
+  174 (35 before), Vitest 333 (135 before), Playwright 62 in Edge (35
+  before), identity 636 scenarios (632 identical, 4 listed, 0 unexpected).
+- Genome scale (4.6-Mb genome, Edge, Windows 11, Intel Core Ultra 7 255HX,
+  16 GB): the restriction overview analysis with 22 enzymes did not finish
+  within 600 s; the other steps finished in 0.2 to 82 s. All figures and the
+  rest of the open points are in `docs/PHASE11_CONTINUATION.md`.
+- Six pre-existing issues of the terminal and the user guide were found and
+  not changed; they are listed in `docs/PHASE11_CONTINUATION.md`, "Findings
+  for the owner".
+- Not done: mutation and variants, reports and export, BLAST and literature
+  in the browser, the public website, deployment.

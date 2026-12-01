@@ -270,11 +270,12 @@ loudly, because the suite blocks the network.
   versions (`math.log2`, compensated `sum()` since 3.12); the snapshot
   comparison allows 1e-12.
 
-## 10. Web layer (`web/`, Phase 11, plan 1)
+## 10. Web layer (`web/`, Phase 11, plans 1 and 2)
 
 The browser version runs the unchanged Python package in the visitor's
-browser. Nothing under `analyses/`, `core/`, `ui/`, `fileio/` or `data/`
-was changed for it, and none of them imports web code. Design:
+browser. Plan 1 changed nothing under `analyses/`, `core/`, `ui/`, `fileio/`
+or `data/`; the few changes of plan 2 are listed under "Plan 2" below. None
+of these packages imports web code. Design:
 `docs/superpowers/specs/2026-11-26-web-app-design.md`; measurements that
 led to it: `docs/superpowers/specs/2026-11-26-spike-findings.md`.
 
@@ -284,7 +285,7 @@ web/
   src/app/              Svelte application (shell, modules, state, persistence)
     engine/             EngineClient (page side), engine.worker.ts, protocol.ts
     state/              session store (the one place that calls the engine)
-    modules/            overview/, orf/ (one folder per analysis view)
+    modules/            overview/, sequence/, orf/, rna/, protein/, restriction/, primer/ (one folder per module)
     persistence/        autosave (IndexedDB), project file (.synapse.json)
   engine/synapse_bridge/  Python side of the bridge (runs inside Pyodide)
   engine/identity/      the identity job (run.mjs, expected_differences.json)
@@ -352,7 +353,67 @@ web/
 - **Tests of the web layer.** Native: `web/engine/tests`. Vitest:
   `web/tests/unit`. Playwright: `web/tests/e2e` (includes an axe
   accessibility scan of the main views).
-- **Limits of plan 1.** Two analysis views exist (sequence overview and
-  ORFs). The other analyses, the public website pages, BLAST and
-  literature search from the browser follow in plans 2 to 5
+- **Limits of plan 1.** Two analysis views existed (sequence overview and
+  ORFs); plan 2 added the modules below. The public website pages, BLAST
+  and literature search from the browser follow in plans 3 to 5
   (`docs/PHASE11_CONTINUATION.md`).
+
+### Plan 2: analysis modules
+
+Plan 2 (branch `web/02-modules`, not merged) adds the Sequence tab of the
+overview module and the RNA, Protein, Restriction & cloning and Primer
+design modules, each with its own bridge file and Svelte folder. Mutation
+and variants, reports and export, and CRISPR are not in the browser.
+
+- **Bridge modules and registered functions.**
+  `modules_sequence.py`: `sequence_window`, `run_motif`.
+  `modules_rna.py`: `run_rna`, `rna_structure`. `session.py` gained
+  `text_window` (windows of a record's text).
+  `modules_protein.py`: `run_protein`.
+  `modules_restriction.py`: `enzymes`, `run_restriction_analysis`,
+  `run_digest`, `run_cloning`, `run_cloning_design`,
+  `run_cloning_evaluation`.
+  `modules_primer.py`: `primer_config_defaults`, `primer_sites`,
+  `run_primers`, `run_primers_site`, `analyze_primer`,
+  `primer_binding_sites`. `digests.py`: `result_digest`, the digest of a
+  whole result that the browser-equals-native test compares. The bridge still never
+  imports `ui/`.
+- **Paging.** The registered function `page(field, fields)` returns a
+  window of a stored result's list field (500 rows per message by default).
+  Every run function stores its result with the latest-result slot of its
+  module and trims the pipeline slot it shares; a cancel or restore drops
+  every engine-held result that the restore did not recreate, and the page
+  recomputes it on demand (`ensure`) or offers "Run again".
+- **Currency of a result.** The session store shows a result only for the
+  input it ran with: the record hash, and for the ORF-dependent modules
+  (RNA, structure, protein) the selected ORF and genetic code; for
+  restriction and cloning the run parameters and the hash of every record
+  read.
+- **New `core.api` wrappers** (thin; each returns an `AnalysisResult` and is
+  tested natively): `find_motif` (IUPAC motif search, over
+  `analyses/_sequence/motif.py`), `restriction_analysis` (over
+  `analyses.restriction.analyze_restriction` and `create_restriction_map`,
+  the terminal's overview, map and report), `design_cloning` (over
+  `analyze_cloning`, the terminal's single-enzyme analysis),
+  `evaluate_cloning` (over `evaluate_cloning_strategy`, the two-enzyme
+  strategy analysis), `analyze_primer` (over
+  `analyze_primer_professional`, the single-primer analysis). The existing
+  `restriction_digest`, `plan_cloning`, `binding_features` and
+  `rna_secondary_structure` are used as they were.
+- **Values moved out of `ui/` into UI-free functions** (design section
+  6.3a; the terminal's output is unchanged and covered by terminal
+  snapshot tests): six protein interpretation values to
+  `analyses/_protein/interpretation.py`; `type_iis_cut_offsets` to
+  `analyses/_restriction/sites.py`; `target_interval`,
+  `resolve_enzyme_name` and `salt_model_description` to
+  `analyses/_primer/`. No scientific result and no golden-master snapshot
+  changed.
+- **Coordinates.** The engine keeps 0-based positions in places and 1-based
+  in others; the page shows every position 1-based inclusive. Which field
+  is which base is recorded per module in
+  `docs/superpowers/plans/2026-11-30-web-02-inventory.md`.
+- **Tests.** Besides the module e2e tests, `identity-modules.spec.ts` runs
+  16 cases in the browser and natively and compares digests of the results;
+  `genome-scale.spec.ts` runs the modules on the 4.6-Mb genome when the
+  cached file is present (otherwise on a generated 1-Mb sequence) and
+  records run times (`docs/PHASE11_CONTINUATION.md`).
