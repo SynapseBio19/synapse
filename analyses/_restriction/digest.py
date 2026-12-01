@@ -10,7 +10,7 @@ from data.restriction_enzymes import (
 
 from analyses._restriction.sites import (
     analyze_enzyme,
-    analyze_restriction_site,
+    _enzyme_site_records,
     calculate_cut_positions,
     find_restriction_site_matches,
     find_restriction_sites,
@@ -37,17 +37,21 @@ def create_restriction_map(sequence, enzyme_names=None, topology="linear"):
         if get_restriction_enzyme(enzyme_name) is None:
             continue
 
-        for match in find_restriction_site_matches(
+        matches = find_restriction_site_matches(
             sequence,
             enzyme_name,
             topology=topology,
-        ):
-            site = analyze_restriction_site(
+        )
+        for match, site in zip(
+            matches,
+            _enzyme_site_records(
                 sequence,
                 enzyme_name,
-                match["position"],
-                topology=topology,
-            )
+                get_restriction_enzyme(enzyme_name),
+                topology,
+                matches,
+            ),
+        ):
             site["wraps_origin"] = match["wraps_origin"]
             sites.append(site)
 

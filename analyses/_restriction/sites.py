@@ -469,6 +469,128 @@ def _site_match_for_position(sequence, site_position, recognition):
     )
 
 
+def _overhang_validated(search_space, site_position, enzyme):
+    """get_overhang_sequence for a sequence that is already validated.
+
+    Identical to get_overhang_sequence() without re-validating (and
+    re-normalizing) the whole sequence, which made every site cost
+    O(sequence length).
+    """
+    cuts = calculate_cut_positions(site_position, enzyme)
+
+    top_cut = cuts["top_cut"]
+    bottom_cut = cuts["bottom_cut"]
+
+    if (
+        enzyme.get("is_blunt", False)
+        or top_cut == bottom_cut
+    ):
+        return ""
+
+    start = min(top_cut, bottom_cut)
+    end = max(top_cut, bottom_cut)
+
+    if start < 0 or end > len(search_space):
+        raise ValueError(
+            "Restriction cut coordinates fall outside the supplied sequence."
+        )
+
+    return search_space[start:end]
+
+
+def _site_record_validated(sequence, search_space, enzyme, enzyme_name,
+                           recognition, site_position, circular, match):
+    """The analyze_restriction_site() result for a site of a validated sequence.
+
+    ``sequence`` is the validated, normalized sequence, ``search_space`` the
+    sequence (plus the origin overlap when circular) and ``match`` the
+    site's entry of find_restriction_site_matches() (or None). Nothing here
+    depends on the sequence length except slicing the overhang.
+    """
+    length = len(sequence)
+
+    cuts = calculate_cut_positions(
+        site_position,
+        enzyme,
+    )
+
+    overhang = _overhang_validated(
+        search_space,
+        site_position,
+        enzyme,
+    )
+
+    is_blunt = bool(
+        enzyme.get("is_blunt", False)
+        or cuts["top_cut"] == cuts["bottom_cut"]
+    )
+
+    overhang_type = str(
+        enzyme.get(
+            "overhang_type",
+            "Blunt" if is_blunt else "Unknown",
+        )
+    )
+
+    site_end = site_position + len(recognition)
+    top_cut = cuts["top_cut"]
+    bottom_cut = cuts["bottom_cut"]
+    if circular:
+        site_end = (site_end - 1) % length + 1
+        top_cut %= length
+        bottom_cut %= length
+
+    return {
+        "enzyme": enzyme_name,
+        "recognition_sequence": recognition,
+        "site_position": site_position + 1,
+        "site_position_0based": site_position,
+        "site_end": site_end,
+        "site_end_1based": site_end,
+        "top_cut": top_cut + 1,
+        "top_cut_0based": top_cut,
+        "bottom_cut": bottom_cut + 1,
+        "bottom_cut_0based": bottom_cut,
+        "overhang_type": overhang_type,
+        "overhang_length": cuts["overhang_length"],
+        "overhang_sequence": overhang,
+        "is_blunt": is_blunt,
+        "cut_type": "Blunt" if is_blunt else "Sticky",
+        "match_status": (
+            match["status"] if match else "UNKNOWN"
+        ),
+        "ambiguity_dependent": bool(
+            match and match["status"] == "POSSIBLE"
+        ),
+    }
+
+
+def _enzyme_site_records(sequence, enzyme_name, enzyme, topology, matches):
+    """analyze_restriction_site() for every match of one enzyme, validating once.
+
+    ``sequence`` must be validated and normalized and ``matches`` the result
+    of find_restriction_site_matches() for it. Every match is a window the
+    scan found, so the compatibility check of analyze_restriction_site()
+    holds by construction, and the match is known without searching the
+    list (positions are unique).
+    """
+    recognition = _normalize_restriction_sequence(
+        enzyme.get("recognition_sequence", "")
+    )
+    circular = str(topology).lower() == "circular"
+    search_space = sequence
+    if circular and len(sequence) >= len(recognition):
+        search_space = sequence + sequence[:len(recognition) - 1]
+
+    return [
+        _site_record_validated(
+            sequence, search_space, enzyme, enzyme_name, recognition,
+            match["position"], circular, match,
+        )
+        for match in matches
+    ]
+
+
 def analyze_restriction_site(sequence, enzyme_name, site_position, topology="linear"):
     """Complete coordinate-safe analysis of one restriction site.
 
@@ -522,60 +644,10 @@ def analyze_restriction_site(sequence, enzyme_name, site_position, topology="lin
         None,
     )
 
-    cuts = calculate_cut_positions(
-        site_position,
-        enzyme,
+    return _site_record_validated(
+        sequence, search_space, enzyme, enzyme_name, recognition,
+        site_position, circular, match,
     )
-
-    overhang = get_overhang_sequence(
-        search_space,
-        site_position,
-        enzyme,
-    )
-
-    is_blunt = bool(
-        enzyme.get("is_blunt", False)
-        or cuts["top_cut"] == cuts["bottom_cut"]
-    )
-
-    overhang_type = str(
-        enzyme.get(
-            "overhang_type",
-            "Blunt" if is_blunt else "Unknown",
-        )
-    )
-
-    site_end = site_position + len(recognition)
-    top_cut = cuts["top_cut"]
-    bottom_cut = cuts["bottom_cut"]
-    if circular:
-        site_end = (site_end - 1) % length + 1
-        top_cut %= length
-        bottom_cut %= length
-
-    return {
-        "enzyme": enzyme_name,
-        "recognition_sequence": recognition,
-        "site_position": site_position + 1,
-        "site_position_0based": site_position,
-        "site_end": site_end,
-        "site_end_1based": site_end,
-        "top_cut": top_cut + 1,
-        "top_cut_0based": top_cut,
-        "bottom_cut": bottom_cut + 1,
-        "bottom_cut_0based": bottom_cut,
-        "overhang_type": overhang_type,
-        "overhang_length": cuts["overhang_length"],
-        "overhang_sequence": overhang,
-        "is_blunt": is_blunt,
-        "cut_type": "Blunt" if is_blunt else "Sticky",
-        "match_status": (
-            match["status"] if match else "UNKNOWN"
-        ),
-        "ambiguity_dependent": bool(
-            match and match["status"] == "POSSIBLE"
-        ),
-    }
 
 
 def analyze_enzyme(sequence, enzyme_name, topology="linear"):
@@ -594,15 +666,13 @@ def analyze_enzyme(sequence, enzyme_name, topology="linear"):
         topology=topology,
     )
 
-    sites = [
-        analyze_restriction_site(
-            sequence,
-            enzyme_name,
-            match["position"],
-            topology=topology,
-        )
-        for match in matches
-    ]
+    sites = _enzyme_site_records(
+        sequence,
+        enzyme_name,
+        enzyme,
+        topology,
+        matches,
+    )
 
     confirmed_count = sum(
         site["match_status"] == "CONFIRMED"
