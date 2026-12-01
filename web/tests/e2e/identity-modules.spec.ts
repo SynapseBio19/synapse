@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The browser computes exactly what the native engine computes, module by module: each case runs on the same input
+// natively (web/engine/identity/native_digests.py, through tests/e2e/native.ts) and in the browser's engine, and the
+// SHA-256 of the canonical JSON of the complete AnalysisResult (without created_at and python_version, the spike's
+// method) must be equal. A case that differs is a failure to investigate, never one to adjust.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "@playwright/test";
+import { nativeEngine, renderedMenuPair } from "./native";
+
+const PUC19_PATH = fileURLToPath(new URL("../../../data/examples/pUC19.fasta", import.meta.url));
+
+// The native engine runs the identity script; its digests are the expected values of every case.
+function nativeDigests(pucPath: string, pairPath: string): Record<string, string> {
+  return nativeEngine(
+    `
+import json, runpy, sys
+module = runpy.run_path("web/engine/identity/native_digests.py")
+print(json.dumps(module["digests"](sys.argv[1], sys.argv[2])))
+`,
+    pucPath, pairPath,
+  );
+}
+
+const tempDirs: string[] = [];
+test.afterEach(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+test("every new module's result in the browser has the digest of the native result", async ({ page }) => {
+  test.setTimeout(420_000);
+  const puc19 = readFileSync(PUC19_PATH, "utf-8");
+  const { vector, insert } = renderedMenuPair();
+  const pair = `>vec\n${vector}\n>ins\n${insert}\n`;
+  const dir = mkdtempSync(join(tmpdir(), "synapse-identity-"));
+  tempDirs.push(dir);
+  const pairPath = join(dir, "pair.fasta");
+  writeFileSync(pairPath, pair);
+  const native = nativeDigests(PUC19_PATH, pairPath);
+
+  await page.goto("/app?test=1");
+  await expect(page.locator('[data-testid="engine-status"]')).toHaveText("ready", { timeout: 60_000 });
+
+  const browser = await page.evaluate(async ({ puc19, pair }) => {
+    const engine = (window as any).__engine;
+    const out: Record<string, any> = {};
+    // Runs one bridge call and records the digest of the exact AnalysisResult the engine returned for it.
+    const run = async (key: string, fn: string, args: object = {}) => {
+      const view = await engine.call(fn, args);
+      out[key] = await engine.call("result_digest", { result_id: view.result_id });
+      return view;
+    };
+    await engine.call("load_text", { filename: "pUC19.fasta", text: puc19 }); // record 0
+    await engine.call("load_text", { filename: "pair.fasta", text: pair }); // records 1 (vector) and 2 (insert)
+    await engine.call("select_record", { index: 0 });
+
+    await run("motif", "run_motif", { pattern: "GAATTC", both_strands: true });
+    const orfs = await run("orfs", "run_orfs", { genetic_code: 11 });
+    // The whole record first (no ORF selected), then the selected ORF 1.
+    await run("rna_whole", "run_rna");
+    await run("rna_structure_whole", "run_rna_structure");
+    await engine.call("select_orf", { key: orfs.data.orfs[0].key });
+    await run("rna_orf", "run_rna");
+    await run("rna_structure_orf", "run_rna_structure");
+    await run("protein_orf1", "run_protein");
+
+    await run("digest_circular", "run_digest", { enzymes: ["EcoRI", "HindIII"], topology: "circular" });
+    await run("restriction_analysis", "run_restriction_analysis", { enzymes: ["EcoRI", "HindIII"], topology: "circular" });
+
+    await run("cloning_planner", "run_cloning", { vector_index: 1, insert_index: 2, top_n: 5 });
+    await run("cloning_design", "run_cloning_design", { vector_index: 1, insert_index: 2, vector_enzyme: "EcoRI", insert_enzyme: "EcoRI" });
+    await run("cloning_evaluation", "run_cloning_evaluation", {
+      vector_index: 1, insert_index: 2, vector_left: "EcoRI", vector_right: "BamHI", insert_left: "EcoRI", insert_right: "BamHI",
+    });
+
+    const pairs = await run("primers_380_480", "run_primers", { target_start: 380, target_end: 480 });
+    const none = await run("primers_396_447", "run_primers", { target_start: 396, target_end: 447 });
+    const sites = await engine.call("primer_sites", { enzyme: "EcoRI" });
+    await run("primers_site", "run_primers_site", { enzyme: "EcoRI", site_start: sites.sites[0].site_start });
+    const forward = pairs.data.ranked_pairs.first[0].pair.forward.sequence;
+    await run("primer_single", "analyze_primer", { sequence: forward });
+    out._forward_primer = forward;
+    out._pairs_396_447 = none.data.ranked_pairs.total;
+    return out;
+  }, { puc19, pair });
+
+  // R20: the target 396-447 has no pair; both sides digest that empty design.
+  expect(browser._pairs_396_447).toBe(0);
+  // The single primer is the first pair's forward primer, on both sides.
+  expect(browser._forward_primer).toBe(native._forward_primer);
+
+  const cases = Object.keys(native).filter((key) => !key.startsWith("_"));
+  expect(cases.length).toBe(16);
+  expect(Object.keys(browser).filter((key) => !key.startsWith("_")).sort()).toEqual([...cases].sort());
+  for (const key of cases) {
+    // Soft: one failing case does not hide the others.
+    expect.soft(browser[key], `digest of ${key}`).toBe(native[key]);
+  }
+});
