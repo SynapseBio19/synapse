@@ -745,7 +745,7 @@ describe("Session shared foundations", () => {
     const client = genericClient();
     const session = new Session(client);
     await session.loadText("a.fasta", ">a\nACGT\n");
-    const modules = ["rna", "rna_structure", "protein", "restriction", "cloning", "primer", "primer_site", "primer_single", "motif"] as const;
+    const modules = ["rna", "rna_structure", "protein", "restriction", "restriction_analysis", "cloning", "cloning_design", "cloning_evaluation", "primer", "primer_site", "primer_single", "motif"] as const;
     for (const module of modules) {
       const view = await session.run(module, { x: 1 });
       expect(view?.result_id).toBe(`run_${module}-1`);
@@ -1058,5 +1058,122 @@ describe("Session: RNA module", () => {
     client.call = async () => { throw new EngineError("input", "No result with id gone."); };
     expect(await session.textWindow("gone", "rna", 0, 10)).toBeNull();
     expect(session.notices.map((n) => n.text)).toEqual(["No result with id gone."]);
+  });
+});
+
+describe("Session: Restriction & cloning", () => {
+  type Gate = { fn: string; release: () => void };
+  /** Gated runs: each restriction / cloning run waits for `release(fn)`. */
+  function gatedClient() {
+    let selectedOrf: string | null = null;
+    const calls: { fn: string; args: Record<string, unknown> }[] = [];
+    const gates: Gate[] = [];
+    let runs = 0;
+    const client = {
+      calls,
+      setRestoreState: vi.fn(),
+      cancel: vi.fn(async () => {}),
+      release(fn: string) { gates.splice(gates.findIndex((g) => g.fn === fn), 1)[0]?.release(); },
+      async call(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {
+        calls.push({ fn, args });
+        if (fn === "load_text") return { records: [info(0, "a"), info(1, "b", { sha256: "y" })] };
+        if (fn === "select_record") return args.index === 0 ? info(0, "a") : info(1, "b", { sha256: "y" });
+        if (fn === "list_records") return { records: [info(0, "a"), info(1, "b", { sha256: "y" })], selected_record: 0 };
+        if (fn === "session_state") return { records: 2, selected_orf_key: selectedOrf, params: {} };
+        if (fn === "select_orf") {
+          selectedOrf = (args.key as string | null) ?? null;
+          return selectedOrf === null ? null : { key: selectedOrf, genetic_code: 11 };
+        }
+        if (/^run_(restriction|cloning)/.test(fn)) {
+          runs += 1;
+          const id = `${fn}-${runs}`;
+          await new Promise<void>((resolve) => gates.push({ fn, release: resolve }));
+          return { result_id: id, module: fn, data: {} };
+        }
+        throw new Error(`unexpected ${fn}`);
+      },
+    };
+    return client;
+  }
+
+  const RUNS = [
+    ["restriction", "ensureRestriction", "run_restriction", { enzymes: ["EcoRI", "HindIII"], topology: "circular" }],
+    ["restriction_analysis", "ensureRestrictionAnalysis", "run_restriction_analysis", { enzymes: null, topology: "linear" }],
+    ["cloning", "ensureCloning", "run_cloning", { vector_index: 0, insert_index: 1, top_n: 5 }],
+    ["cloning_design", "ensureCloningDesign", "run_cloning_design", { vector_index: 0, insert_index: 1, vector_enzyme: "EcoRI", insert_enzyme: "EcoRI" }],
+    ["cloning_evaluation", "ensureCloningEvaluation", "run_cloning_evaluation",
+      { vector_index: 0, insert_index: 1, vector_left: "EcoRI", vector_right: "BamHI", insert_left: "EcoRI", insert_right: "BamHI" }],
+  ] as const;
+
+  for (const [module, ensure, fn, params] of RUNS) {
+    it(`${ensure} runs ${fn} once for concurrent callers with the same settings, again for other settings`, async () => {
+      const client = gatedClient();
+      const session = new Session(client);
+      await session.loadText("a.fasta", ">a\nACGT\n");
+      const first = (session as any)[ensure](params);
+      const second = (session as any)[ensure](params);
+      const other = (session as any)[ensure]({ ...params, extra: 1 });
+      expect(client.calls.filter((c) => c.fn === fn).map((c) => c.args)).toEqual([params, { ...params, extra: 1 }]);
+      client.release(fn);
+      client.release(fn);
+      const [a, b] = await Promise.all([first, second, other]);
+      expect(a).toBe(b);
+      expect(session.statusOf(module)).toBe("done");
+      expect(session.hasCurrent(module)).toBe(true);
+    });
+
+    it(`${module}: the result does not read the selected ORF`, async () => {
+      const client = gatedClient();
+      const session = new Session(client);
+      await session.loadText("a.fasta", ">a\nACGT\n");
+      const pending = (session as any)[ensure](params);
+      client.release(fn);
+      await pending;
+      await session.selectOrf("--3:1625-2485");
+      expect(session.hasCurrent(module)).toBe(true);
+      await session.selectOrf(null);
+      expect(session.hasCurrent(module)).toBe(true);
+    });
+
+    it(`${module}: a cancel drops the result the engine no longer holds; a record switch makes it stale`, async () => {
+      const client = gatedClient();
+      const session = new Session(client);
+      await session.loadText("a.fasta", ">a\nACGT\n");
+      const pending = (session as any)[ensure](params);
+      client.release(fn);
+      await pending;
+      expect(session.results[module]?.result_id).toMatch(new RegExp(`^${fn}-`));
+      await session.cancel();
+      expect(session.results[module]).toBeUndefined();
+      expect(session.hasCurrent(module)).toBe(false);
+      expect(session.statusOf(module)).toBe("idle");
+      const again = (session as any)[ensure](params);
+      client.release(fn);
+      await again;
+      expect(session.hasCurrent(module)).toBe(true);
+      await session.selectRecord(1);
+      expect(session.hasCurrent(module)).toBe(false);
+    });
+  }
+
+  it("the overview analysis and the digest are separate runs: neither starts or replaces the other", async () => {
+    const client = gatedClient();
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    const analysis = session.ensureRestrictionAnalysis({});
+    const digest = session.ensureRestriction({ enzymes: ["EcoRI"] });
+    expect(client.calls.map((c) => c.fn).filter((f) => f.startsWith("run_") && f !== "run_overview")).toEqual([
+      "run_restriction_analysis", "run_restriction",
+    ]);
+    client.release("run_restriction");
+    await digest;
+    expect(session.hasCurrent("restriction")).toBe(true);
+    expect(session.statusOf("restriction_analysis")).toBe("running");
+    expect(session.hasCurrent("restriction_analysis")).toBe(false);
+    client.release("run_restriction_analysis");
+    await analysis;
+    expect(session.hasCurrent("restriction_analysis")).toBe(true);
+    expect(session.results.restriction.result_id).toMatch(/^run_restriction-/);
+    expect(session.results.restriction_analysis.result_id).toMatch(/^run_restriction_analysis-/);
   });
 });

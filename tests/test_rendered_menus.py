@@ -793,5 +793,47 @@ class ProteinViewSnapshotTests(unittest.TestCase):
                 self.assertIn(label, text)
 
 
+# ----------------------------------------------------------------------
+# The restriction enzyme lists, rendered (web plan 2, task 7)
+# ----------------------------------------------------------------------
+# Snapshot of the terminal's enzyme lists, written from the code before the Type IIS cut notation "(n/m)" moved
+# from ui/restriction_menu.py into analyses/_restriction/sites.py (type_iis_cut_offsets, design §6.3a). Both lists
+# print every enzyme, so every Type IIS entry reaches the moved arithmetic. Rewrite it only with a reason:
+# SYNAPSE_UPDATE_TERMINAL_SNAPSHOT=1.
+RESTRICTION_ENZYME_LISTS_SNAPSHOT = PROJECT_ROOT / "tests" / "fixtures" / "terminal" / "restriction_enzyme_lists.json"
+
+
+def restriction_enzyme_list_outputs():
+    """Rendered enzyme lists: Type II only (overview, map, report) and with Type IIS (digest & gel)."""
+    return {
+        "type_ii": Session(["0"]).run(restriction_menu._synapse_ui_select_enzymes).output,
+        "with_type_iis": Session(["0"]).run(lambda: restriction_menu._synapse_ui_select_enzymes(
+            allow_all=False, minimum=1, include_type_iis=True)).output,
+    }
+
+
+class RestrictionEnzymeListSnapshotTests(unittest.TestCase):
+    def test_the_enzyme_lists_print_what_they_printed_before_the_move(self):
+        import json
+        outputs = restriction_enzyme_list_outputs()
+        if os.environ.get("SYNAPSE_UPDATE_TERMINAL_SNAPSHOT") == "1":
+            RESTRICTION_ENZYME_LISTS_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
+            RESTRICTION_ENZYME_LISTS_SNAPSHOT.write_bytes(
+                (json.dumps(outputs, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
+        expected = json.loads(RESTRICTION_ENZYME_LISTS_SNAPSHOT.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(outputs), sorted(expected))
+        for name, text in outputs.items():
+            with self.subTest(scenario=name):
+                self.assertNotIn("Traceback", text)
+                self.assertEqual(text, expected[name])
+
+    def test_every_type_iis_enzyme_is_listed_with_its_cut_notation(self):
+        from data.restriction_enzymes import TYPE_IIS_ENZYMES
+        text = restriction_enzyme_list_outputs()["with_type_iis"]
+        for name in TYPE_IIS_ENZYMES:
+            with self.subTest(enzyme=name):
+                self.assertRegex(text, rf"\d+\. {name} +[ACGT]+\(\d+/\d+\)")
+
+
 if __name__ == "__main__":
     unittest.main()

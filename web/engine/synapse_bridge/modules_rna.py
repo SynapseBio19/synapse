@@ -36,7 +36,8 @@ RNA_PROTEINS = ("translation_frames.frames.*.protein", "translation_frames.best_
 
 def _replace(node: Any, parts: list[str], convert: Callable[[Any], Any]) -> Any:
     """A copy of `node` with the value at `parts` replaced by `convert(value)`; everything off the path is
-    shared, nothing is mutated. A path that is absent (or None) is left as it is."""
+    shared, nothing is mutated. A path that is absent (or None) is left as it is. "*" stands for every item of a
+    list or every value of a dict."""
     if not parts:
         return convert(node)
     head, rest = parts[0], parts[1:]
@@ -46,6 +47,8 @@ def _replace(node: Any, parts: list[str], convert: Callable[[Any], Any]) -> Any:
         return copy
     if head == "*" and isinstance(node, (list, tuple)):
         return [_replace(item, rest, convert) for item in node]
+    if head == "*" and isinstance(node, dict):
+        return {key: _replace(item, rest, convert) for key, item in node.items()}
     return node
 
 

@@ -263,3 +263,184 @@ Lists, as `{"total": n, "first": [≤ 500 items]}`, read through `page(result_id
 
 Result of the inventory: six values were computed only in `ui/` and are moved (`analyses/_protein/interpretation.py`);
 `ui/protein_menu.py` calls them and prints what it printed before.
+
+## Restriction & cloning
+
+Terminal entries (`synapse_gen/app.py` 463–466, `ui/restriction_menu.py` `run_restriction_cloning_ui`, line 521): the
+selected record (an RNA record read in the DNA alphabet) with its topology goes to `run_restriction_analysis_ui`
+(line 469, four views) or `ui/cloning_menu.py` `run_cloning_analysis_ui` (line 961, three analyses, the insert chosen
+from the records of the same file). The bridge (`web/engine/synapse_bridge/modules_restriction.py`) calls the
+`core.api` wrappers added for this module, each a thin call of the engine function the terminal calls (native tests:
+`tests/test_api_restriction_cloning.py`; every result equals the direct engine call):
+
+| Bridge function (store run id) | `core.api` | Engine call the terminal makes | Terminal view |
+|---|---|---|---|
+| `enzymes()` | none (engine database) | `RESTRICTION_ENZYMES`, `TYPE_IIS_ENZYMES` | enzyme lists (`_synapse_ui_select_enzymes`, line 167) |
+| `run_restriction_analysis` ("restriction_analysis") | `restriction_analysis` | `analyze_restriction(dna, enzymes, topology)` (lines 273, 446) | Restriction Overview, Restriction Map, Complete Restriction Report |
+| `run_digest` ("restriction", alias `run_restriction`) | `restriction_digest` + the bridge's `get_gel_band_prediction(digest)` | `get_digest_prediction` = `perform_digest`, `get_gel_band_prediction` (lines 360–365) | Digest & Gel Analysis |
+| `run_cloning` ("cloning") | `plan_cloning(top_n)` | `automatic_cloning_planner(v, i, top_n=1 or n, vector_topology, insert_topology)` (cloning_menu 739) | Find best strategy, Show top strategies |
+| `run_cloning_design` ("cloning_design") | `design_cloning` | `analyze_cloning(v, i, E, E, ...)` (797) | Single-Enzyme Analysis, "Select enzyme" |
+| `run_cloning_evaluation` ("cloning_evaluation") | `evaluate_cloning` | `evaluate_cloning_strategy(v, i, vl, vr, il, ir, ...)` (936) | Two-Enzyme Strategy Analysis |
+
+`api.restriction_digest(...).data` and the terminal's digest are equal (bridge test); the overview's `digest` equals the
+digest of the same enzymes; `plan_cloning(top_n=n)` equals `automatic_cloning_planner(top_n=n)`, and the best of
+`top_n=1` equals the best of `top_n=5`. `plan_cloning(enzymes=[E])` is not the single-enzyme analysis (it searches
+two-end architectures only and reports "NO STRATEGY COULD BE EVALUATED" for one enzyme), so "Select enzyme" has its own
+wrapper. Restriction and cloning share no ORF input: the five run ids are not ORF-dependent. The overview analysis
+(`restriction_analysis`) is its own cancelable run, separate from the fast digest, with no size limit (the engine takes
+minutes on a bacterial genome); a cancel restarts the engine and the store drops the five results (R6).
+
+### What the terminal adds to the engine's data
+
+| Added value | Source | Action |
+|---|---|---|
+| Gel bands | `get_gel_band_prediction(digest)` (`analyses/_restriction/digest.py:calculate_gel_bands`) | none: the bridge calls it on the api's digest, as the terminal does (`gel_bands`, equal to the overview's own `gel_bands` for the same enzymes) |
+| Methylation note per chosen enzyme (digest view) | `get_restriction_enzyme(name)["methylation_note"]` | none: bridge `methylation_notes` {enzyme: note} for the chosen Type II enzymes that have one |
+| Type IIS cut table (digest view) | the digest's `cuts` that carry a `strand` | none: bridge `type_iis_cuts` (same cut records, first 500; all cuts page from `cuts`) |
+| Design reasons (planner best, two-enzyme report) | `get_design_reasons(analysis)` (`analyses/_cloning/summary.py`: `score.reasons` and `warnings`) | none: bridge `design_reasons` {positive, warnings}; `None` without a best strategy |
+| Vector and insert context lines (name, length, topology) | `_cloning_ui_print_sequence_context`, the record | none: bridge `vector_record`, `insert_record` {index, identifier, length, topology} |
+| Source line of the restriction views (header, length, topology) | the record | none: the page's record info; `topology` of the run is in `parameters` |
+
+### Values computed in `ui/restriction_menu.py` (moved, design §6.3a)
+
+One: the Type IIS cut notation "(n/m)" printed after the recognition site in the digest's enzyme list
+(`cut_top - size`, `cut_bottom - size`). Moved into `analyses/_restriction/sites.py` as `type_iis_cut_offsets(enzyme)`
+(exported by `analyses.restriction`); the terminal calls it and `enzymes()` carries it as `cut_offsets`. The terminal's
+two enzyme lists were recorded before the move in `tests/fixtures/terminal/restriction_enzyme_lists.json`;
+`tests/test_rendered_menus.py` (`RestrictionEnzymeListSnapshotTests`) proves them identical after it. Native test:
+`tests/test_restriction_cut_offsets.py`. Nothing in `ui/cloning_menu.py` computes a value (the report printers read
+engine fields; the architecture drawing prints the left/right enzymes and the orientation).
+
+### Large fields replaced in the view
+
+Lists, as `{"total": n, "first": [≤ 500 items]}`, read through `page(result_id, <path>, offset, limit)`:
+- overview/map/report: `restriction_map`, `enzyme_results.<enzyme>.sites`, `digest.cuts`, `digest.cut_positions`,
+  `digest.fragments`, `digest.possible_cuts`, `gel_bands`, `internal_sites.<i>.positions`,
+  `sequence_status.ambiguous_positions`, `sequence_status.invalid_positions`;
+- digest: `cuts`, `cut_positions`, `fragments`, `possible_cuts`, plus the bridge's `gel_bands` and `type_iis_cuts`
+  (these two are cut at 500 and not paged: the bands are the largest first, and the table lists the first 500 Type IIS
+  cuts);
+- planner: `strategies`, `valid_strategies`, and in `best`, `strategies.<i>` and `valid_strategies.<i>` the
+  `{vector,insert}_definition.{left,right}_analysis.{sites,possible_sites,site_matches}`,
+  `{vector,insert}_internal_sites.additional_sites`, `digest.{vector,insert}.{cuts,unique_cut_positions,fragments}`;
+  `{vector,insert}_validation.{invalid_positions,invalid_symbols,ambiguous_symbols}`;
+  `diagnostics.{vector,insert}.enzyme_diagnostics.<i>.{sites,possible_sites}`;
+- single-enzyme analysis: `{vector,insert}.{sites,possible_sites,site_matches}`, the validation lists;
+- two-enzyme analysis: the strategy lists of the planner record, the validation lists.
+
+Texts, as `{"total": n, "first": ≤ 500 characters}`, read through `text_window`: `sequence_status.sequence`,
+`{vector,insert}_validation.sequence`. Enzyme-sized lists (`enzymes`, `unique_cutters`, `non_cutters`,
+`recommended_pairs` ≤ 5) stay whole.
+
+### 1 Restriction Overview and 4 Complete Restriction Report (`print_restriction_report`, line 20)
+
+Both views call the same printer (enzymes: Type II only or "ALL"; topology asked, default the record's).
+
+| Value shown | Source | Action |
+|---|---|---|
+| Length, topology, enzymes analyzed | `sequence_length`, `topology`, `enzymes` (count) | none |
+| IUPAC ambiguous bases (count, first 20 positions) | `sequence_status.ambiguous_positions` (1-based) | none: shown as they are |
+| Enzyme table: enzyme, recognition, sites, confirmed, possible, type | `enzyme_results.<e>.recognition_sequence/site_count/confirmed_site_count/possible_site_count/cut_type` | none |
+| Restriction map rows: enzyme, site, cut top/bottom, cut type, overhang type, overhang, status | `restriction_map[].enzyme/site_position/top_cut/bottom_cut/cut_type/overhang_type/overhang_sequence/match_status` | none |
+| Digest: cut events, physical boundaries, expected fragments, fragments (number, length, "Cut by") | `digest.cut_count/unique_cut_count/fragment_count`, `digest.fragments[].fragment/length/enzymes` | none |
+| Predicted gel bands (size, copies) | `gel_bands[].size/copies` | none |
+| Unique cutters, non-cutting enzymes | `unique_cutters`, `non_cutters` | none |
+| Multiple-site warnings (enzyme, count, positions) | `internal_sites[].enzyme/site_count/positions` | none (`positions` 1-based) |
+| Recommended pairs: pair, score/maximum, reasons, warnings | `recommended_pairs[]` | none |
+| Interpretation sentence | `digest.cut_count == 0`, else `topology` (words chosen by the page from these two engine values) | none |
+| Site events: total, confirmed, possible | `site_statistics.total_site_events/confirmed_site_events/possible_site_events` | none |
+
+### 2 Restriction Map (`_restriction_map_ui`, line 296)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Enzyme, site, top cut / bottom cut, cut type, overhang (`-` when none) | `restriction_map[].enzyme/site_position/top_cut/bottom_cut/cut_type/overhang_sequence` | none: the same entries as in view 1 (the engine's `create_restriction_map`, equal to `get_restriction_map`, bridge test) |
+
+### 3 Digest & Gel Analysis (`_restriction_digest_gel_ui`, line 344)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Topology, enzymes, cut events, cut boundaries, fragments | `topology`, `enzymes`, `cut_count`, `unique_cut_count`, `fragment_count` | none |
+| Ambiguity-dependent sites NOT counted | `possible_cuts` (total) | none |
+| Methylation notes | `methylation_notes` | none |
+| Type IIS cuts: enzyme, strand, site, top cut "after N", bottom cut "after N", overhang | `type_iis_cuts[].enzyme/strand/site_position_1based/top_cut_0based/bottom_cut_0based/cut_info.overhang` | none |
+| Fragments (number, length) | `fragments[].fragment/length` | none |
+| Gel bands (size, copies) | `gel_bands[].size/copies` (bridge, from `get_gel_band_prediction`) | none; the page draws the gel from them (never computes a band) |
+| Enzyme list with Type IIS "(n/m)" | `enzymes()` | moved (above) |
+
+### 5 Cloning: Automatic Cloning Planner (`print_planner_report`, line 335)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Vector/insert name, length, topology | `vector_record`, `insert_record` | none |
+| Status, evaluated, valid, rejected | `status`, `evaluated_count`, `valid_count`, `rejected_count` | none |
+| No strategy: primary reason, recommendations, per-enzyme diagnostics (enzyme, site count, status, sites) | `diagnostics.primary_reason/recommendations`, `diagnostics.<role>.enzyme_diagnostics[].enzyme/site_count/status/sites` | none (`sites` 1-based) |
+| Best strategy: vector and insert enzyme pairs, score/maximum, category, orientation, directional, valid | `best.vector/insert.left/right.enzyme`, `best.score.score/maximum/category`, `best.strategy.orientation/directional`, `best.validity.valid` | none |
+| Junctions: side, vector enzyme (overhang) -> insert enzyme (overhang), status, mechanism | `best.junctions.left/right.*` | none |
+| Orientation check: intended, reverse | `best.validity.junctions_compatible`, `best.validity.reverse_orientation_compatible` | none |
+| Validation (required sites, vector/insert architecture, junctions, no internal sites, overall) | `best.validity.*` | none |
+| Design evaluation (+ reasons, ! warnings) | `design_reasons.positive/warnings` | none |
+| Ranked strategies: rank, vector pair, insert pair, score/100, DIR/NON-DIR, VALID/REJECTED | `strategies[].vector/insert.left/right.enzyme`, `.score.score`, `.strategy.directional`, `.validity.valid` | none (paged beyond 500) |
+
+### 6 Cloning: Single-Enzyme Analysis (`_print_single_enzyme_report`, line 146)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Vector and insert: enzyme, sites found, first site position, recognition, overhang (type) | `vector_site/insert_site.enzyme/position/recognition_sequence/overhang/overhang_type`, `vector/insert.site_count` | none (`position` 1-based, `None` when absent) |
+| Cloning junction: status, ends, mechanism | `compatibility.status/vector_end/insert_end/mechanism` | none |
+| Orientation: strategy, orientation, directional, self-ligation risk | `strategy.strategy/orientation/directional/self_ligation_risk` | none |
+| Design score, category, reasons | `score.score/maximum/category/reasons` | none |
+| Validation: required sites, vector/insert site unique, junction, overall | `validity.all_required_sites/vector_unique/insert_unique/junctions_compatible/valid` | none |
+| Warnings, interpretation | `warnings`, `validity.valid` | none |
+
+### 7 Cloning: Two-Enzyme Strategy Analysis (`_print_single_strategy_report`, line 213)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Vector and insert left/right: enzyme, position, recognition, overhang | `vector/insert.left/right.enzyme/position/recognition_sequence/overhang` | none (`position` 1-based start of the site; "left" is the site first in coordinate order, as the engine orders them) |
+| Junctions (left, right) | `junctions.left/right.*` | none |
+| Orientation: intended, reverse, directional, self-ligation risk | `validity.junctions_compatible`, `validity.reverse_orientation_compatible`, `strategy.directional/self_ligation_risk` | none |
+| Design score, category, component points | `score.score/maximum/category/components` | none |
+| Validation | `validity.*` | none |
+| Design evaluation | `design_reasons` | none |
+| Cloning architecture drawing (enzymes, orientation) | `vector/insert.left/right.enzyme`, `strategy.orientation` | none |
+| Invalid architecture (status, reason) | `status`, `reason` | none: the engine's words |
+
+### Web deviations and the base of every position field (audited against the engine source)
+
+- RNA records are refused by every restriction and cloning call, as `core.api` does (restriction enzymes cut DNA); the
+  terminal reads an RNA record in the DNA alphabet. The bridge returns the engine's input error. (R15)
+- The insert may be any loaded record of any file (bridge record index, 0-based, another record than the vector); the
+  terminal offers the records of the same file. The vector is not forced to be the selected record.
+- The overview, map and report accept Type II enzymes only (the engine refuses a Type IIS name as unknown); the digest
+  accepts Type IIS but, as in the terminal, needs at least one enzyme ("Please select at least 1 enzyme(s).").
+- The terminal asks for two different enzymes per molecule in the two-enzyme dialog; the web page may offer the same
+  choice, the engine reports an invalid architecture otherwise (not a bridge error).
+- `plan_cloning` does not raise for names it does not know (status `NO_ENZYMES_AVAILABLE`); the single-enzyme and
+  two-enzyme analyses raise "Unknown restriction enzyme: X".
+- Gel bands and the Type IIS table in the digest view show at most the first 500 entries (the bands largest first);
+  `cuts` and `fragments` page in full.
+- Position fields, as shown (no conversion unless stated):
+  - `restriction_map[]` / `enzyme_results.<e>.sites[]`: `site_position` 1-based start of the recognition site
+    (`site_position_0based` 0-based); `site_end`/`site_end_1based` 1-based inclusive end; `top_cut`/`bottom_cut` 1-based
+    position of the first base after the cut (`*_0based`: the bases before the cut); a circular site spanning the origin
+    has its end and cuts modulo the length (`wraps_origin`). Shown: `site_position`, `top_cut`, `bottom_cut`.
+  - `digest.cuts[]`: `position`/`position_0based` the cut boundary (bases before the cut), `position_1based` the first
+    base after it; `site_position`/`site_position_1based` 1-based, `site_position_0based` 0-based; `top_cut_0based`
+    and `bottom_cut_0based` the boundaries, `top_cut`/`*_1based` the first base after. The Type IIS table shows
+    `site_position_1based` and "after `top_cut_0based`" / "after `bottom_cut_0based`" (the terminal's wording: a cut lies
+    after the base given).
+  - `fragments[]`: `start` 1-based, `end` 1-based inclusive, `start_0based`, `end_0based_exclusive`, `length`; only
+    `fragment` and `length` are shown, as in the terminal. `cut_positions[]` are 0-based boundaries (not shown);
+    `cut_events[].position_1based` 1-based (not shown).
+  - `internal_sites[].positions[]`, `sequence_status.ambiguous_positions[]`, `invalid_positions[]`: 1-based; shown as they
+    are.
+  - Cloning `sites[]`, `possible_sites[]`, `*_site.position`, `left/right.position`,
+    `junctions.*.vector_position/insert_position`, `diagnostics...sites[]`: 1-based start of the site; shown as they are.
+    `site_matches[].position` is 0-based (`position_1based` beside it); not shown. `*_validation.invalid_positions[]`:
+    1-based.
+- Never add 1 to a 1-based field; the only conversions are the 0-based fields of the session (record indexes).
+
+Result of the inventory: one value was computed only in `ui/` and is moved (`type_iis_cut_offsets`); three thin
+`core.api` wrappers (`restriction_analysis`, `design_cloning`, `evaluate_cloning`) expose the engine calls the terminal
+makes for the overview and the two cloning analyses; `ui/` calls what it called before and prints what it printed before.

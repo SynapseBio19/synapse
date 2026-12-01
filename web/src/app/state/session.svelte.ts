@@ -61,7 +61,8 @@ export interface SequenceWindow {
 
 export type RunModule =
   | "overview" | "orfs"
-  | "rna" | "rna_structure" | "protein" | "restriction" | "cloning" | "primer" | "primer_site" | "primer_single" | "motif";
+  | "rna" | "rna_structure" | "protein" | "restriction" | "restriction_analysis" | "cloning" | "cloning_design"
+  | "cloning_evaluation" | "primer" | "primer_site" | "primer_single" | "motif";
 
 /** Modules whose input is the selected ORF when one is selected (else the whole record). */
 const ORF_INPUT_MODULES: ReadonlySet<RunModule> = new Set<RunModule>(["rna", "rna_structure", "protein"]);
@@ -149,7 +150,7 @@ export class Session {
   private tail: Promise<unknown> = Promise.resolve();
   /** Bumped whenever the selected record or the session changes; a run of an older generation is stale. */
   private generation = 0;
-  private inflight: Partial<Record<RunModule, { generation: number; orf: string | null; promise: Promise<ResultView | null> }>> = {};
+  private inflight: Partial<Record<RunModule, { generation: number; orf: string | null; params?: Record<string, unknown>; promise: Promise<ResultView | null> }>> = {};
   /** The parameters the engine stores per module (from its latest session state). */
   private engineParams: Record<string, Record<string, unknown>> = $state({});
   /**
@@ -350,13 +351,19 @@ export class Session {
    * Starts a run of `module` unless one for the selected record is already under way (then returns that one). A
    * module that reads the selected ORF reuses a run under way only when it started for the ORF selected now.
    */
-  private ensure(module: RunModule, start: () => Promise<ResultView | null>): Promise<ResultView | null> {
+  private ensure(
+    module: RunModule, start: () => Promise<ResultView | null>, params?: Record<string, unknown>,
+  ): Promise<ResultView | null> {
     const running = this.inflight[module];
     const orf = this.orfInput();
-    if (running && running.generation === this.generation && (!ORF_INPUT_MODULES.has(module) || running.orf === orf)) {
+    // A run under way with other settings (given only by the restriction and cloning modules) is not reused.
+    if (
+      running && running.generation === this.generation && (!ORF_INPUT_MODULES.has(module) || running.orf === orf) &&
+      (params === undefined || running.params === undefined || sameParams(running.params, params))
+    ) {
       return running.promise;
     }
-    const entry = { generation: this.generation, orf, promise: Promise.resolve<ResultView | null>(null) };
+    const entry = { generation: this.generation, orf, params, promise: Promise.resolve<ResultView | null>(null) };
     entry.promise = start().finally(() => {
       if (this.inflight[module] === entry) delete this.inflight[module];
     });
@@ -385,6 +392,31 @@ export class Session {
    */
   ensureProtein(): Promise<ResultView | null> {
     return this.ensure("protein", () => this.run("protein"));
+  }
+
+  /** Runs the Digest & Gel analysis (bridge `run_digest`) unless one with the same settings is under way. */
+  ensureRestriction(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("restriction", () => this.run("restriction", params), params);
+  }
+
+  /** Runs the restriction overview analysis (overview, map, report): its own run, separate from the digest. */
+  ensureRestrictionAnalysis(params: Record<string, unknown> = {}): Promise<ResultView | null> {
+    return this.ensure("restriction_analysis", () => this.run("restriction_analysis", params), params);
+  }
+
+  /** Runs the cloning planner for two loaded records (bridge indexes) unless the same run is under way. */
+  ensureCloning(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("cloning", () => this.run("cloning", params), params);
+  }
+
+  /** Runs the single-enzyme cloning design ("Select enzyme"). */
+  ensureCloningDesign(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("cloning_design", () => this.run("cloning_design", params), params);
+  }
+
+  /** Runs the two-enzyme strategy analysis. */
+  ensureCloningEvaluation(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("cloning_evaluation", () => this.run("cloning_evaluation", params), params);
   }
 
   /** The ORF search parameters the engine has stored (the last search, or a restored session's); {} if none. */

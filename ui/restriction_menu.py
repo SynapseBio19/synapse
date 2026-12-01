@@ -12,6 +12,7 @@ from analyses.restriction import (  # noqa: F401
     get_digest_prediction,
     get_gel_band_prediction,
     get_restriction_map,
+    type_iis_cut_offsets,
 )
 from ui import style
 from ui.style import major_rule, minor_rule
@@ -186,11 +187,11 @@ def _synapse_ui_select_enzymes(
         print("\nType IIS (cut outside the site; both strands are searched):")
         for number, enzyme_name in enumerate(type_iis_names, start=len(enzyme_names) + 1):
             enzyme = TYPE_IIS_ENZYMES[enzyme_name]
-            size = len(enzyme["recognition_sequence"])
+            top, bottom = type_iis_cut_offsets(enzyme)
             print(
                 f"{number:>2}. {enzyme_name:<10} "
                 f"{enzyme['recognition_sequence']}"
-                f"({enzyme['cut_top'] - size}/{enzyme['cut_bottom'] - size})"
+                f"({top}/{bottom})"
             )
 
     print("\nEnter enzyme names separated by commas.")

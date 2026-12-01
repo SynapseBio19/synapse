@@ -399,6 +399,16 @@ def calculate_cut_positions(site_position, enzyme):
     }
 
 
+def type_iis_cut_offsets(enzyme):
+    """Cut positions of a Type IIS database entry, counted from the end of its recognition site.
+
+    Returns (top, bottom): the REBASE notation "(n/m)" of the enzyme list, e.g. GGTCTC(1/5) for BsaI. Moved
+    unchanged from ui/restriction_menu.py, which printed ``cut_top - size`` and ``cut_bottom - size`` (design 6.3a).
+    """
+    size = len(enzyme["recognition_sequence"])
+    return enzyme["cut_top"] - size, enzyme["cut_bottom"] - size
+
+
 def reverse_complement(sequence):
     """Reverse-complement standard and IUPAC DNA symbols."""
     complement = {

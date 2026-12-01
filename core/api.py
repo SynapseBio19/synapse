@@ -284,6 +284,38 @@ def restriction_digest(record_or_sequence: Any, enzymes: Sequence[str], *,
                    limitations=["Methylation notes are informational; blocking by methylation and star activity are not modeled."])
 
 
+def restriction_analysis(record_or_sequence: Any, enzymes: Optional[Sequence[str]] = None, *,
+                         topology: Optional[str] = None,
+                         sequence_type: Optional[str] = None) -> AnalysisResult:
+    """The combined restriction analysis of a DNA sequence (RNA is refused, as for ``restriction_digest``).
+
+    This is the analysis behind the terminal's Restriction Overview, Restriction Map and Complete Restriction
+    Report (``analyses.restriction.analyze_restriction``, unchanged). ``enzymes`` are Type II names of the
+    database (``None``: all of them, as the terminal's "ALL"); a Type IIS name is refused as unknown, since the
+    terminal offers Type IIS enzymes in the digest only. ``result.data`` has the fields ``sequence_length``,
+    ``topology``, ``enzymes``, ``enzyme_results`` (per enzyme: recognition sequence, site counts, cut type and
+    its ``sites``), ``restriction_map`` (every site of every enzyme, built by ``create_restriction_map`` as the
+    terminal builds it: ``site_position`` is 1-based, ``site_position_0based`` 0-based, ``top_cut`` and
+    ``bottom_cut`` 1-based, the ``*_0based`` fields count the bases before the cut), ``digest`` (the same data
+    as ``restriction_digest`` for these enzymes), ``gel_bands``, ``unique_cutters``, ``non_cutters``,
+    ``internal_sites`` (enzymes with more than one site), ``recommended_pairs``, ``site_statistics`` and
+    ``sequence_status``.
+    """
+    from analyses.restriction import analyze_restriction
+
+    sequence, description, record_topology, warnings = _sequence_of(
+        record_or_sequence, accepted=(DNA,), sequence_type=sequence_type,
+        context="A restriction analysis")
+    topology = topology or record_topology
+    names = list(enzymes) if enzymes is not None else None
+    data = analyze_restriction(sequence, names, topology=topology)
+    return _result("restriction", data, sequence, description,
+                   parameters={"enzymes": names, "topology": topology,
+                               "enzyme_database_version": _enzyme_database_version()},
+                   warnings=warnings,
+                   limitations=["Methylation notes are informational; blocking by methylation and star activity are not modeled."])
+
+
 def design_primers(record_or_sequence: Any, target_start: int = 0,
                    target_end: Optional[int] = None, *, config: Any = None,
                    sequence_type: Optional[str] = None) -> AnalysisResult:
@@ -523,6 +555,75 @@ def plan_cloning(vector: Any, insert: Any, enzymes: Optional[Sequence[str]] = No
                    parameters={"enzymes": list(enzymes) if enzymes else None, "top_n": top_n,
                                "vector_topology": vector_topology,
                                "insert_topology": insert_topology,
+                               "enzyme_database_version": _enzyme_database_version()},
+                   warnings=list(dict.fromkeys(vector_warnings + insert_warnings)),
+                   limitations=[
+                       "Strategies are sequence-level; they do not model ligation "
+                       "efficiency, methylation blocking or star activity.",
+                   ])
+
+
+def design_cloning(vector: Any, insert: Any, vector_enzyme: str, insert_enzyme: str, *,
+                   vector_topology: Optional[str] = None, insert_topology: Optional[str] = None,
+                   sequence_type: Optional[str] = None) -> AnalysisResult:
+    """Single-enzyme cloning design: one enzyme opens the vector and cuts the insert.
+
+    This is the terminal's "Single-Enzyme Analysis" ("Select enzyme", ``analyses.cloning.analyze_cloning``,
+    unchanged) with the same enzyme for both, or two enzymes if given. It is not the planner: ``plan_cloning``
+    searches two-end architectures only. ``result.data`` has ``mode``, ``vector`` and ``insert`` (site counts
+    and 1-based ``sites``), ``vector_site`` and ``insert_site`` (the first site, 1-based ``position``),
+    ``compatibility``, ``strategy``, ``score``, ``validity`` and ``warnings``. Both sequences must be DNA.
+    """
+    from analyses.cloning import analyze_cloning
+
+    vector_sequence, vector_name, vector_record_topology, vector_warnings = _sequence_of(
+        vector, accepted=(DNA,), sequence_type=sequence_type, context="Cloning (vector)")
+    insert_sequence, insert_name, insert_record_topology, insert_warnings = _sequence_of(
+        insert, accepted=(DNA,), sequence_type=sequence_type, context="Cloning (insert)")
+    vector_topology = vector_topology or vector_record_topology
+    insert_topology = insert_topology or insert_record_topology
+    data = analyze_cloning(vector_sequence, insert_sequence, vector_enzyme, insert_enzyme,
+                           vector_topology=vector_topology, insert_topology=insert_topology)
+    return _result("cloning", data, vector_sequence, f"{vector_name} + {insert_name}",
+                   parameters={"mode": "single enzyme", "vector_enzyme": vector_enzyme,
+                               "insert_enzyme": insert_enzyme, "vector_topology": vector_topology,
+                               "insert_topology": insert_topology,
+                               "enzyme_database_version": _enzyme_database_version()},
+                   warnings=list(dict.fromkeys(vector_warnings + insert_warnings)),
+                   limitations=[
+                       "Strategies are sequence-level; they do not model ligation "
+                       "efficiency, methylation blocking or star activity.",
+                   ])
+
+
+def evaluate_cloning(vector: Any, insert: Any, vector_left: str, vector_right: str,
+                     insert_left: str, insert_right: str, *,
+                     vector_topology: Optional[str] = None, insert_topology: Optional[str] = None,
+                     sequence_type: Optional[str] = None) -> AnalysisResult:
+    """Evaluate one four-enzyme cloning architecture chosen by the caller.
+
+    This is the terminal's "Two-Enzyme Strategy Analysis" (``analyses.cloning.evaluate_cloning_strategy``,
+    unchanged): the left and right enzyme of the vector and of the insert. ``result.data`` is the engine's
+    strategy record (``status``, ``valid``, ``vector`` and ``insert`` with their left and right sites, 1-based
+    ``position``, ``junctions``, ``reverse_orientation``, ``strategy``, ``score``, ``validity``, ``digest``,
+    ``warnings``), the same record the planner reports for a strategy. Both sequences must be DNA.
+    """
+    from analyses.cloning import evaluate_cloning_strategy
+
+    vector_sequence, vector_name, vector_record_topology, vector_warnings = _sequence_of(
+        vector, accepted=(DNA,), sequence_type=sequence_type, context="Cloning (vector)")
+    insert_sequence, insert_name, insert_record_topology, insert_warnings = _sequence_of(
+        insert, accepted=(DNA,), sequence_type=sequence_type, context="Cloning (insert)")
+    vector_topology = vector_topology or vector_record_topology
+    insert_topology = insert_topology or insert_record_topology
+    data = evaluate_cloning_strategy(vector_sequence, insert_sequence, vector_left, vector_right,
+                                     insert_left, insert_right,
+                                     vector_topology=vector_topology, insert_topology=insert_topology)
+    return _result("cloning", data, vector_sequence, f"{vector_name} + {insert_name}",
+                   parameters={"mode": "two-enzyme strategy",
+                               "vector_enzymes": [vector_left, vector_right],
+                               "insert_enzymes": [insert_left, insert_right],
+                               "vector_topology": vector_topology, "insert_topology": insert_topology,
                                "enzyme_database_version": _enzyme_database_version()},
                    warnings=list(dict.fromkeys(vector_warnings + insert_warnings)),
                    limitations=[

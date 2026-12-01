@@ -28,6 +28,7 @@ from analyses._restriction.sites import (
     reverse_complement,
     _scan_recognition_sites,
     _site_match_for_position,
+    type_iis_cut_offsets,
     validate_restriction_sequence,
 )
 from analyses._restriction.digest import (
