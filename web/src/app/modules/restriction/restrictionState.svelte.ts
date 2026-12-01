@@ -28,17 +28,25 @@ export const restrictionState = $state({
 });
 
 export function resetRestrictionState(): void {
+  resetRestrictionForm();
+  restrictionState.tab = "overview";
+  resetCloningState();
+}
+
+/** The restriction form only: the cloning form is about records chosen by the user and survives a record change. */
+function resetRestrictionForm(): void {
+  // Another record never moves the user off the cloning tab.
+  const tab = restrictionState.tab === "cloning" ? "cloning" : "overview";
   Object.assign(restrictionState, {
-    sha: "", text: "", topology: "linear", includePossible: false, tab: "overview", mapShape: "circular",
+    sha: "", text: "", topology: "linear", includePossible: false, tab, mapShape: "circular",
     analysis: null, digest: null,
   });
-  resetCloningState();
 }
 
 /** Starts the form for another record: its own topology (as the terminal offers it), no enzymes, no results. */
 export function syncRecord(sha: string, topology: "linear" | "circular"): void {
   if (restrictionState.sha === sha) return;
-  resetRestrictionState();
+  resetRestrictionForm();
   restrictionState.sha = sha;
   restrictionState.topology = topology;
   restrictionState.mapShape = topology;

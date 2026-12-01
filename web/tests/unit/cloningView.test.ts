@@ -131,7 +131,7 @@ describe("Cloning Analysis", () => {
     const form = await openCloning();
     await fireEvent.input(within(form).getByLabelText("Number of strategies to display"), { target: { value: "0" } });
     await fireEvent.click(within(form).getByRole("button", { name: "Show top strategies" }));
-    expect(await within(form).findByText("Please enter a positive integer.")).toBeTruthy();
+    expect(await within(form).findByText("Please enter a number from 1 to 100.")).toBeTruthy();
     expect(calls.some((c) => c.fn === "run_cloning")).toBe(false);
   });
 
@@ -229,5 +229,53 @@ describe("Cloning Analysis", () => {
     // The insert's sequence changed (another SHA-256): the result no longer answers.
     session.records = RECORDS.map((r) => (r.index === 1 ? { ...r, sha256: "sha-other" } : r));
     expect(session.hasCurrent("cloning", same)).toBe(false);
+  });
+
+  it("a protein record selected: the module opens on the Cloning Analysis tab while two DNA records are loaded", async () => {
+    attach();
+    session.selected = RECORDS[3];
+    render(RestrictionView);
+    const form = await screen.findByRole("form", { name: "Cloning settings" });
+    expect(screen.getByRole("tab", { name: "Cloning Analysis" }).getAttribute("aria-selected")).toBe("true");
+    expect((within(form).getByLabelText("Vector") as HTMLSelectElement).value).toBe("0");
+    await fireEvent.click(screen.getByRole("tab", { name: "Restriction Overview" }));
+    expect(screen.getByText("The restriction analysis needs a record that is determined to be DNA.")).toBeTruthy();
+  });
+
+  it("selecting another record keeps the cloning form and its result", async () => {
+    attach();
+    const form = await openCloning();
+    await fireEvent.click(within(form).getByRole("button", { name: "Find best strategy" }));
+    await screen.findByTestId("best-strategy");
+    session.selected = RECORDS[1];
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Cloning Analysis" }).getAttribute("aria-selected")).toBe("true"));
+    expect(screen.getByTestId("best-strategy")).toBeTruthy();
+    expect((within(screen.getByRole("form", { name: "Cloning settings" })).getByLabelText("Vector") as HTMLSelectElement).value).toBe("0");
+  });
+
+  it("more strategies than the page allows are refused before any run", async () => {
+    const calls = attach();
+    const form = await openCloning();
+    await fireEvent.input(within(form).getByLabelText("Number of strategies to display"), { target: { value: "101" } });
+    await fireEvent.click(within(form).getByRole("button", { name: "Show top strategies" }));
+    expect(await within(form).findByText("Please enter a number from 1 to 100.")).toBeTruthy();
+    expect(calls.some((c) => c.fn === "run_cloning")).toBe(false);
+  });
+
+  it("an enzyme list that cannot be loaded is an ERROR, not an endless loading state", async () => {
+    attach();
+    (session as any).enzymes = null;
+    const client = (session as any).client;
+    const call = client.call.bind(client);
+    client.call = async (fn: string, args: Record<string, unknown>) => {
+      if (fn === "enzymes") throw new Error("The engine could not read the enzyme list.");
+      return call(fn, args);
+    };
+    render(RestrictionView);
+    await fireEvent.click(await screen.findByRole("tab", { name: "Cloning Analysis" }));
+    const form = await screen.findByRole("form", { name: "Cloning settings" });
+    const alert = await within(form).findByRole("alert");
+    expect(alert.textContent).toContain("ERROR");
+    expect(alert.textContent).toContain("The enzyme list could not be loaded.");
   });
 });

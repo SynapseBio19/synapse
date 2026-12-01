@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
@@ -11,9 +11,15 @@ import { nativeCloning, renderedMenuPair } from "./native";
 const PROTEIN = "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVV";
 const fmt = (n: number) => n.toLocaleString("en-US");
 
+const tempDirs: string[] = [];
+test.afterEach(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
 function pairFasta() {
   const { vector, insert } = renderedMenuPair();
   const dir = mkdtempSync(join(tmpdir(), "synapse-cloning-"));
+  tempDirs.push(dir);
   const path = join(dir, "pair.fasta");
   // The native engine reads the vector and the insert; the page also gets a protein record.
   writeFileSync(path, `>vec\n${vector}\n>ins\n${insert}\n`);

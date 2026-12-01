@@ -9,8 +9,10 @@
   import { checkCloningEnzyme, cloningRecordIssue, capitalize, type EnzymeDatabase } from "./restrictionFormat";
   import { CLONING_ENTRIES, cloningState as st, DEFAULT_TOP_N, startCloning, type CloningKind } from "./restrictionState.svelte";
 
-  let { database, busy }: { database: EnzymeDatabase | null; busy: boolean } = $props();
+  let { database, busy, failed = false }: { database: EnzymeDatabase | null; busy: boolean; failed?: boolean } = $props();
 
+  /** The page lists at most this many strategies (the terminal sets no limit; it prints them all). */
+  const MAX_TOP_N = 100;
   const uid = $props.id();
   let formError: string | null = $state(null);
 
@@ -28,6 +30,12 @@
   const insertIndex = $derived(
     known(st.insert) ? st.insert : (records.find((r) => usable(r) && r.index !== vectorIndex)?.index ?? null),
   );
+
+  // The defaults become the user's choice, so another selected record does not move them.
+  $effect(() => {
+    if (st.vector === null && vectorIndex !== null) st.vector = vectorIndex;
+    else if (st.insert === null && insertIndex !== null) st.insert = insertIndex;
+  });
 
   const label = (record: RecordInfo) => {
     const issue = cloningRecordIssue(record);
@@ -62,7 +70,7 @@
   }
 
   function enzymeProblem(raws: string[]): string | null {
-    if (!database) return "The enzyme list is still loading.";
+    if (!database) return failed ? "The enzyme list could not be loaded." : "The enzyme list is still loading.";
     const problems = raws.map((raw) => checkCloningEnzyme(raw, database).error).filter((p) => p !== null);
     return problems[0] ?? null;
   }
@@ -71,7 +79,7 @@
     const raw = st.topN.trim();
     if (raw === "") return DEFAULT_TOP_N;
     const n = Number(raw);
-    return Number.isInteger(n) && n >= 1 ? n : null;
+    return Number.isInteger(n) && n >= 1 && n <= MAX_TOP_N ? n : null;
   }
 
   function run(kind: CloningKind, count = 0) {
@@ -94,7 +102,7 @@
   function top() {
     const n = topN();
     if (n === null) {
-      formError = "Please enter a positive integer.";
+      formError = `Please enter a number from 1 to ${MAX_TOP_N}.`;
       return;
     }
     run("cloning", n);
@@ -172,6 +180,7 @@
     {#each database?.type_ii ?? [] as entry (entry.name)}<option value={entry.name}></option>{/each}
   </datalist>
 
+  {#if failed && !database}<Notice level="error" text="The enzyme list could not be loaded." />{/if}
   {#if changed}<p class="changed" role="status">Settings changed since the last run. Run again to apply them.</p>{/if}
   {#if formError}<Notice level="error" text={formError} />{/if}
 </form>

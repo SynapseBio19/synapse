@@ -12,12 +12,13 @@ const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
  * from `sys.argv[1:]` and prints one JSON document; that document is returned.
  */
 export function nativeEngine<T = any>(script: string, ...args: string[]): T {
-  const python = process.env.PYTHON;
-  if (!python) throw new Error("Set PYTHON to the absolute path of the interpreter that runs the engine.");
+  // PYTHON names the interpreter; without it the one on PATH runs (CI installs the engine with setup-python).
+  const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
+  // The working directory is the repository root, which `python -c` puts on the module path.
   const run = spawnSync(python, ["-c", script, ...args], {
-    cwd: REPO_ROOT, env: { ...process.env, PYTHONPATH: REPO_ROOT, PYTHONIOENCODING: "utf-8" }, encoding: "utf-8",
+    cwd: REPO_ROOT, env: { ...process.env, PYTHONIOENCODING: "utf-8" }, encoding: "utf-8", timeout: 120_000,
   });
-  if (run.status !== 0) throw new Error(`The native engine failed:\n${run.stderr}`);
+  if (run.error || run.status !== 0) throw new Error(`The native engine failed:\n${run.error ?? ""}${run.stderr ?? ""}`);
   return JSON.parse(run.stdout) as T;
 }
 

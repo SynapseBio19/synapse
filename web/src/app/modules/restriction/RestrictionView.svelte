@@ -14,11 +14,11 @@
   import EnzymePicker from "./EnzymePicker.svelte";
   import RestrictionMap from "./RestrictionMap.svelte";
   import RestrictionReport from "./RestrictionReport.svelte";
-  import { capitalize, checkEnzymes, parseEnzymeList, type EnzymeDatabase } from "./restrictionFormat";
+  import { capitalize, checkEnzymes, cloningRecordIssue, parseEnzymeList, type EnzymeDatabase } from "./restrictionFormat";
   import CloningReport from "./CloningReport.svelte";
   import CloningView from "./CloningView.svelte";
   import StrategyList from "./StrategyList.svelte";
-  import { cloningState as cl, restrictionState as st, startCloning, syncRecord } from "./restrictionState.svelte";
+  import { cloningState as cl, resetCloningState, restrictionState as st, startCloning, syncRecord } from "./restrictionState.svelte";
 
   // The terminal's menu entries, in its order; "Cloning Analysis" is the cloning dialogs' tab.
   const TABS = [
@@ -33,10 +33,27 @@
   const usable = $derived(record !== null && isNucleotide(record));
   let database: EnzymeDatabase | null = $state.raw(null);
   let formError: string | null = $state(null);
+  let databaseFailed = $state(false);
+  /** Two DNA records can be cloned even when the selected record is not DNA. */
+  const hasDna = $derived(session.records.some((r) => cloningRecordIssue(r) === null));
+  const unusableText = "The restriction analysis needs a record that is determined to be DNA.";
 
-  // The enzyme database is the engine's own; ask for it once the module has a usable record.
+  // The enzyme database is the engine's own; ask for it once the module has a DNA record to work with.
   $effect(() => {
-    if (usable && !database) void session.enzymeDatabase().then((loaded) => (database = loaded));
+    if ((usable || hasDna) && !database && !databaseFailed) {
+      void session.enzymeDatabase().then((loaded) => {
+        database = loaded;
+        databaseFailed = loaded === null;
+      });
+    }
+  });
+  // A selected record that is not DNA leaves the cloning dialogs (which pick their own records) as the open tab.
+  $effect(() => {
+    if (record && !usable && hasDna) untrack(() => (st.tab = "cloning"));
+  });
+  // The cloning form is about the user's chosen records: it is cleared only when no record is loaded any more.
+  $effect(() => {
+    if (session.records.length === 0) untrack(() => resetCloningState());
   });
   // A different record starts its own form (its own topology and enzymes).
   $effect(() => {
@@ -110,8 +127,8 @@
 
 {#if !record}
   <p class="muted">Load a sequence to analyze its restriction sites.</p>
-{:else if !usable}
-  <p class="muted">The restriction analysis needs a record that is determined to be DNA.</p>
+{:else if !usable && !hasDna}
+  <p class="muted">{unusableText}</p>
 {:else}
   <ModuleFrame
     tabs={TABS} open={TABS.map((t) => t.id)} bind:current={st.tab} status={frameStatus} {view} onRunAgain={runAgain}
@@ -119,7 +136,9 @@
   >
     {#snippet settings()}
       {#if group === "cloning"}
-        <CloningView {database} busy={status === "running"} />
+        <CloningView {database} failed={databaseFailed} busy={status === "running"} />
+      {:else if !usable}
+        <p class="muted">{unusableText}</p>
       {:else}
         <form class="card settings" aria-label="Restriction settings" novalidate onsubmit={submit}>
           <EnzymePicker {database} bind:text={st.text} typeIIS={group === "digest"} all={group === "analysis"} oninput={() => (formError = null)} />
@@ -197,7 +216,7 @@
         {:else if id === "report"}
           <RestrictionReport {view} complete={true} {database} />
         {/if}
-      {:else if frameStatus === "idle"}
+      {:else if frameStatus === "idle" && usable}
         <p class="muted">
           {id === "digest" ? "Enter at least one enzyme and choose Run digest." : "Enter enzymes (or ALL) and choose Run analysis."}
         </p>
