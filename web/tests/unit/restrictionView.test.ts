@@ -92,6 +92,33 @@ async function runDigest(text = "EcoRI,HindIII") {
   await fireEvent.click(within(form).getByRole("button", { name: "Run digest" }));
 }
 
+describe("Restriction overview on long sequences", () => {
+  const LONG_NOTE = "On long sequences this analysis may not finish in reasonable time (it did not finish within 10 minutes on a 1-Mb sequence). Use Digest & Gel Analysis for cut positions, fragments and gel bands.";
+
+  it("shows the NOTE beside Run analysis above 100,000 bp and not at 100,000 bp", async () => {
+    attach();
+    session.selected = record({ length: 100_000 });
+    const first = render(RestrictionView);
+    await openForm();
+    expect(screen.queryByText(LONG_NOTE)).toBeNull();
+    first.unmount();
+    session.selected = record({ length: 100_001, sha256: "sha-2" });
+    render(RestrictionView);
+    const form = await openForm();
+    expect(within(form).getByText(LONG_NOTE)).toBeTruthy();
+    expect(within(form).getByText("NOTE")).toBeTruthy();
+  });
+
+  it("does not show the NOTE on the Digest & Gel tab", async () => {
+    attach();
+    session.selected = record({ length: 150_000 });
+    render(RestrictionView);
+    await openForm();
+    await fireEvent.click(screen.getByRole("tab", { name: "Digest & Gel Analysis" }));
+    expect(screen.queryByText(LONG_NOTE)).toBeNull();
+  });
+});
+
 describe("Restriction module view", () => {
   it("opens with the five tabs in the terminal's names and runs nothing until the user asks (R14)", async () => {
     const calls = attach();

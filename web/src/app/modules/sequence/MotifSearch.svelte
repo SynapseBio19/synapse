@@ -103,6 +103,7 @@
           </table>
           <p class="legend">
             1-based coordinates, inclusive. In the sequence, a + strand hit has a cyan bar below its bases and a − strand hit a violet bar above them.
+            A pattern that equals its own reverse complement matches once on each strand, so each such site is listed twice.
           </p>
           {#if shown < hits.length}
             <button type="button" class="btn" onclick={() => (rows += ROWS)}>Show more hits</button>

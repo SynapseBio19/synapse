@@ -311,8 +311,16 @@ def page(result_id: str, field: str, offset: int, limit: int, fields: Optional[l
 
     `fields` projects each item (a dict) to those keys, for slim table rows.
     """
-    if not isinstance(offset, int) or isinstance(offset, bool) or not isinstance(limit, int)             or isinstance(limit, bool) or offset < 0 or not 1 <= limit <= MAX_ORFS_SHOWN:
+    if (
+        not isinstance(offset, int) or isinstance(offset, bool)
+        or not isinstance(limit, int) or isinstance(limit, bool)
+        or offset < 0 or not 1 <= limit <= MAX_ORFS_SHOWN
+    ):
         raise ValueError(f"offset must be >= 0 and limit between 1 and {MAX_ORFS_SHOWN}.")
+    if fields is not None and (
+        not isinstance(fields, list) or not fields or not all(isinstance(key, str) for key in fields)
+    ):
+        raise ValueError("fields must be a non-empty list of strings.")
     orf_list = field == "orfs" and result_id == session.orf_run
     if orf_list:
         items = session.orfs  # the ORF list carries its keys; unchanged since plan 1

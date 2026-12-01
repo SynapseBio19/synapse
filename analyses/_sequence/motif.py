@@ -9,7 +9,7 @@ A window of the sequence matches the pattern when, at every position, the
 sequence symbol and the pattern symbol have at least one base in common
 (``analyses._restriction.sites.bases_match``; the same rule the restriction
 module uses for recognition sites). Consequences: a pattern symbol ``R``
-matches A, G, R, M, S, W, K, V, D, H and N in the sequence; an ``N`` in the
+matches A, B, D, G, H, K, M, N, R, S, V and W in the sequence; an ``N`` in the
 sequence matches every pattern symbol, so hits inside runs of N are
 reported and their ``matched`` text shows the N.
 

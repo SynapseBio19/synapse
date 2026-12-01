@@ -61,6 +61,14 @@ class GenericPagingTests(unittest.TestCase):
         self.assertEqual(error["kind"], "input")
         self.assertIn("title", error["message"])
 
+    def test_fields_must_be_a_non_empty_list_of_strings(self):
+        for bad in ("start", [], ["start", 3], {"start": 1}, 5):
+            with self.subTest(fields=bad):
+                error = error_of("page", result_id=self.result_id, field="hairpins.candidates", offset=0, limit=5,
+                                 fields=bad)
+                self.assertEqual(error["kind"], "input")
+                self.assertIn("fields", error["message"])
+
     def test_unknown_projection_key_is_an_input_error(self):
         error = error_of("page", result_id=self.result_id, field="hairpins.candidates", offset=0, limit=5,
                          fields=["start", "missing"])

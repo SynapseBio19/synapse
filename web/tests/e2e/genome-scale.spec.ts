@@ -54,7 +54,8 @@ async function timed<T>(name: string, run: () => Promise<T>): Promise<T> {
 const engineStatus = (page: Page) => page.evaluate(() => (window as any).__engine.status);
 
 test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, restriction overview", async ({ page }, testInfo) => {
-  test.setTimeout(90 * 60 * 1000);
+  // 90 minutes for the cached genome; the generated 1-Mb input (CI) needs far less.
+  test.setTimeout((useCached ? 90 : 15) * 60 * 1000);
   console.log(`INPUT: ${INPUT} (${fmt(SEQUENCE_LENGTH)} bp)`);
   testInfo.annotations.push({ type: "input", description: `${INPUT}, ${fmt(SEQUENCE_LENGTH)} bp` });
 

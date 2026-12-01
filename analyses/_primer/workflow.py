@@ -141,7 +141,9 @@ def resolve_enzyme_name(answer: str) -> str:
     """The database name of an enzyme typed in any case (Type II and Type IIS enzymes).
 
     Raises ``ValueError("Unknown restriction enzyme: ...")`` for any other text. Moved out of
-    ``ui/primer_menu.py`` so the browser resolves names the way the terminal does (web plan 2, task 10).
+    ``ui/primer_menu.py`` so the browser resolves names the way the terminal does (web plan 2, task 10). The lookup
+    and the error text are unchanged; the function now also strips the answer itself (``str(answer).strip()``),
+    which the terminal already did before calling it, so the terminal output is identical.
     """
     from data.restriction_enzymes import RESTRICTION_ENZYMES, TYPE_IIS_ENZYMES
 

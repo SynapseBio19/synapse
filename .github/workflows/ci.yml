@@ -120,6 +120,7 @@ jobs:
     # Browser application under web/ (Astro, Svelte, Vitest, Playwright).
     name: Web (Node 24, Python 3.12)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       # The Astro dev tooling would otherwise send usage data to a third party.
       ASTRO_TELEMETRY_DISABLED: 1
