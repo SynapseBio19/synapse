@@ -92,10 +92,12 @@ test("pUC19: first line, ruler, complement, motif search, selection, FASTA and p
   expect(text.split("\n")[0]).toBe(`>${IDENTIFIER} 396-447`);
   expect(text.split("\n").slice(1).join("").trim()).toBe(SEQUENCE.slice(395, 447));
 
-  // Use as primer target: stores the range and opens the Primer module.
+  // Use as primer target: hands the range to the Primer module (0-based 395–446), which opens, fills the target
+  // as 1-based 396–447 and clears the range (primer.spec.ts covers the module itself).
   await viewer.getByRole("button", { name: "Use as primer target" }).click();
-  expect(await page.evaluate(() => (window as any).__session.primerTarget)).toEqual({ start0: 395, end0Inclusive: 446 });
   await expect(page.getByRole("link", { name: "Primer design" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("form", { name: "Primer design settings" }).getByLabel("Target region")).toHaveValue("396–447");
+  expect(await page.evaluate(() => (window as any).__session.primerTarget)).toBeNull();
 });
 
 test("a range can be selected by position and cleared", async ({ page }) => {

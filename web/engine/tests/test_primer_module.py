@@ -78,7 +78,7 @@ def design_view(report, paths=DESIGN_PATHS):
 class RegistrationTests(unittest.TestCase):
     def test_the_store_names_and_the_module_names_are_registered(self):
         for name in ("primer_config_defaults", "primer_sites", "run_primers", "run_primers_site", "analyze_primer",
-                     "run_primer", "run_primer_site", "run_primer_single"):
+                     "run_primer", "run_primer_site", "run_primer_single", "primer_binding_sites"):
             with self.subTest(function=name):
                 self.assertIn(name, REGISTRY)
         # The store runs a module as run_<module id>: they are the same functions.
@@ -548,3 +548,43 @@ class SinglePrimerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BindingSitesTests(unittest.TestCase):
+    """The binding sites of the top pairs: `api.binding_features`, 1-based inclusive, for the page's sequence strip."""
+
+    def setUp(self):
+        start()
+
+    def test_equal_the_apis_binding_features_of_the_stored_design(self):
+        view = call("run_primers", target_start=380, target_end=480)
+        self.assertGreater(view["data"]["ranked_pairs"]["total"], 1)
+        stored = session_module.session.results[view["result_id"]]
+        expected = api.binding_features("primer", stored.data, top_n=5)
+        data = call("primer_binding_sites", result_id=view["result_id"])
+        json.dumps(data)
+        self.assertEqual(data, {"features": to_jsonable(expected)})
+        self.assertEqual(len(data["features"]), 10)
+        first = stored.data.ranked_pairs[0].pair
+        self.assertEqual((data["features"][0]["name"], data["features"][0]["start"], data["features"][0]["end"]),
+                         ("pair 1 forward primer", first.forward.start + 1, first.forward.end))
+        self.assertEqual(call("primer_binding_sites", result_id=view["result_id"], top_n=2),
+                         {"features": to_jsonable(api.binding_features("primer", stored.data, top_n=2))})
+
+    def test_a_design_around_a_site_and_the_empty_design(self):
+        site = restriction_site_choices(record_dna(), "EcoRI")[0]["site_start"]
+        around = call("run_primers_site", enzyme="EcoRI", site_start=site)
+        stored = session_module.session.results[around["result_id"]]
+        self.assertEqual(call("primer_binding_sites", result_id=around["result_id"]),
+                         {"features": to_jsonable(api.binding_features("primer", stored.data, top_n=5))})
+        none = call("run_primers", target_start=396, target_end=447)
+        self.assertEqual(call("primer_binding_sites", result_id=none["result_id"]), {"features": []})
+
+    def test_the_errors(self):
+        single = call("analyze_primer", sequence=PRIMER)
+        self.assertEqual(error_of("primer_binding_sites", result_id=single["result_id"])["kind"], "input")
+        self.assertEqual(error_of("primer_binding_sites", result_id="primer-99")["message"],
+                         "No result with id primer-99.")
+        design = call("run_primers", target_start=380, target_end=480)
+        self.assertEqual(error_of("primer_binding_sites", result_id=design["result_id"], top_n=0)["message"],
+                         "The number of pairs must be a whole number from 1 to 100.")

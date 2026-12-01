@@ -98,6 +98,42 @@ export interface OrfOptions {
   };
 }
 
+/** The bridge's `primer_config_defaults`: the engine's primer settings and the options a page offers. */
+export interface PrimerDefaults {
+  thermodynamics: { sodium_mM: number; magnesium_mM: number; dntp_mM: number; primer_nM: number } & Record<string, unknown>;
+  primer: Record<string, unknown>;
+  design: { tm_method: string } & Record<string, unknown>;
+  flank: number;
+  tm_methods: string[];
+  salt_models: { id: string; note: string }[];
+  nn_parameter_sets: { id: string; reference: string }[];
+}
+
+/** One confirmed site of an enzyme (bridge `primer_sites`): 0-based start, exclusive end, cut boundaries. */
+export interface PrimerSite {
+  enzyme: string;
+  site_start: number;
+  site_end: number;
+  site_sequence: string;
+  strand: string;
+  top_cut: number;
+  bottom_cut: number;
+}
+export interface PrimerSites {
+  enzyme: string;
+  sites: PrimerSite[];
+}
+
+/** A binding site of a primer pair (`core.api.binding_features`): 1-based, inclusive, with its critical 3' end. */
+export interface PrimerFeature {
+  name: string;
+  kind: string;
+  start: number;
+  end: number;
+  critical: [number, number];
+  critical_label: string;
+}
+
 /** What a module's view needs to know about its latest run. */
 export type RunStatus = "idle" | "running" | "done" | "cancelled" | "error";
 export type DeclaredType = "DNA" | "RNA" | "PROTEIN";
@@ -174,6 +210,7 @@ export class Session {
   }>> = $state({});
   private options: Promise<OrfOptions | null> | null = null;
   private enzymes: Promise<EnzymeDatabase | null> | null = null;
+  private primerSettings: Promise<PrimerDefaults | null> | null = null;
 
   constructor(client: SessionClient | null = null) {
     this.client = client;
@@ -543,6 +580,49 @@ export class Session {
       });
     }
     return this.enzymes;
+  }
+
+  /** The engine's primer settings and their defaults (bridge `primer_config_defaults`); asked once. */
+  primerDefaults(): Promise<PrimerDefaults | null> {
+    if (!this.primerSettings) {
+      const client = this.requireClient();
+      if (!client) return Promise.resolve(null);
+      this.primerSettings = this.call<PrimerDefaults>(client, "primer_config_defaults").catch((error) => {
+        this.primerSettings = null;
+        this.report(error);
+        return null;
+      });
+    }
+    return this.primerSettings;
+  }
+
+  /**
+   * The confirmed sites of one enzyme on the selected record (bridge `primer_sites`). The engine's refusal (an unknown
+   * enzyme, an enzyme without a site) comes back as `error`, for the form that asked; it is no session notice.
+   */
+  async primerSites(enzyme: string): Promise<{ sites: PrimerSites | null; error: string | null }> {
+    const client = this.requireClient();
+    if (!client) return { sites: null, error: "The engine is not available." };
+    try {
+      return { sites: await this.call<PrimerSites>(client, "primer_sites", { enzyme }), error: null };
+    } catch (error) {
+      if ((error as { kind?: string } | undefined)?.kind === "input") return { sites: null, error: messageOf(error) };
+      this.report(error);
+      return { sites: null, error: null };
+    }
+  }
+
+  /** The binding sites of the top pairs of a design the engine holds (bridge `primer_binding_sites`); null on an error. */
+  async primerBindingSites(resultId: string, topN: number): Promise<PrimerFeature[] | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return (await this.call<{ features: PrimerFeature[] }>(client, "primer_binding_sites", { result_id: resultId, top_n: topN })).features;
+    } catch (error) {
+      // The engine may have dropped the result because the page is switching records: that is not worth a notice.
+      if ((error as { kind?: string } | undefined)?.kind !== "input") this.report(error);
+      return null;
+    }
   }
 
   /** A page of the latest ORF result (beyond the first 500 that the run returns). */

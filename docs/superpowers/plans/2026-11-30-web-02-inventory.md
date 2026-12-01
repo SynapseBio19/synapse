@@ -478,6 +478,7 @@ every result equals the direct engine call and the terminal's own dialog driven 
 | `primer_sites(enzyme)` | none (engine function) | `restriction_site_choices(sequence, enzyme)` (line 416) | the site menu of "Around a Restriction Site" |
 | `run_primers_site(enzyme, site_start, flank, config)` ("primer_site", alias `run_primer_site`) | `design_primers_for_restriction_site` | `design_primers_for_restriction_site(sequence, enzyme, site_start, flank=, config=)` (line 452) | Design Primers Around a Restriction Site |
 | `analyze_primer(sequence, config)` ("primer_single", alias `run_primer_single`) | `analyze_primer` (new) | `analyze_primer_professional(primer, conditions=conditions)` (line 193) | Single Primer Analysis |
+| `primer_binding_sites(result_id, top_n=5)` | `binding_features` (existing) | none: the terminal's variant check calls `binding_features(module, data, top_n=)` (`ui/variant_check.py`); the page draws the same sites on a sequence strip | the binding-site strip under the ranked pairs (web only) |
 
 The new wrapper `core.api.analyze_primer(primer, *, config=None)` (module `"primer_single"`) returns exactly
 `analyze_primer_professional(normalize_dna_sequence(primer), conditions=...)`; `config` is a `ThermodynamicConfig` (or a

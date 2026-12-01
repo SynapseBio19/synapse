@@ -42,6 +42,9 @@ SITE_PATHS = (
     "amplicon_digests.*.fragment_lengths", "amplicon_digests",
 )
 
+# The most pairs one call of `primer_binding_sites` draws (the design keeps 10 by default).
+MAX_BINDING_PAIRS = 100
+
 _NESTED = {"thermodynamics": P.ThermodynamicConfig, "primer": P.PrimerDesignConfig}
 
 
@@ -194,6 +197,21 @@ def analyze_primer(sequence: str, config: Any = None) -> dict:
     result = api.analyze_primer(sequence, config=_thermodynamics(config))
     result_id = _session._keep_result("primer_single", result)
     return result_view(result, result_id)
+
+
+@register("primer_binding_sites")
+def primer_binding_sites(result_id: str, top_n: int = 5) -> dict:
+    """The binding sites of the top `top_n` pairs of a design (Design Primers or Around a Restriction Site) the
+    session holds, as `core.api.binding_features` gives them: 1-based and inclusive on the record's sequence, each
+    with its critical 3' end. The page draws them on a sequence strip; it computes none."""
+    result = _session.session.results.get(result_id)
+    if result is None:
+        raise ValueError(f"No result with id {result_id}.")
+    if result.module != "primer":
+        raise ValueError("Binding sites belong to a primer pair design.")
+    if not isinstance(top_n, int) or isinstance(top_n, bool) or not 1 <= top_n <= MAX_BINDING_PAIRS:
+        raise ValueError(f"The number of pairs must be a whole number from 1 to {MAX_BINDING_PAIRS}.")
+    return {"features": to_jsonable(api.binding_features("primer", result.data, top_n=top_n))}
 
 
 # The store runs a module as `run_<module id>`.

@@ -1,0 +1,3764 @@
+{
+ "defaults": {
+  "thermodynamics": {
+   "sodium_mM": 50.0,
+   "magnesium_mM": 1.5,
+   "dntp_mM": 0.2,
+   "primer_nM": 250.0,
+   "dna_concentration_mode": "duplex",
+   "temperature_reference_C": 25.0,
+   "salt_model": "monovalent_equivalent",
+   "nn_parameter_set": "santalucia_1998"
+  },
+  "primer": {
+   "min_length": 18,
+   "max_length": 25,
+   "optimal_length": 20,
+   "min_gc": 40.0,
+   "max_gc": 60.0,
+   "optimal_gc": 50.0,
+   "min_tm": 57.0,
+   "max_tm": 63.0,
+   "optimal_tm": 60.0,
+   "max_tm_delta": 2.0,
+   "min_amplicon_length": 80,
+   "max_amplicon_length": 1000,
+   "optimal_amplicon_length": 250,
+   "max_homopolymer": 4,
+   "max_repeat_unit": 3,
+   "max_repeat_copies": 3,
+   "gc_clamp_min": 1,
+   "gc_clamp_max": 2,
+   "max_hairpin_stem": 4,
+   "max_self_dimer_stem": 4,
+   "max_heterodimer_stem": 4,
+   "max_three_prime_complementarity": 3,
+   "salt_mM": 50.0,
+   "mg_mM": 1.5,
+   "dntp_mM": 0.2,
+   "primer_concentration_nM": 250.0,
+   "include_symmetry_correction": true,
+   "max_candidates_per_orientation": 3000,
+   "top_pairs": 10
+  },
+  "design": {
+   "tm_method": "nearest_neighbor",
+   "terminal_window": 5,
+   "require_thermodynamic_tm": true,
+   "top_pairs": 10,
+   "max_pair_candidates": 80
+  },
+  "flank": 300,
+  "tm_methods": [
+   "nearest_neighbor",
+   "wallace",
+   "salt_adjusted"
+  ],
+  "salt_models": [
+   {
+    "id": "monovalent_equivalent",
+    "note": "von Ahsen et al. 2001: Na + 120*sqrt(Mg - dNTP)"
+   },
+   {
+    "id": "na_only",
+    "note": ""
+   },
+   {
+    "id": "synapse_legacy_4x",
+    "note": ""
+   }
+  ],
+  "nn_parameter_sets": [
+   {
+    "id": "santalucia_1998",
+    "reference": "SantaLucia JR (1998) PNAS 95:1460-1465 (unified parameters)"
+   },
+   {
+    "id": "santalucia_2004",
+    "reference": "SantaLucia JR, Hicks D (2004) Annu Rev Biophys Biomol Struct 33:415-440"
+   },
+   {
+    "id": "synapse_legacy",
+    "reference": "Synapse before 2026-10-30: 1998 stacks + 2004 initiation (mixed)"
+   }
+  ]
+ },
+ "design": {
+  "parameters": {
+   "target_start": 379,
+   "target_end": 480,
+   "config": {
+    "primer": {
+     "min_length": 18,
+     "max_length": 25,
+     "optimal_length": 20,
+     "min_gc": 40.0,
+     "max_gc": 60.0,
+     "optimal_gc": 50.0,
+     "min_tm": 57.0,
+     "max_tm": 63.0,
+     "optimal_tm": 60.0,
+     "max_tm_delta": 2.0,
+     "min_amplicon_length": 80,
+     "max_amplicon_length": 1000,
+     "optimal_amplicon_length": 250,
+     "max_homopolymer": 4,
+     "max_repeat_unit": 3,
+     "max_repeat_copies": 3,
+     "gc_clamp_min": 1,
+     "gc_clamp_max": 2,
+     "max_hairpin_stem": 4,
+     "max_self_dimer_stem": 4,
+     "max_heterodimer_stem": 4,
+     "max_three_prime_complementarity": 3,
+     "salt_mM": 50.0,
+     "mg_mM": 1.5,
+     "dntp_mM": 0.2,
+     "primer_concentration_nM": 250.0,
+     "include_symmetry_correction": true,
+     "max_candidates_per_orientation": 3000,
+     "top_pairs": 10
+    },
+    "thermodynamics": {
+     "sodium_mM": 50.0,
+     "magnesium_mM": 1.5,
+     "dntp_mM": 0.2,
+     "primer_nM": 250.0,
+     "dna_concentration_mode": "duplex",
+     "temperature_reference_C": 25.0,
+     "salt_model": "monovalent_equivalent",
+     "nn_parameter_set": "santalucia_1998"
+    },
+    "tm_method": "nearest_neighbor",
+    "terminal_window": 5,
+    "require_thermodynamic_tm": true,
+    "top_pairs": 10,
+    "max_pair_candidates": 80
+   }
+  },
+  "warnings": [
+   "Specificity was not genome-wide screened; no reference database was supplied.",
+   "Nearest-neighbor Tm is a sequence-level thermodynamic screening model; validate final primers under the actual PCR conditions.",
+   "Mg2+ and dNTP effects use an effective ionic-strength approximation rather than a complete buffer-speciation model."
+  ],
+  "limitations": [
+   "Tm values are nearest-neighbor model predictions (santalucia_1998, salt model monovalent_equivalent); annealing temperatures must be determined experimentally."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "target_start": 379,
+   "target_end": 480,
+   "target_length": 101,
+   "tm_method": "nearest_neighbor",
+   "thermodynamic_conditions": {
+    "sodium_mM": 50.0,
+    "magnesium_mM": 1.5,
+    "dntp_mM": 0.2,
+    "primer_nM": 250.0,
+    "dna_concentration_mode": "duplex",
+    "temperature_reference_C": 25.0,
+    "salt_model": "monovalent_equivalent",
+    "nn_parameter_set": "santalucia_1998"
+   },
+   "forward_candidates_evaluated": 644,
+   "reverse_candidates_evaluated": 644,
+   "forward_candidates_accepted": 80,
+   "reverse_candidates_accepted": 80,
+   "pairs_evaluated": 1498,
+   "pairs_accepted": 10,
+   "ranked_pairs": {
+    "total": 10,
+    "first": [
+     {
+      "pair": {
+       "forward": {
+        "sequence": "TAAAACGACGGCCAGTGAA",
+        "orientation": "FORWARD",
+        "start": 379,
+        "end": 398,
+        "length": 19,
+        "gc_percent": 47.37,
+        "tm": 60.35,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 60.3517,
+         "model": "nearest_neighbor",
+         "sequence": "TAAAACGACGGCCAGTGAA",
+         "delta_h_kcal_mol": -147.6,
+         "delta_s_cal_mol_k": -409.6124,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 4,
+        "max_repeat_copies": 4,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 9,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 83.55,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "ACCATGATTACGCCAAGCT",
+        "orientation": "REVERSE",
+        "start": 447,
+        "end": 466,
+        "length": 19,
+        "gc_percent": 47.37,
+        "tm": 60.2,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 60.2014,
+         "model": "nearest_neighbor",
+         "sequence": "ACCATGATTACGCCAAGCT",
+         "delta_h_kcal_mol": -145.1,
+         "delta_s_cal_mol_k": -402.3124,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 2,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 84.3,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 379,
+       "amplicon_end": 466,
+       "amplicon_length": 87,
+       "amplicon_sequence": {
+        "total": 87,
+        "first": "TAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGT"
+       },
+       "amplicon_gc_percent": 55.17,
+       "tm_delta": 0.15,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 0,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 90.74,
+       "category": "EXCELLENT",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 60.3517,
+       "delta_h_kcal_mol": -147.6,
+       "delta_s_cal_mol_k": -409.6124,
+       "delta_g_kcal_mol": -25.474,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 60.2014,
+       "delta_h_kcal_mol": -145.1,
+       "delta_s_cal_mol_k": -402.3124,
+       "delta_g_kcal_mol": -25.1505,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.15,
+      "thermodynamic_pair_score": 13.87,
+      "screening_score": 90.74,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.15030000000000143,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "TAAAACGACGGCCAGTGA",
+        "orientation": "FORWARD",
+        "start": 379,
+        "end": 397,
+        "length": 18,
+        "gc_percent": 50.0,
+        "tm": 59.66,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 59.66,
+         "model": "nearest_neighbor",
+         "sequence": "TAAAACGACGGCCAGTGA",
+         "delta_h_kcal_mol": -139.7,
+         "delta_s_cal_mol_k": -386.7951,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 4,
+        "max_repeat_copies": 4,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 9,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 83.3,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "CTATGACCATGATTACGCCAAG",
+        "orientation": "REVERSE",
+        "start": 449,
+        "end": 471,
+        "length": 22,
+        "gc_percent": 45.45,
+        "tm": 59.71,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 59.7101,
+         "model": "nearest_neighbor",
+         "sequence": "CTATGACCATGATTACGCCAAG",
+         "delta_h_kcal_mol": -170.8,
+         "delta_s_cal_mol_k": -480.1645,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 1,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 7,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 79.76,
+        "category": "ACCEPTABLE",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 379,
+       "amplicon_end": 471,
+       "amplicon_length": 92,
+       "amplicon_sequence": {
+        "total": 92,
+        "first": "TAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAG"
+       },
+       "amplicon_gc_percent": 54.35,
+       "tm_delta": 0.05,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 0,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 89.6,
+       "category": "EXCELLENT",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 59.66,
+       "delta_h_kcal_mol": -139.7,
+       "delta_s_cal_mol_k": -386.7951,
+       "delta_g_kcal_mol": -24.377,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 59.7101,
+       "delta_h_kcal_mol": -170.8,
+       "delta_s_cal_mol_k": -480.1645,
+       "delta_g_kcal_mol": -27.6389,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 0,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.05,
+      "thermodynamic_pair_score": 14.62,
+      "screening_score": 89.6,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.05010000000000048,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "AAACGACGGCCAGTGAAT",
+        "orientation": "FORWARD",
+        "start": 381,
+        "end": 399,
+        "length": 18,
+        "gc_percent": 50.0,
+        "tm": 60.38,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 60.3751,
+         "model": "nearest_neighbor",
+         "sequence": "AAACGACGGCCAGTGAAT",
+         "delta_h_kcal_mol": -139.7,
+         "delta_s_cal_mol_k": -385.8951,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 3,
+        "max_repeat_copies": 3,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 7,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 83.12,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "GACCATGATTACGCCAAGC",
+        "orientation": "REVERSE",
+        "start": 448,
+        "end": 467,
+        "length": 19,
+        "gc_percent": 52.63,
+        "tm": 59.76,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 59.7566,
+         "model": "nearest_neighbor",
+         "sequence": "GACCATGATTACGCCAAGC",
+         "delta_h_kcal_mol": -149.9,
+         "delta_s_cal_mol_k": -417.3124,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 2,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 3,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 84.09,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 381,
+       "amplicon_end": 467,
+       "amplicon_length": 86,
+       "amplicon_sequence": {
+        "total": 86,
+        "first": "AAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTC"
+       },
+       "amplicon_gc_percent": 56.98,
+       "tm_delta": 0.62,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 7,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 86.96,
+       "category": "EXCELLENT",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 60.3751,
+       "delta_h_kcal_mol": -139.7,
+       "delta_s_cal_mol_k": -385.8951,
+       "delta_g_kcal_mol": -24.6454,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 59.7566,
+       "delta_h_kcal_mol": -149.9,
+       "delta_s_cal_mol_k": -417.3124,
+       "delta_g_kcal_mol": -25.4783,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 0,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.62,
+      "thermodynamic_pair_score": 10.36,
+      "screening_score": 86.96,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.6185000000000045,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "AACGACGGCCAGTGAATT",
+        "orientation": "FORWARD",
+        "start": 382,
+        "end": 400,
+        "length": 18,
+        "gc_percent": 50.0,
+        "tm": 60.38,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 60.3751,
+         "model": "nearest_neighbor",
+         "sequence": "AACGACGGCCAGTGAATT",
+         "delta_h_kcal_mol": -139.7,
+         "delta_s_cal_mol_k": -385.8951,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 1,
+         "best_position": 6,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 81.12,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "AGGAAACAGCTATGACCATGAT",
+        "orientation": "REVERSE",
+        "start": 458,
+        "end": 480,
+        "length": 22,
+        "gc_percent": 40.91,
+        "tm": 60.03,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 60.0292,
+         "model": "nearest_neighbor",
+         "sequence": "AGGAAACAGCTATGACCATGAT",
+         "delta_h_kcal_mol": -164.6,
+         "delta_s_cal_mol_k": -461.0645,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 3,
+        "max_repeat_copies": 3,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 1,
+         "best_position": 7,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 75.28,
+        "category": "ACCEPTABLE",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 382,
+       "amplicon_end": 480,
+       "amplicon_length": 98,
+       "amplicon_sequence": {
+        "total": 98,
+        "first": "AACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCT"
+       },
+       "amplicon_gc_percent": 55.1,
+       "tm_delta": 0.35,
+       "heterodimer": {
+        "max_stem": 2,
+        "three_prime_stem": 1,
+        "best_position": 8,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 2 bp; estimated 3'-complementarity: 1 bp."
+       },
+       "score": 86.8,
+       "category": "EXCELLENT",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 60.3751,
+       "delta_h_kcal_mol": -139.7,
+       "delta_s_cal_mol_k": -385.8951,
+       "delta_g_kcal_mol": -24.6454,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 60.0292,
+       "delta_h_kcal_mol": -164.6,
+       "delta_s_cal_mol_k": -461.0645,
+       "delta_g_kcal_mol": -27.1336,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.35,
+      "thermodynamic_pair_score": 12.41,
+      "screening_score": 86.8,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.3459000000000003,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "AAAACGACGGCCAGTGAA",
+        "orientation": "FORWARD",
+        "start": 380,
+        "end": 398,
+        "length": 18,
+        "gc_percent": 50.0,
+        "tm": 60.61,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 60.612,
+         "model": "nearest_neighbor",
+         "sequence": "AAAACGACGGCCAGTGAA",
+         "delta_h_kcal_mol": -140.4,
+         "delta_s_cal_mol_k": -387.6951,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 4,
+        "max_repeat_copies": 4,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 8,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 81.94,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "AGCTATGACCATGATTACGCC",
+        "orientation": "REVERSE",
+        "start": 452,
+        "end": 473,
+        "length": 21,
+        "gc_percent": 47.62,
+        "tm": 60.79,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 60.7941,
+         "model": "nearest_neighbor",
+         "sequence": "AGCTATGACCATGATTACGCC",
+         "delta_h_kcal_mol": -162.0,
+         "delta_s_cal_mol_k": -452.1472,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 4,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 0,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 81.55,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 380,
+       "amplicon_end": 473,
+       "amplicon_length": 93,
+       "amplicon_sequence": {
+        "total": 93,
+        "first": "AAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCT"
+       },
+       "amplicon_gc_percent": 54.84,
+       "tm_delta": 0.18,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 8,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 86.77,
+       "category": "EXCELLENT",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 60.612,
+       "delta_h_kcal_mol": -140.4,
+       "delta_s_cal_mol_k": -387.6951,
+       "delta_g_kcal_mol": -24.8087,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 60.7941,
+       "delta_h_kcal_mol": -162.0,
+       "delta_s_cal_mol_k": -452.1472,
+       "delta_g_kcal_mol": -27.1923,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 1,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.18,
+      "thermodynamic_pair_score": 13.63,
+      "screening_score": 86.77,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.18209999999999837,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "AAAACGACGGCCAGTGAAT",
+        "orientation": "FORWARD",
+        "start": 380,
+        "end": 399,
+        "length": 19,
+        "gc_percent": 47.37,
+        "tm": 61.03,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 61.0313,
+         "model": "nearest_neighbor",
+         "sequence": "AAAACGACGGCCAGTGAAT",
+         "delta_h_kcal_mol": -147.6,
+         "delta_s_cal_mol_k": -408.7124,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 4,
+        "max_repeat_copies": 4,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 8,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 80.15,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "GCTATGACCATGATTACGCCA",
+        "orientation": "REVERSE",
+        "start": 451,
+        "end": 472,
+        "length": 21,
+        "gc_percent": 47.62,
+        "tm": 61.07,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 61.0659,
+         "model": "nearest_neighbor",
+         "sequence": "GCTATGACCATGATTACGCCA",
+         "delta_h_kcal_mol": -162.7,
+         "delta_s_cal_mol_k": -453.8472,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 1,
+         "best_position": 8,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 78.19,
+        "category": "ACCEPTABLE",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 380,
+       "amplicon_end": 472,
+       "amplicon_length": 92,
+       "amplicon_sequence": {
+        "total": 92,
+        "first": "AAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGC"
+       },
+       "amplicon_gc_percent": 55.43,
+       "tm_delta": 0.04,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 8,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 84.75,
+       "category": "GOOD",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 61.0313,
+       "delta_h_kcal_mol": -147.6,
+       "delta_s_cal_mol_k": -408.7124,
+       "delta_g_kcal_mol": -25.7424,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 61.0659,
+       "delta_h_kcal_mol": -162.7,
+       "delta_s_cal_mol_k": -453.8472,
+       "delta_g_kcal_mol": -27.3855,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 1,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.03,
+      "thermodynamic_pair_score": 14.74,
+      "screening_score": 84.75,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.03459999999999752,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "TAAAACGACGGCCAGTGAAT",
+        "orientation": "FORWARD",
+        "start": 379,
+        "end": 399,
+        "length": 20,
+        "gc_percent": 45.0,
+        "tm": 60.76,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 60.763,
+         "model": "nearest_neighbor",
+         "sequence": "TAAAACGACGGCCAGTGAAT",
+         "delta_h_kcal_mol": -154.8,
+         "delta_s_cal_mol_k": -430.6298,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 4,
+        "max_repeat_copies": 4,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 9,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 82.02,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "GACCATGATTACGCCAAGCT",
+        "orientation": "REVERSE",
+        "start": 447,
+        "end": 467,
+        "length": 20,
+        "gc_percent": 50.0,
+        "tm": 61.26,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 61.2631,
+         "model": "nearest_neighbor",
+         "sequence": "GACCATGATTACGCCAAGCT",
+         "delta_h_kcal_mol": -155.5,
+         "delta_s_cal_mol_k": -432.0298,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 3,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 83.68,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 379,
+       "amplicon_end": 467,
+       "amplicon_length": 88,
+       "amplicon_sequence": {
+        "total": 88,
+        "first": "TAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTC"
+       },
+       "amplicon_gc_percent": 55.68,
+       "tm_delta": 0.5,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 0,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 83.38,
+       "category": "GOOD",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 60.763,
+       "delta_h_kcal_mol": -154.8,
+       "delta_s_cal_mol_k": -430.6298,
+       "delta_g_kcal_mol": -26.4077,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 61.2631,
+       "delta_h_kcal_mol": -155.5,
+       "delta_s_cal_mol_k": -432.0298,
+       "delta_g_kcal_mol": -26.6903,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 1,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.5,
+      "thermodynamic_pair_score": 11.25,
+      "screening_score": 83.38,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.5001000000000033,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "AAAACGACGGCCAGTGAATT",
+        "orientation": "FORWARD",
+        "start": 380,
+        "end": 400,
+        "length": 20,
+        "gc_percent": 45.0,
+        "tm": 61.62,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 61.6231,
+         "model": "nearest_neighbor",
+         "sequence": "AAAACGACGGCCAGTGAATT",
+         "delta_h_kcal_mol": -155.5,
+         "delta_s_cal_mol_k": -431.5298,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 4,
+        "max_repeat_copies": 4,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 1,
+         "best_position": 8,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 75.72,
+        "category": "ACCEPTABLE",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "TGACCATGATTACGCCAAGC",
+        "orientation": "REVERSE",
+        "start": 448,
+        "end": 468,
+        "length": 20,
+        "gc_percent": 50.0,
+        "tm": 61.54,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 61.5449,
+         "model": "nearest_neighbor",
+         "sequence": "TGACCATGATTACGCCAAGC",
+         "delta_h_kcal_mol": -156.2,
+         "delta_s_cal_mol_k": -433.7298,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 2,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 4,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 82.28,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 380,
+       "amplicon_end": 468,
+       "amplicon_length": 88,
+       "amplicon_sequence": {
+        "total": 88,
+        "first": "AAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCA"
+       },
+       "amplicon_gc_percent": 55.68,
+       "tm_delta": 0.08,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 8,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 81.41,
+       "category": "GOOD",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 61.6231,
+       "delta_h_kcal_mol": -155.5,
+       "delta_s_cal_mol_k": -431.5298,
+       "delta_g_kcal_mol": -26.8394,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 61.5449,
+       "delta_h_kcal_mol": -156.2,
+       "delta_s_cal_mol_k": -433.7298,
+       "delta_g_kcal_mol": -26.8835,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 1,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.08,
+      "thermodynamic_pair_score": 14.41,
+      "screening_score": 81.41,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.07820000000000249,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "AAACGACGGCCAGTGAATT",
+        "orientation": "FORWARD",
+        "start": 381,
+        "end": 400,
+        "length": 19,
+        "gc_percent": 47.37,
+        "tm": 61.03,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 61.0313,
+         "model": "nearest_neighbor",
+         "sequence": "AAACGACGGCCAGTGAATT",
+         "delta_h_kcal_mol": -147.6,
+         "delta_s_cal_mol_k": -408.7124,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 0,
+        "max_homopolymer": 3,
+        "max_repeat_copies": 3,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 1,
+         "best_position": 7,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 78.15,
+        "category": "ACCEPTABLE",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "ACAGCTATGACCATGATTACGC",
+        "orientation": "REVERSE",
+        "start": 453,
+        "end": 475,
+        "length": 22,
+        "gc_percent": 45.45,
+        "tm": 61.34,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 61.3391,
+         "model": "nearest_neighbor",
+         "sequence": "ACAGCTATGACCATGATTACGC",
+         "delta_h_kcal_mol": -170.9,
+         "delta_s_cal_mol_k": -477.9645,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 3,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 1,
+         "best_position": 2,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 72.52,
+        "category": "ACCEPTABLE",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 381,
+       "amplicon_end": 475,
+       "amplicon_length": 94,
+       "amplicon_sequence": {
+        "total": 94,
+        "first": "AAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGT"
+       },
+       "amplicon_gc_percent": 55.32,
+       "tm_delta": 0.31,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 15,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 79.81,
+       "category": "GOOD",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 61.0313,
+       "delta_h_kcal_mol": -147.6,
+       "delta_s_cal_mol_k": -408.7124,
+       "delta_g_kcal_mol": -25.7424,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 2,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 61.3391,
+       "delta_h_kcal_mol": -170.9,
+       "delta_s_cal_mol_k": -477.9645,
+       "delta_g_kcal_mol": -28.3949,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 1,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.31,
+      "thermodynamic_pair_score": 12.69,
+      "screening_score": 79.81,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.3078000000000003,
+      "specificity_screened": false
+     },
+     {
+      "pair": {
+       "forward": {
+        "sequence": "GCCAGTGAATTCGAGCTC",
+        "orientation": "FORWARD",
+        "start": 389,
+        "end": 407,
+        "length": 18,
+        "gc_percent": 55.56,
+        "tm": 58.97,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 58.973,
+         "model": "nearest_neighbor",
+         "sequence": "GCCAGTGAATTCGAGCTC",
+         "delta_h_kcal_mol": -142.6,
+         "delta_s_cal_mol_k": -396.3951,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 1,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 6,
+         "three_prime_stem": 0,
+         "best_position": 6,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 6 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 70.24,
+        "category": "ACCEPTABLE",
+        "rejection_reasons": []
+       },
+       "reverse": {
+        "sequence": "GCTATGACCATGATTACGCC",
+        "orientation": "REVERSE",
+        "start": 452,
+        "end": 472,
+        "length": 20,
+        "gc_percent": 50.0,
+        "tm": 59.34,
+        "tm_model": "nearest_neighbor",
+        "thermodynamics": {
+         "tm": 59.3374,
+         "model": "nearest_neighbor",
+         "sequence": "GCTATGACCATGATTACGCC",
+         "delta_h_kcal_mol": -156.4,
+         "delta_s_cal_mol_k": -437.4298,
+         "effective_salt_mM": 186.8211,
+         "sodium_mM": 50.0,
+         "magnesium_mM": 1.5,
+         "dntp_mM": 0.2,
+         "primer_concentration_nM": 250.0,
+         "symmetry_correction_applied": false,
+         "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+        },
+        "gc_clamp": 4,
+        "max_homopolymer": 2,
+        "max_repeat_copies": 2,
+        "hairpin": {
+         "max_stem": 0,
+         "three_prime_stem": 0,
+         "best_position": null,
+         "severity": "LOW",
+         "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+        },
+        "self_dimer": {
+         "max_stem": 4,
+         "three_prime_stem": 0,
+         "best_position": 8,
+         "severity": "MODERATE",
+         "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 86.69,
+        "category": "GOOD",
+        "rejection_reasons": []
+       },
+       "amplicon_start": 389,
+       "amplicon_end": 472,
+       "amplicon_length": 83,
+       "amplicon_sequence": {
+        "total": 83,
+        "first": "GCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGC"
+       },
+       "amplicon_gc_percent": 56.63,
+       "tm_delta": 0.37,
+       "heterodimer": {
+        "max_stem": 3,
+        "three_prime_stem": 0,
+        "best_position": 13,
+        "severity": "LOW",
+        "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+       },
+       "score": 78.92,
+       "category": "GOOD",
+       "specificity_hits": [],
+       "warnings": []
+      },
+      "forward_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 58.973,
+       "delta_h_kcal_mol": -142.6,
+       "delta_s_cal_mol_k": -396.3951,
+       "delta_g_kcal_mol": -24.4148,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 0,
+       "self_complementary": false
+      },
+      "reverse_thermodynamics": {
+       "method": "nearest_neighbor",
+       "tm_C": 59.3374,
+       "delta_h_kcal_mol": -156.4,
+       "delta_s_cal_mol_k": -437.4298,
+       "delta_g_kcal_mol": -25.9803,
+       "effective_salt_mM": 186.8211,
+       "sodium_mM": 50.0,
+       "magnesium_mM": 1.5,
+       "dntp_mM": 0.2,
+       "primer_nM": 250.0,
+       "concentration_term": -16.588099,
+       "terminal_at_count": 0,
+       "self_complementary": false
+      },
+      "thermodynamic_tm_delta": 0.36,
+      "thermodynamic_pair_score": 12.27,
+      "screening_score": 78.92,
+      "high_risk": false,
+      "critical_risk": false,
+      "structural_warnings": [],
+      "model_tm_delta": 0.3644000000000034,
+      "specificity_screened": false
+     }
+    ]
+   },
+   "failure_reasons": [],
+   "warnings": [
+    "Specificity was not genome-wide screened; no reference database was supplied.",
+    "Nearest-neighbor Tm is a sequence-level thermodynamic screening model; validate final primers under the actual PCR conditions.",
+    "Mg2+ and dNTP effects use an effective ionic-strength approximation rather than a complete buffer-speciation model."
+   ],
+   "thermodynamic_notes": {
+    "effective_salt_mM": 186.82105101189657,
+    "salt_model_note": "von Ahsen et al. 2001: Na + 120*sqrt(Mg - dNTP)",
+    "nn_reference": "SantaLucia JR (1998) PNAS 95:1460-1465 (unified parameters)"
+   }
+  }
+ },
+ "none": {
+  "parameters": {
+   "target_start": 395,
+   "target_end": 447,
+   "config": {
+    "primer": {
+     "min_length": 18,
+     "max_length": 25,
+     "optimal_length": 20,
+     "min_gc": 40.0,
+     "max_gc": 60.0,
+     "optimal_gc": 50.0,
+     "min_tm": 57.0,
+     "max_tm": 63.0,
+     "optimal_tm": 60.0,
+     "max_tm_delta": 2.0,
+     "min_amplicon_length": 80,
+     "max_amplicon_length": 1000,
+     "optimal_amplicon_length": 250,
+     "max_homopolymer": 4,
+     "max_repeat_unit": 3,
+     "max_repeat_copies": 3,
+     "gc_clamp_min": 1,
+     "gc_clamp_max": 2,
+     "max_hairpin_stem": 4,
+     "max_self_dimer_stem": 4,
+     "max_heterodimer_stem": 4,
+     "max_three_prime_complementarity": 3,
+     "salt_mM": 50.0,
+     "mg_mM": 1.5,
+     "dntp_mM": 0.2,
+     "primer_concentration_nM": 250.0,
+     "include_symmetry_correction": true,
+     "max_candidates_per_orientation": 3000,
+     "top_pairs": 10
+    },
+    "thermodynamics": {
+     "sodium_mM": 50.0,
+     "magnesium_mM": 1.5,
+     "dntp_mM": 0.2,
+     "primer_nM": 250.0,
+     "dna_concentration_mode": "duplex",
+     "temperature_reference_C": 25.0,
+     "salt_model": "monovalent_equivalent",
+     "nn_parameter_set": "santalucia_1998"
+    },
+    "tm_method": "nearest_neighbor",
+    "terminal_window": 5,
+    "require_thermodynamic_tm": true,
+    "top_pairs": 10,
+    "max_pair_candidates": 80
+   }
+  },
+  "warnings": [
+   "Specificity was not genome-wide screened; no reference database was supplied.",
+   "Nearest-neighbor Tm is a sequence-level thermodynamic screening model; validate final primers under the actual PCR conditions.",
+   "Mg2+ and dNTP effects use an effective ionic-strength approximation rather than a complete buffer-speciation model."
+  ],
+  "limitations": [
+   "Tm values are nearest-neighbor model predictions (santalucia_1998, salt model monovalent_equivalent); annealing temperatures must be determined experimentally."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "sequence_length": 2686,
+   "target_start": 395,
+   "target_end": 447,
+   "target_length": 52,
+   "tm_method": "nearest_neighbor",
+   "thermodynamic_conditions": {
+    "sodium_mM": 50.0,
+    "magnesium_mM": 1.5,
+    "dntp_mM": 0.2,
+    "primer_nM": 250.0,
+    "dna_concentration_mode": "duplex",
+    "temperature_reference_C": 25.0,
+    "salt_model": "monovalent_equivalent",
+    "nn_parameter_set": "santalucia_1998"
+   },
+   "forward_candidates_evaluated": 252,
+   "reverse_candidates_evaluated": 252,
+   "forward_candidates_accepted": 80,
+   "reverse_candidates_accepted": 80,
+   "pairs_evaluated": 303,
+   "pairs_accepted": 0,
+   "ranked_pairs": {
+    "total": 0,
+    "first": []
+   },
+   "failure_reasons": [
+    "No primer pair satisfies the configured amplicon and compatibility constraints."
+   ],
+   "warnings": [
+    "Specificity was not genome-wide screened; no reference database was supplied.",
+    "Nearest-neighbor Tm is a sequence-level thermodynamic screening model; validate final primers under the actual PCR conditions.",
+    "Mg2+ and dNTP effects use an effective ionic-strength approximation rather than a complete buffer-speciation model."
+   ],
+   "thermodynamic_notes": {
+    "effective_salt_mM": 186.82105101189657,
+    "salt_model_note": "von Ahsen et al. 2001: Na + 120*sqrt(Mg - dNTP)",
+    "nn_reference": "SantaLucia JR (1998) PNAS 95:1460-1465 (unified parameters)"
+   }
+  }
+ },
+ "site": {
+  "parameters": {
+   "enzyme": "EcoRI",
+   "site_start": 395,
+   "site_end": 401,
+   "flank": 300,
+   "forward_region": [
+    95,
+    395
+   ],
+   "reverse_region": [
+    401,
+    701
+   ],
+   "topology": "linear",
+   "config": {
+    "primer": {
+     "min_length": 18,
+     "max_length": 25,
+     "optimal_length": 20,
+     "min_gc": 40.0,
+     "max_gc": 60.0,
+     "optimal_gc": 50.0,
+     "min_tm": 57.0,
+     "max_tm": 63.0,
+     "optimal_tm": 60.0,
+     "max_tm_delta": 2.0,
+     "min_amplicon_length": 80,
+     "max_amplicon_length": 1000,
+     "optimal_amplicon_length": 250,
+     "max_homopolymer": 4,
+     "max_repeat_unit": 3,
+     "max_repeat_copies": 3,
+     "gc_clamp_min": 1,
+     "gc_clamp_max": 2,
+     "max_hairpin_stem": 4,
+     "max_self_dimer_stem": 4,
+     "max_heterodimer_stem": 4,
+     "max_three_prime_complementarity": 3,
+     "salt_mM": 50.0,
+     "mg_mM": 1.5,
+     "dntp_mM": 0.2,
+     "primer_concentration_nM": 250.0,
+     "include_symmetry_correction": true,
+     "max_candidates_per_orientation": 3000,
+     "top_pairs": 10
+    },
+    "thermodynamics": {
+     "sodium_mM": 50.0,
+     "magnesium_mM": 1.5,
+     "dntp_mM": 0.2,
+     "primer_nM": 250.0,
+     "dna_concentration_mode": "duplex",
+     "temperature_reference_C": 25.0,
+     "salt_model": "monovalent_equivalent",
+     "nn_parameter_set": "santalucia_1998"
+    },
+    "tm_method": "nearest_neighbor",
+    "terminal_window": 5,
+    "require_thermodynamic_tm": true,
+    "top_pairs": 10,
+    "max_pair_candidates": 80
+   },
+   "enzyme_database_version": "synapse-2026-10-29"
+  },
+  "warnings": [
+   "The digest is predicted from the sequence; incomplete digestion, methylation and star activity are not modeled."
+  ],
+  "limitations": [
+   "Tm values are nearest-neighbor model predictions; annealing temperatures must be determined experimentally.",
+   "The amplicon digest is predicted from the sequence on a linear template; methylation, star activity and incomplete digestion are not modeled."
+  ],
+  "input_description": "L09137.2",
+  "data": {
+   "enzyme": "EcoRI",
+   "site_start": 395,
+   "site_end": 401,
+   "protected_start": 395,
+   "protected_end": 401,
+   "forward_region": [
+    95,
+    395
+   ],
+   "reverse_region": [
+    401,
+    701
+   ],
+   "flank": 300,
+   "report": {
+    "sequence_length": 2686,
+    "target_start": 95,
+    "target_end": 701,
+    "target_length": 606,
+    "tm_method": "nearest_neighbor",
+    "thermodynamic_conditions": {
+     "sodium_mM": 50.0,
+     "magnesium_mM": 1.5,
+     "dntp_mM": 0.2,
+     "primer_nM": 250.0,
+     "dna_concentration_mode": "duplex",
+     "temperature_reference_C": 25.0,
+     "salt_model": "monovalent_equivalent",
+     "nn_parameter_set": "santalucia_1998"
+    },
+    "forward_candidates_evaluated": 2236,
+    "reverse_candidates_evaluated": 2236,
+    "forward_candidates_accepted": 80,
+    "reverse_candidates_accepted": 80,
+    "pairs_evaluated": 6400,
+    "pairs_accepted": 10,
+    "ranked_pairs": {
+     "total": 10,
+     "first": [
+      {
+       "pair": {
+        "forward": {
+         "sequence": "CCTCTTCGCTATTACGCCA",
+         "orientation": "FORWARD",
+         "start": 288,
+         "end": 307,
+         "length": 19,
+         "gc_percent": 52.63,
+         "tm": 60.05,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 60.0514,
+          "model": "nearest_neighbor",
+          "sequence": "CCTCTTCGCTATTACGCCA",
+          "delta_h_kcal_mol": -148.5,
+          "delta_s_cal_mol_k": -412.7124,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 0,
+         "max_homopolymer": 2,
+         "max_repeat_copies": 2,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 2,
+          "three_prime_stem": 1,
+          "best_position": 6,
+          "severity": "LOW",
+          "explanation": "Longest self-complementary stem: 2 bp; estimated 3'-complementarity: 1 bp."
+         },
+         "score": 88.05,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "CCCAGGCTTTACACTTTATGC",
+         "orientation": "REVERSE",
+         "start": 529,
+         "end": 550,
+         "length": 21,
+         "gc_percent": 47.62,
+         "tm": 60.04,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 60.0389,
+          "model": "nearest_neighbor",
+          "sequence": "CCCAGGCTTTACACTTTATGC",
+          "delta_h_kcal_mol": -162.3,
+          "delta_s_cal_mol_k": -454.1472,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 2,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 2,
+          "three_prime_stem": 0,
+          "best_position": 0,
+          "severity": "LOW",
+          "explanation": "Longest self-complementary stem: 2 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 90.32,
+         "category": "EXCELLENT",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 288,
+        "amplicon_end": 550,
+        "amplicon_length": 262,
+        "amplicon_sequence": {
+         "total": 262,
+         "first": "CCTCTTCGCTATTACGCCAGCTGGCGAAAGGGGGATGTGCTGCAAGGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACACAACATACGAGCCGGAAGCATAAAGTGTAAAGCCTGGG"
+        },
+        "amplicon_gc_percent": 52.29,
+        "tm_delta": 0.01,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 0,
+         "best_position": 0,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 95.95,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 60.0514,
+        "delta_h_kcal_mol": -148.5,
+        "delta_s_cal_mol_k": -412.7124,
+        "delta_g_kcal_mol": -25.4498,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 1,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 60.0389,
+        "delta_h_kcal_mol": -162.3,
+        "delta_s_cal_mol_k": -454.1472,
+        "delta_g_kcal_mol": -26.896,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.01,
+       "thermodynamic_pair_score": 14.91,
+       "screening_score": 95.95,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.012500000000002842,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "GAGAAAATACCGCATCAGGC",
+         "orientation": "FORWARD",
+         "start": 217,
+         "end": 237,
+         "length": 20,
+         "gc_percent": 50.0,
+         "tm": 59.83,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.834,
+          "model": "nearest_neighbor",
+          "sequence": "GAGAAAATACCGCATCAGGC",
+          "delta_h_kcal_mol": -156.9,
+          "delta_s_cal_mol_k": -438.2298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 3,
+         "max_homopolymer": 4,
+         "max_repeat_copies": 4,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 2,
+          "three_prime_stem": 0,
+          "best_position": 6,
+          "severity": "LOW",
+          "explanation": "Longest self-complementary stem: 2 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 94.17,
+         "category": "EXCELLENT",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "TAGCTCACTCATTAGGCACC",
+         "orientation": "REVERSE",
+         "start": 549,
+         "end": 569,
+         "length": 20,
+         "gc_percent": 50.0,
+         "tm": 59.68,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.679,
+          "model": "nearest_neighbor",
+          "sequence": "TAGCTCACTCATTAGGCACC",
+          "delta_h_kcal_mol": -152.6,
+          "delta_s_cal_mol_k": -425.5298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 2,
+         "max_homopolymer": 2,
+         "max_repeat_copies": 2,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 1,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 88.4,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 217,
+        "amplicon_end": 569,
+        "amplicon_length": 352,
+        "amplicon_sequence": {
+         "total": 352,
+         "first": "GAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGCAACTGTTGGGAAGGGCGATCGGTGCGGGCCTCTTCGCTATTACGCCAGCTGGCGAAAGGGGGATGTGCTGCAAGGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACACAACATACGAGCCGGAAGCATAAAGTGTAAAGCCTGGGGTGCCTAATGAGTGAGCTA"
+        },
+        "amplicon_gc_percent": 53.69,
+        "tm_delta": 0.15,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 0,
+         "best_position": 0,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 95.65,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.834,
+        "delta_h_kcal_mol": -156.9,
+        "delta_s_cal_mol_k": -438.2298,
+        "delta_g_kcal_mol": -26.2418,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.679,
+        "delta_h_kcal_mol": -152.6,
+        "delta_s_cal_mol_k": -425.5298,
+        "delta_g_kcal_mol": -25.7283,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 1,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.16,
+       "thermodynamic_pair_score": 13.84,
+       "screening_score": 95.65,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.15500000000000114,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "GCGTAAGGAGAAAATACCGC",
+         "orientation": "FORWARD",
+         "start": 210,
+         "end": 230,
+         "length": 20,
+         "gc_percent": 50.0,
+         "tm": 59.84,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.8378,
+          "model": "nearest_neighbor",
+          "sequence": "GCGTAAGGAGAAAATACCGC",
+          "delta_h_kcal_mol": -158.6,
+          "delta_s_cal_mol_k": -443.3298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 4,
+         "max_homopolymer": 4,
+         "max_repeat_copies": 4,
+         "hairpin": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 0,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 3 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 2,
+          "severity": "LOW",
+          "explanation": "Longest self-complementary stem: 3 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 84.19,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "TACACTTTATGCTTCCGGCT",
+         "orientation": "REVERSE",
+         "start": 521,
+         "end": 541,
+         "length": 20,
+         "gc_percent": 45.0,
+         "tm": 59.9,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.8963,
+          "model": "nearest_neighbor",
+          "sequence": "TACACTTTATGCTTCCGGCT",
+          "delta_h_kcal_mol": -152.3,
+          "delta_s_cal_mol_k": -424.3298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 0,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 14,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 85.31,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 210,
+        "amplicon_end": 541,
+        "amplicon_length": 331,
+        "amplicon_sequence": {
+         "total": 331,
+         "first": "GCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGCAACTGTTGGGAAGGGCGATCGGTGCGGGCCTCTTCGCTATTACGCCAGCTGGCGAAAGGGGGATGTGCTGCAAGGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACACAACATACGAGCCGGAAGCATAAAGTGTA"
+        },
+        "amplicon_gc_percent": 53.78,
+        "tm_delta": 0.06,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 1,
+         "best_position": 2,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 95.61,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.8378,
+        "delta_h_kcal_mol": -158.6,
+        "delta_s_cal_mol_k": -443.3298,
+        "delta_g_kcal_mol": -26.4212,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.8963,
+        "delta_h_kcal_mol": -152.3,
+        "delta_s_cal_mol_k": -424.3298,
+        "delta_g_kcal_mol": -25.7861,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 2,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.06,
+       "thermodynamic_pair_score": 14.56,
+       "screening_score": 95.61,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.05849999999999511,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "GCTTAACTATGCGGCATCAG",
+         "orientation": "FORWARD",
+         "start": 139,
+         "end": 159,
+         "length": 20,
+         "gc_percent": 50.0,
+         "tm": 59.91,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.9065,
+          "model": "nearest_neighbor",
+          "sequence": "GCTTAACTATGCGGCATCAG",
+          "delta_h_kcal_mol": -157.9,
+          "delta_s_cal_mol_k": -441.1298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 1,
+         "max_homopolymer": 2,
+         "max_repeat_copies": 2,
+         "hairpin": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 8,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 3 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 2,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 82.03,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "TGTGGAATTGTGAGCGGATA",
+         "orientation": "REVERSE",
+         "start": 492,
+         "end": 512,
+         "length": 20,
+         "gc_percent": 45.0,
+         "tm": 59.9,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.8965,
+          "model": "nearest_neighbor",
+          "sequence": "TGTGGAATTGTGAGCGGATA",
+          "delta_h_kcal_mol": -152.4,
+          "delta_s_cal_mol_k": -424.6298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 0,
+         "max_homopolymer": 2,
+         "max_repeat_copies": 2,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 5,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 85.32,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 139,
+        "amplicon_end": 512,
+        "amplicon_length": 373,
+        "amplicon_sequence": {
+         "total": 373,
+         "first": "GCTTAACTATGCGGCATCAGAGCAGATTGTACTGAGAGTGCACCATATGCGGTGTGAAATACCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGCAACTGTTGGGAAGGGCGATCGGTGCGGGCCTCTTCGCTATTACGCCAGCTGGCGAAAGGGGGATGTGCTGCAAGGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACA"
+        },
+        "amplicon_gc_percent": 53.35,
+        "tm_delta": 0.01,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 0,
+         "best_position": 0,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 95.29,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.9065,
+        "delta_h_kcal_mol": -157.9,
+        "delta_s_cal_mol_k": -441.1298,
+        "delta_g_kcal_mol": -26.3771,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.8965,
+        "delta_h_kcal_mol": -152.4,
+        "delta_s_cal_mol_k": -424.6298,
+        "delta_g_kcal_mol": -25.7966,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 2,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.01,
+       "thermodynamic_pair_score": 14.93,
+       "screening_score": 95.29,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.00999999999999801,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "GTGAAATACCGCACAGATGC",
+         "orientation": "FORWARD",
+         "start": 192,
+         "end": 212,
+         "length": 20,
+         "gc_percent": 50.0,
+         "tm": 60.4,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 60.3978,
+          "model": "nearest_neighbor",
+          "sequence": "GTGAAATACCGCACAGATGC",
+          "delta_h_kcal_mol": -158.8,
+          "delta_s_cal_mol_k": -443.1298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 2,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 0,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 3 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 0,
+          "severity": "LOW",
+          "explanation": "Longest self-complementary stem: 3 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 83.01,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "CACCCCAGGCTTTACACTT",
+         "orientation": "REVERSE",
+         "start": 534,
+         "end": 553,
+         "length": 19,
+         "gc_percent": 52.63,
+         "tm": 60.36,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 60.3555,
+          "model": "nearest_neighbor",
+          "sequence": "CACCCCAGGCTTTACACTT",
+          "delta_h_kcal_mol": -144.4,
+          "delta_s_cal_mol_k": -400.0124,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 0,
+         "max_homopolymer": 4,
+         "max_repeat_copies": 4,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 2,
+          "three_prime_stem": 0,
+          "best_position": 2,
+          "severity": "LOW",
+          "explanation": "Longest self-complementary stem: 2 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 88.53,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 192,
+        "amplicon_end": 553,
+        "amplicon_length": 361,
+        "amplicon_sequence": {
+         "total": 361,
+         "first": "GTGAAATACCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGCAACTGTTGGGAAGGGCGATCGGTGCGGGCCTCTTCGCTATTACGCCAGCTGGCGAAAGGGGGATGTGCTGCAAGGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACACAACATACGAGCCGGAAGCATAAAGTGTAAAGCCTGGGGTG"
+        },
+        "amplicon_gc_percent": 53.74,
+        "tm_delta": 0.04,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 1,
+         "best_position": 0,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 94.47,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 60.3978,
+        "delta_h_kcal_mol": -158.8,
+        "delta_s_cal_mol_k": -443.1298,
+        "delta_g_kcal_mol": -26.6808,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 60.3555,
+        "delta_h_kcal_mol": -144.4,
+        "delta_s_cal_mol_k": -400.0124,
+        "delta_g_kcal_mol": -25.1363,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 1,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.04,
+       "thermodynamic_pair_score": 14.68,
+       "screening_score": 94.47,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.04229999999999734,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "TAAGTTGGGTAACGCCAGG",
+         "orientation": "FORWARD",
+         "start": 339,
+         "end": 358,
+         "length": 19,
+         "gc_percent": 52.63,
+         "tm": 60.13,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 60.1252,
+          "model": "nearest_neighbor",
+          "sequence": "TAAGTTGGGTAACGCCAGG",
+          "delta_h_kcal_mol": -145.9,
+          "delta_s_cal_mol_k": -404.8124,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 2,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 3,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 3 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 3,
+          "severity": "LOW",
+          "explanation": "Longest self-complementary stem: 3 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 79.68,
+         "category": "ACCEPTABLE",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "GTGGAATTGTGAGCGGATAAC",
+         "orientation": "REVERSE",
+         "start": 490,
+         "end": 511,
+         "length": 21,
+         "gc_percent": 47.62,
+         "tm": 60.11,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 60.1083,
+          "model": "nearest_neighbor",
+          "sequence": "GTGGAATTGTGAGCGGATAAC",
+          "delta_h_kcal_mol": -164.6,
+          "delta_s_cal_mol_k": -460.9472,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 1,
+         "max_homopolymer": 2,
+         "max_repeat_copies": 2,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 4,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 84.97,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 339,
+        "amplicon_end": 511,
+        "amplicon_length": 172,
+        "amplicon_sequence": {
+         "total": 172,
+         "first": "TAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCAC"
+        },
+        "amplicon_gc_percent": 51.16,
+        "tm_delta": 0.02,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 1,
+         "best_position": 14,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 94.27,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 60.1252,
+        "delta_h_kcal_mol": -145.9,
+        "delta_s_cal_mol_k": -404.8124,
+        "delta_g_kcal_mol": -25.2052,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 1,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 60.1083,
+        "delta_h_kcal_mol": -164.6,
+        "delta_s_cal_mol_k": -460.9472,
+        "delta_g_kcal_mol": -27.1686,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.02,
+       "thermodynamic_pair_score": 14.87,
+       "screening_score": 94.27,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.016899999999999693,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "GGCGATTAAGTTGGGTAACG",
+         "orientation": "FORWARD",
+         "start": 333,
+         "end": 353,
+         "length": 20,
+         "gc_percent": 50.0,
+         "tm": 59.77,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.7655,
+          "model": "nearest_neighbor",
+          "sequence": "GGCGATTAAGTTGGGTAACG",
+          "delta_h_kcal_mol": -157.7,
+          "delta_s_cal_mol_k": -440.7298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 2,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 5,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 3 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 5,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 81.33,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "TGTTGTGTGGAATTGTGAGC",
+         "orientation": "REVERSE",
+         "start": 497,
+         "end": 517,
+         "length": 20,
+         "gc_percent": 45.0,
+         "tm": 59.76,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.7585,
+          "model": "nearest_neighbor",
+          "sequence": "TGTTGTGTGGAATTGTGAGC",
+          "delta_h_kcal_mol": -155.1,
+          "delta_s_cal_mol_k": -432.9298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 2,
+         "max_homopolymer": 2,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 10,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 84.63,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 333,
+        "amplicon_end": 517,
+        "amplicon_length": 184,
+        "amplicon_sequence": {
+         "total": 184,
+         "first": "GGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACACAACA"
+        },
+        "amplicon_gc_percent": 51.09,
+        "tm_delta": 0.01,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 1,
+         "best_position": 4,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 94.06,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.7655,
+        "delta_h_kcal_mol": -157.7,
+        "delta_s_cal_mol_k": -440.7298,
+        "delta_g_kcal_mol": -26.2964,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.7585,
+        "delta_h_kcal_mol": -155.1,
+        "delta_s_cal_mol_k": -432.9298,
+        "delta_g_kcal_mol": -26.022,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 1,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.01,
+       "thermodynamic_pair_score": 14.95,
+       "screening_score": 94.06,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.007000000000005002,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "CGATTAAGTTGGGTAACGCC",
+         "orientation": "FORWARD",
+         "start": 335,
+         "end": 355,
+         "length": 20,
+         "gc_percent": 50.0,
+         "tm": 59.77,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.7655,
+          "model": "nearest_neighbor",
+          "sequence": "CGATTAAGTTGGGTAACGCC",
+          "delta_h_kcal_mol": -157.7,
+          "delta_s_cal_mol_k": -440.7298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 4,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 3,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 3 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 1,
+          "best_position": 3,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 1 bp."
+         },
+         "score": 79.33,
+         "category": "ACCEPTABLE",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "TTTATGCTTCCGGCTCGT",
+         "orientation": "REVERSE",
+         "start": 518,
+         "end": 536,
+         "length": 18,
+         "gc_percent": 50.0,
+         "tm": 59.82,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.8173,
+          "model": "nearest_neighbor",
+          "sequence": "TTTATGCTTCCGGCTCGT",
+          "delta_h_kcal_mol": -139.2,
+          "delta_s_cal_mol_k": -385.0951,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 0,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 9,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 84.09,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 335,
+        "amplicon_end": 536,
+        "amplicon_length": 201,
+        "amplicon_sequence": {
+         "total": 201,
+         "first": "CGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACACAACATACGAGCCGGAAGCATAAA"
+        },
+        "amplicon_gc_percent": 50.25,
+        "tm_delta": 0.05,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 0,
+         "best_position": 4,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 93.93,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.7655,
+        "delta_h_kcal_mol": -157.7,
+        "delta_s_cal_mol_k": -440.7298,
+        "delta_g_kcal_mol": -26.2964,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.8173,
+        "delta_h_kcal_mol": -139.2,
+        "delta_s_cal_mol_k": -385.0951,
+        "delta_g_kcal_mol": -24.3839,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 2,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.05,
+       "thermodynamic_pair_score": 14.61,
+       "screening_score": 93.93,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.05180000000000007,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "GCAAGGCGATTAAGTTGGG",
+         "orientation": "FORWARD",
+         "start": 329,
+         "end": 348,
+         "length": 19,
+         "gc_percent": 52.63,
+         "tm": 59.98,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.9776,
+          "model": "nearest_neighbor",
+          "sequence": "GCAAGGCGATTAAGTTGGG",
+          "delta_h_kcal_mol": -149.2,
+          "delta_s_cal_mol_k": -414.9124,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 3,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 3,
+          "three_prime_stem": 0,
+          "best_position": 1,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 3 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 9,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 77.7,
+         "category": "ACCEPTABLE",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "TTTATGCTTCCGGCTCGTAT",
+         "orientation": "REVERSE",
+         "start": 516,
+         "end": 536,
+         "length": 20,
+         "gc_percent": 45.0,
+         "tm": 60.04,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 60.0432,
+          "model": "nearest_neighbor",
+          "sequence": "TTTATGCTTCCGGCTCGTAT",
+          "delta_h_kcal_mol": -153.6,
+          "delta_s_cal_mol_k": -428.0298,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 0,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 9,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 85.62,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 329,
+        "amplicon_end": 536,
+        "amplicon_length": 207,
+        "amplicon_sequence": {
+         "total": 207,
+         "first": "GCAAGGCGATTAAGTTGGGTAACGCCAGGGTTTTCCCAGTCACGACGTTGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACACAACATACGAGCCGGAAGCATAAA"
+        },
+        "amplicon_gc_percent": 50.72,
+        "tm_delta": 0.06,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 1,
+         "best_position": 0,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 1 bp."
+        },
+        "score": 93.64,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.9776,
+        "delta_h_kcal_mol": -149.2,
+        "delta_s_cal_mol_k": -414.9124,
+        "delta_g_kcal_mol": -25.4939,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 0,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 60.0432,
+        "delta_h_kcal_mol": -153.6,
+        "delta_s_cal_mol_k": -428.0298,
+        "delta_g_kcal_mol": -25.9829,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 2,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.07,
+       "thermodynamic_pair_score": 14.51,
+       "screening_score": 93.64,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.06559999999999633,
+       "specificity_screened": false
+      },
+      {
+       "pair": {
+        "forward": {
+         "sequence": "TGTAAAACGACGGCCAGT",
+         "orientation": "FORWARD",
+         "start": 377,
+         "end": 395,
+         "length": 18,
+         "gc_percent": 50.0,
+         "tm": 59.98,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 59.9777,
+          "model": "nearest_neighbor",
+          "sequence": "TGTAAAACGACGGCCAGT",
+          "delta_h_kcal_mol": -139.9,
+          "delta_s_cal_mol_k": -386.9951,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 0,
+         "max_homopolymer": 4,
+         "max_repeat_copies": 4,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 4,
+          "three_prime_stem": 0,
+          "best_position": 11,
+          "severity": "MODERATE",
+          "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 84.89,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "reverse": {
+         "sequence": "AATACGCAAACCGCCTCT",
+         "orientation": "REVERSE",
+         "start": 660,
+         "end": 678,
+         "length": 18,
+         "gc_percent": 50.0,
+         "tm": 60.14,
+         "tm_model": "nearest_neighbor",
+         "thermodynamics": {
+          "tm": 60.1363,
+          "model": "nearest_neighbor",
+          "sequence": "AATACGCAAACCGCCTCT",
+          "delta_h_kcal_mol": -139.4,
+          "delta_s_cal_mol_k": -385.2951,
+          "effective_salt_mM": 186.8211,
+          "sodium_mM": 50.0,
+          "magnesium_mM": 1.5,
+          "dntp_mM": 0.2,
+          "primer_concentration_nM": 250.0,
+          "symmetry_correction_applied": false,
+          "explanation": "Nearest-neighbor DNA/DNA thermodynamic screening with ionic and concentration corrections."
+         },
+         "gc_clamp": 0,
+         "max_homopolymer": 3,
+         "max_repeat_copies": 3,
+         "hairpin": {
+          "max_stem": 0,
+          "three_prime_stem": 0,
+          "best_position": null,
+          "severity": "LOW",
+          "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+         },
+         "self_dimer": {
+          "max_stem": 2,
+          "three_prime_stem": 0,
+          "best_position": 1,
+          "severity": "LOW",
+          "explanation": "Longest self-complementary stem: 2 bp; estimated 3'-complementarity: 0 bp."
+         },
+         "score": 89.32,
+         "category": "GOOD",
+         "rejection_reasons": []
+        },
+        "amplicon_start": 377,
+        "amplicon_end": 678,
+        "amplicon_length": 301,
+        "amplicon_sequence": {
+         "total": 301,
+         "first": "TGTAAAACGACGGCCAGTGAATTCGAGCTCGGTACCCGGGGATCCTCTAGAGTCGACCTGCAGGCATGCAAGCTTGGCGTAATCATGGTCATAGCTGTTTCCTGTGTGAAATTGTTATCCGCTCACAATTCCACACAACATACGAGCCGGAAGCATAAAGTGTAAAGCCTGGGGTGCCTAATGAGTGAGCTAACTCACATTAATTGCGTTGCGCTCACTGCCCGCTTTCCAGTCGGGAAACCTGTCGTGCCAGCTGCATTAATGAATCGGCCAACGCGCGGGGAGAGGCGGTTTGCGTATT"
+        },
+        "amplicon_gc_percent": 52.16,
+        "tm_delta": 0.16,
+        "heterodimer": {
+         "max_stem": 3,
+         "three_prime_stem": 0,
+         "best_position": 1,
+         "severity": "LOW",
+         "explanation": "Longest heterodimer stem: 3 bp; estimated 3'-complementarity: 0 bp."
+        },
+        "score": 93.5,
+        "category": "EXCELLENT",
+        "specificity_hits": [],
+        "warnings": []
+       },
+       "forward_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 59.9777,
+        "delta_h_kcal_mol": -139.9,
+        "delta_s_cal_mol_k": -386.9951,
+        "delta_g_kcal_mol": -24.5174,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 2,
+        "self_complementary": false
+       },
+       "reverse_thermodynamics": {
+        "method": "nearest_neighbor",
+        "tm_C": 60.1363,
+        "delta_h_kcal_mol": -139.4,
+        "delta_s_cal_mol_k": -385.2951,
+        "delta_g_kcal_mol": -24.5243,
+        "effective_salt_mM": 186.8211,
+        "sodium_mM": 50.0,
+        "magnesium_mM": 1.5,
+        "dntp_mM": 0.2,
+        "primer_nM": 250.0,
+        "concentration_term": -16.588099,
+        "terminal_at_count": 2,
+        "self_complementary": false
+       },
+       "thermodynamic_tm_delta": 0.16,
+       "thermodynamic_pair_score": 13.81,
+       "screening_score": 93.5,
+       "high_risk": false,
+       "critical_risk": false,
+       "structural_warnings": [],
+       "model_tm_delta": 0.15859999999999985,
+       "specificity_screened": false
+      }
+     ]
+    },
+    "failure_reasons": [],
+    "warnings": [
+     "Specificity was not genome-wide screened; no reference database was supplied.",
+     "Nearest-neighbor Tm is a sequence-level thermodynamic screening model; validate final primers under the actual PCR conditions.",
+     "Mg2+ and dNTP effects use an effective ionic-strength approximation rather than a complete buffer-speciation model."
+    ]
+   },
+   "amplicon_digests": {
+    "total": 10,
+    "first": [
+     {
+      "rank": 1,
+      "amplicon_start": 288,
+      "amplicon_end": 550,
+      "amplicon_length": 262,
+      "site_offset": 107,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        108,
+        154
+       ]
+      }
+     },
+     {
+      "rank": 2,
+      "amplicon_start": 217,
+      "amplicon_end": 569,
+      "amplicon_length": 352,
+      "site_offset": 178,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        179,
+        173
+       ]
+      }
+     },
+     {
+      "rank": 3,
+      "amplicon_start": 210,
+      "amplicon_end": 541,
+      "amplicon_length": 331,
+      "site_offset": 185,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        186,
+        145
+       ]
+      }
+     },
+     {
+      "rank": 4,
+      "amplicon_start": 139,
+      "amplicon_end": 512,
+      "amplicon_length": 373,
+      "site_offset": 256,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        257,
+        116
+       ]
+      }
+     },
+     {
+      "rank": 5,
+      "amplicon_start": 192,
+      "amplicon_end": 553,
+      "amplicon_length": 361,
+      "site_offset": 203,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        204,
+        157
+       ]
+      }
+     },
+     {
+      "rank": 6,
+      "amplicon_start": 339,
+      "amplicon_end": 511,
+      "amplicon_length": 172,
+      "site_offset": 56,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        57,
+        115
+       ]
+      }
+     },
+     {
+      "rank": 7,
+      "amplicon_start": 333,
+      "amplicon_end": 517,
+      "amplicon_length": 184,
+      "site_offset": 62,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        63,
+        121
+       ]
+      }
+     },
+     {
+      "rank": 8,
+      "amplicon_start": 335,
+      "amplicon_end": 536,
+      "amplicon_length": 201,
+      "site_offset": 60,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        61,
+        140
+       ]
+      }
+     },
+     {
+      "rank": 9,
+      "amplicon_start": 329,
+      "amplicon_end": 536,
+      "amplicon_length": 207,
+      "site_offset": 66,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        67,
+        140
+       ]
+      }
+     },
+     {
+      "rank": 10,
+      "amplicon_start": 377,
+      "amplicon_end": 678,
+      "amplicon_length": 301,
+      "site_offset": 18,
+      "sites_in_amplicon": 1,
+      "fragment_lengths": {
+       "total": 2,
+       "first": [
+        19,
+        282
+       ]
+      }
+     }
+    ]
+   },
+   "warnings": [
+    "The digest is predicted from the sequence; incomplete digestion, methylation and star activity are not modeled."
+   ],
+   "thermodynamic_notes": {
+    "effective_salt_mM": 186.82105101189657,
+    "salt_model_note": "von Ahsen et al. 2001: Na + 120*sqrt(Mg - dNTP)",
+    "nn_reference": "SantaLucia JR (1998) PNAS 95:1460-1465 (unified parameters)"
+   }
+  }
+ },
+ "single": {
+  "parameters": {
+   "conditions": {
+    "sodium_mM": 50.0,
+    "magnesium_mM": 1.5,
+    "dntp_mM": 0.2,
+    "primer_nM": 250.0,
+    "dna_concentration_mode": "duplex",
+    "temperature_reference_C": 25.0,
+    "salt_model": "monovalent_equivalent",
+    "nn_parameter_set": "santalucia_1998"
+   }
+  },
+  "warnings": [],
+  "limitations": [
+   "Tm values are nearest-neighbor model predictions (santalucia_1998, salt model monovalent_equivalent); annealing temperatures must be determined experimentally."
+  ],
+  "input_description": "primer",
+  "data": {
+   "sequence": "AGCGGATAACAATTTCACACAGGA",
+   "length": 24,
+   "gc_percent": 41.67,
+   "wallace_tm": 68.0,
+   "salt_adjusted_tm": 32.37,
+   "nearest_neighbor_tm": 63.4304,
+   "delta_h_kcal_mol": -184.4,
+   "delta_s_cal_mol_k": -514.8992,
+   "delta_g_kcal_mol": -30.8828,
+   "effective_salt_mM": 186.8211,
+   "gc_clamp": 0,
+   "terminal_stability": {
+    "window": 5,
+    "sequence": "CAGGA",
+    "gc_count": 3,
+    "at_count": 2,
+    "gc_percent": 60.0,
+    "gc_clamp": 0
+   },
+   "max_homopolymer": 3,
+   "max_tandem_repeat_copies": 3,
+   "hairpin": {
+    "max_stem": 0,
+    "three_prime_stem": 0,
+    "best_position": null,
+    "severity": "LOW",
+    "explanation": "Longest detected intramolecular stem: 0 bp; 3-nt minimum-loop heuristic."
+   },
+   "self_dimer": {
+    "max_stem": 4,
+    "three_prime_stem": 0,
+    "best_position": 10,
+    "severity": "MODERATE",
+    "explanation": "Longest self-complementary stem: 4 bp; estimated 3'-complementarity: 0 bp."
+   }
+  }
+ },
+ "sites": {
+  "enzyme": "EcoRI",
+  "sites": [
+   {
+    "enzyme": "EcoRI",
+    "site_start": 395,
+    "site_end": 401,
+    "site_sequence": "GAATTC",
+    "strand": "+",
+    "top_cut": 396,
+    "bottom_cut": 400,
+    "protected_start": 395,
+    "protected_end": 401
+   }
+  ]
+ },
+ "binding": {
+  "features": [
+   {
+    "name": "pair 1 forward primer",
+    "kind": "primer",
+    "start": 380,
+    "end": 398,
+    "critical": [
+     394,
+     398
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 1 reverse primer",
+    "kind": "primer",
+    "start": 448,
+    "end": 466,
+    "critical": [
+     448,
+     452
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 2 forward primer",
+    "kind": "primer",
+    "start": 380,
+    "end": 397,
+    "critical": [
+     393,
+     397
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 2 reverse primer",
+    "kind": "primer",
+    "start": 450,
+    "end": 471,
+    "critical": [
+     450,
+     454
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 3 forward primer",
+    "kind": "primer",
+    "start": 382,
+    "end": 399,
+    "critical": [
+     395,
+     399
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 3 reverse primer",
+    "kind": "primer",
+    "start": 449,
+    "end": 467,
+    "critical": [
+     449,
+     453
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 4 forward primer",
+    "kind": "primer",
+    "start": 383,
+    "end": 400,
+    "critical": [
+     396,
+     400
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 4 reverse primer",
+    "kind": "primer",
+    "start": 459,
+    "end": 480,
+    "critical": [
+     459,
+     463
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 5 forward primer",
+    "kind": "primer",
+    "start": 381,
+    "end": 398,
+    "critical": [
+     394,
+     398
+    ],
+    "critical_label": "3' end"
+   },
+   {
+    "name": "pair 5 reverse primer",
+    "kind": "primer",
+    "start": 453,
+    "end": 473,
+    "critical": [
+     453,
+     457
+    ],
+    "critical_label": "3' end"
+   }
+  ]
+ }
+}
