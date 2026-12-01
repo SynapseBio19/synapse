@@ -13,4 +13,7 @@ is the only public interface. The modules, in dependency order:
 - ``profiles``: hydropathy, hydrophobic and transmembrane regions,
   secondary-structure propensity, flexibility, signal peptide
 - ``report``: the combined analyses and the preview
+- ``interpretation``: the labels and summaries the protein views show
+  (applicability, hydropathy, charge and stability labels, most abundant
+  residue, flexibility range), moved out of ``ui/protein_menu.py`` (web plan 2)
 """

@@ -1,0 +1,742 @@
+{
+ "orf": {
+  "parameters": {
+   "initiator_start": true,
+   "genetic_code": 11
+  },
+  "warnings": [],
+  "limitations": [
+   "Physicochemical values are sequence-based estimates."
+  ],
+  "input_description": "CDS",
+  "data": {
+   "protein": {
+    "total": 286,
+    "first": "MSIQHFRVALIPFFAAFCLPVFAHPETLVKVKDAEDQLGARVGYIELDLNSGKILESFRPEERFPMMSTFKVLLCGAVLSRIDAGQEQLGRRIHYSQNDLVEYSPVTEKHLTDGMTVRELCSAAITMSDNTAANLLLTTIGGPKELTAFLHNMGDHVTRLDRWEPELNEAIPNDERDTTMPVAMATTLRKLLTGELLTLASRQQLIDWMEADKVAGPLLRSALPAGWFIADKSGAGERGSRGIIAALGPDGKPSRIVVIYTTGSQATMDERNRQIAEIGASLIKHW"
+   },
+   "length": 286,
+   "quality": {
+    "length": 286,
+    "standard_residues": 286,
+    "nonstandard_residues": 0,
+    "ambiguous_residues": 0,
+    "terminal_stop": false,
+    "invalid_residues": 0,
+    "standard_percentage": 100.0,
+    "ambiguous_percentage": 0.0,
+    "invalid_percentage": 0.0,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "valid": true,
+    "fully_resolved": true
+   },
+   "composition": {
+    "counts": {
+     "A": 28,
+     "C": 3,
+     "D": 16,
+     "E": 20,
+     "F": 10,
+     "G": 21,
+     "H": 7,
+     "I": 18,
+     "K": 11,
+     "L": 33,
+     "M": 10,
+     "N": 8,
+     "P": 14,
+     "Q": 9,
+     "R": 19,
+     "S": 16,
+     "T": 20,
+     "V": 15,
+     "W": 4,
+     "Y": 4
+    },
+    "nonstandard_counts": {},
+    "ambiguous_count": 0,
+    "resolved_length": 286,
+    "total_length": 286
+   },
+   "percentages": {
+    "A": 9.79020979020979,
+    "C": 1.048951048951049,
+    "D": 5.594405594405594,
+    "E": 6.993006993006993,
+    "F": 3.4965034965034967,
+    "G": 7.3426573426573425,
+    "H": 2.4475524475524475,
+    "I": 6.293706293706294,
+    "K": 3.8461538461538463,
+    "L": 11.538461538461538,
+    "M": 3.4965034965034967,
+    "N": 2.797202797202797,
+    "P": 4.895104895104895,
+    "Q": 3.146853146853147,
+    "R": 6.643356643356643,
+    "S": 5.594405594405594,
+    "T": 6.993006993006993,
+    "V": 5.244755244755245,
+    "W": 1.3986013986013985,
+    "Y": 1.3986013986013985
+   },
+   "properties": {
+    "resolved_residues": 286,
+    "hydrophobic_percentage": 42.65734265734265,
+    "polar_percentage": 20.97902097902098,
+    "positive_percentage": 12.937062937062937,
+    "negative_percentage": 12.587412587412588,
+    "aromatic_percentage": 6.293706293706294
+   },
+   "molecular_weight": {
+    "min": 31557.281739999988,
+    "max": 31557.281739999988,
+    "ambiguous": false,
+    "undetermined": false,
+    "known_mass": 31557.281739999988
+   },
+   "pI": 5.694616660717301,
+   "charges": {
+    "5.0": 6.371930894715021,
+    "7.0": -5.860162563556887,
+    "7.4": -6.5407387028296355,
+    "9.0": -9.865291092641304
+   },
+   "gravy": -0.09930069930069932,
+   "hydropathy": {
+    "total": 278,
+    "first": [
+     {
+      "start": 1,
+      "end": 9,
+      "score": 0.3555555555555555,
+      "hydropathy": 0.3555555555555555,
+      "sequence": "MSIQHFRVA"
+     },
+     {
+      "start": 2,
+      "end": 10,
+      "score": 0.5666666666666667,
+      "hydropathy": 0.5666666666666667,
+      "sequence": "SIQHFRVAL"
+     }
+    ]
+   },
+   "hydrophobic_regions": {
+    "total": 2,
+    "first": [
+     {
+      "start": 5,
+      "end": 23,
+      "score": 1.7526315789473683,
+      "hydropathy": 1.7526315789473683,
+      "sequence": "HFRVALIPFFAAFCLPVFA"
+     },
+     {
+      "start": 6,
+      "end": 24,
+      "score": 1.7526315789473683,
+      "hydropathy": 1.7526315789473683,
+      "sequence": "FRVALIPFFAAFCLPVFAH"
+     }
+    ]
+   },
+   "transmembrane_domains": {
+    "total": 1,
+    "first": [
+     {
+      "start": 5,
+      "end": 24,
+      "length": 20,
+      "hydropathy": 1.505,
+      "charged_residues": 3,
+      "sequence": "HFRVALIPFFAAFCLPVFAH",
+      "method": "Kyte-Doolittle sliding-window sequence heuristic"
+     }
+    ]
+   },
+   "instability_index": 41.262237762237746,
+   "aliphatic_index": 94.54545454545455,
+   "aromaticity": 0.06293706293706294,
+   "extinction_coefficient": {
+    "reduced_cysteine": 27960,
+    "oxidized_cysteine": 28085,
+    "tryptophan": 4,
+    "tyrosine": 4,
+    "cysteine": 3,
+    "disulfide_pairs": 1,
+    "unpaired_cysteine": 1,
+    "wavelength_nm": 280,
+    "units": "M^-1 cm^-1"
+   },
+   "secondary_structure": {
+    "helix": 1.0453496503496502,
+    "turn": 0.9415034965034964,
+    "sheet": 0.9925874125874126,
+    "method": "Chou-Fasman",
+    "units": "propensity"
+   },
+   "flexibility": {
+    "total": 278,
+    "first": [
+     {
+      "start": 1,
+      "end": 9,
+      "score": 0.9722222222222222,
+      "sequence": "MSIQHFRVA",
+      "scale": "Vihinen normalized flexibility"
+     },
+     {
+      "start": 2,
+      "end": 10,
+      "score": 0.9703333333333334,
+      "sequence": "SIQHFRVAL",
+      "scale": "Vihinen normalized flexibility"
+     }
+    ]
+   },
+   "signal_peptide": {
+    "predicted": true,
+    "evidence": "moderate",
+    "reason": "N-terminal hydrophobic core and a plausible -3/-1 cleavage-site pattern were detected.",
+    "hydrophobic_core": {
+     "start": 8,
+     "end": 19,
+     "score": 2.5833333333333335,
+     "sequence": "VALIPFFAAFCL",
+     "charged_residues": 0
+    },
+    "cleavage_site": 23,
+    "method": "N-terminal sequence heuristic"
+   },
+   "translation": {
+    "rna": {
+     "total": 861,
+     "first": "AUGAGUAUUCAACAUUUCCGUGUCGCCCUUAUUCCCUUUUUUGCGGCAUUUUGCCUUCCUGUUUUUGCUCACCCAGAAACGCUGGUGAAAGUAAAAGAUGCUGAAGAUCAGUUGGGUGCACGAGUGGGUUACAUCGAACUGGAUCUCAACAGCGGUAAGAUCCUUGAGAGUUUUCGCCCCGAAGAACGUUUUCCAAUGAUGAGCACUUUUAAAGUUCUGCUAUGUGGCGCGGUAUUAUCCCGUAUUGACGCCGGGCAAGAGCAACUCGGUCGCCGCAUACACUAUUCUCAGAAUGACUUGGUUGAGUACUCACCAGUCACAGAAAAGCAUCUUACGGAUGGCAUGACAGUAAGAGAAUUAUGCAGUGCUGCCAUAACCAUGAGUGAUAACACUGCGGCCAACUUACUUCUGACAACGAUCGGAGGACCGAAGGAGCUAACCGCUUUUUUGCACAACAUGGGGGAUCAUGUAACUCGCCUUGAUCGUUGGGAACCGGAGCU"
+    },
+    "reading_frame": "+1",
+    "genetic_code": 11,
+    "protein": {
+     "total": 286,
+     "first": "MSIQHFRVALIPFFAAFCLPVFAHPETLVKVKDAEDQLGARVGYIELDLNSGKILESFRPEERFPMMSTFKVLLCGAVLSRIDAGQEQLGRRIHYSQNDLVEYSPVTEKHLTDGMTVRELCSAAITMSDNTAANLLLTTIGGPKELTAFLHNMGDHVTRLDRWEPELNEAIPNDERDTTMPVAMATTLRKLLTGELLTLASRQQLIDWMEADKVAGPLLRSALPAGWFIADKSGAGERGSRGIIAALGPDGKPSRIVVIYTTGSQATMDERNRQIAEIGASLIKHW"
+    },
+    "protein_length": 286,
+    "codon_count_available": 287,
+    "codons_processed": 287,
+    "codon_records": {
+     "total": 287,
+     "first": [
+      {
+       "number": 1,
+       "codon": "AUG",
+       "start": 1,
+       "end": 3,
+       "status": "resolved",
+       "amino_acid": "M",
+       "possibilities": [
+        "M"
+       ],
+       "contains_stop": false,
+       "iupac_ambiguous": false,
+       "initiator": true
+      },
+      {
+       "number": 2,
+       "codon": "AGU",
+       "start": 4,
+       "end": 6,
+       "status": "resolved",
+       "amino_acid": "S",
+       "possibilities": [
+        "S"
+       ],
+       "contains_stop": false,
+       "iupac_ambiguous": false,
+       "initiator": false
+      }
+     ]
+    },
+    "start_codon": "AUG",
+    "starts_with_aug": true,
+    "stop_found": true,
+    "stop_codon": "UAA",
+    "stop_position": 859,
+    "trailing_nucleotides": 0,
+    "ambiguous_codon_count": 0,
+    "deterministic_ambiguous_count": 0,
+    "uncertain_stop_count": 0,
+    "invalid_codon_count": 0,
+    "initiator_start": true
+   },
+   "source_label": "Selected ORF",
+   "selected_orf": {
+    "key": "--3:1625-2485",
+    "rank": 1,
+    "strand": "-",
+    "frame": -3,
+    "start": 1625,
+    "stop": 2485,
+    "length": 861,
+    "protein_length": 286,
+    "genetic_code": 11,
+    "status": "Complete"
+   },
+   "interpretation": {
+    "applicability": {
+     "level": "STANDARD",
+     "reason": "Sequence length is more suitable for the displayed sequence-level descriptors."
+    },
+    "hydropathy": "Mixed hydrophobic / hydrophilic character",
+    "charge": "Net negative tendency near neutral pH",
+    "stability": "Sequence-based unstable tendency (II >= 40)",
+    "most_abundant": {
+     "residue": "L",
+     "count": 33
+    },
+    "flexibility": {
+     "average": 0.9985679456434852,
+     "minimum": 0.9477777777777777,
+     "maximum": 1.0438888888888889
+    }
+   },
+   "amino_acids": {
+    "A": {
+     "three_letter": "Ala",
+     "name": "Alanine",
+     "type": "Nonpolar"
+    },
+    "C": {
+     "three_letter": "Cys",
+     "name": "Cysteine",
+     "type": "Polar"
+    },
+    "D": {
+     "three_letter": "Asp",
+     "name": "Aspartic Acid",
+     "type": "Negative"
+    },
+    "E": {
+     "three_letter": "Glu",
+     "name": "Glutamic Acid",
+     "type": "Negative"
+    },
+    "F": {
+     "three_letter": "Phe",
+     "name": "Phenylalanine",
+     "type": "Nonpolar"
+    },
+    "G": {
+     "three_letter": "Gly",
+     "name": "Glycine",
+     "type": "Nonpolar"
+    },
+    "H": {
+     "three_letter": "His",
+     "name": "Histidine",
+     "type": "Positive"
+    },
+    "I": {
+     "three_letter": "Ile",
+     "name": "Isoleucine",
+     "type": "Nonpolar"
+    },
+    "K": {
+     "three_letter": "Lys",
+     "name": "Lysine",
+     "type": "Positive"
+    },
+    "L": {
+     "three_letter": "Leu",
+     "name": "Leucine",
+     "type": "Nonpolar"
+    },
+    "M": {
+     "three_letter": "Met",
+     "name": "Methionine",
+     "type": "Nonpolar"
+    },
+    "N": {
+     "three_letter": "Asn",
+     "name": "Asparagine",
+     "type": "Polar"
+    },
+    "P": {
+     "three_letter": "Pro",
+     "name": "Proline",
+     "type": "Nonpolar"
+    },
+    "Q": {
+     "three_letter": "Gln",
+     "name": "Glutamine",
+     "type": "Polar"
+    },
+    "R": {
+     "three_letter": "Arg",
+     "name": "Arginine",
+     "type": "Positive"
+    },
+    "S": {
+     "three_letter": "Ser",
+     "name": "Serine",
+     "type": "Polar"
+    },
+    "T": {
+     "three_letter": "Thr",
+     "name": "Threonine",
+     "type": "Polar"
+    },
+    "V": {
+     "three_letter": "Val",
+     "name": "Valine",
+     "type": "Nonpolar"
+    },
+    "W": {
+     "three_letter": "Trp",
+     "name": "Tryptophan",
+     "type": "Nonpolar"
+    },
+    "Y": {
+     "three_letter": "Tyr",
+     "name": "Tyrosine",
+     "type": "Polar"
+    }
+   }
+  }
+ },
+ "record": {
+  "parameters": {},
+  "warnings": [],
+  "limitations": [
+   "Physicochemical values are sequence-based estimates."
+  ],
+  "input_description": "bla",
+  "data": {
+   "protein": {
+    "total": 286,
+    "first": "MSIQHFRVALIPFFAAFCLPVFAHPETLVKVKDAEDQLGARVGYIELDLNSGKILESFRPEERFPMMSTFKVLLCGAVLSRIDAGQEQLGRRIHYSQNDLVEYSPVTEKHLTDGMTVRELCSAAITMSDNTAANLLLTTIGGPKELTAFLHNMGDHVTRLDRWEPELNEAIPNDERDTTMPVAMATTLRKLLTGELLTLASRQQLIDWMEADKVAGPLLRSALPAGWFIADKSGAGERGSRGIIAALGPDGKPSRIVVIYTTGSQATMDERNRQIAEIGASLIKHW"
+   },
+   "length": 286,
+   "quality": {
+    "length": 286,
+    "standard_residues": 286,
+    "nonstandard_residues": 0,
+    "ambiguous_residues": 0,
+    "terminal_stop": false,
+    "invalid_residues": 0,
+    "standard_percentage": 100.0,
+    "ambiguous_percentage": 0.0,
+    "invalid_percentage": 0.0,
+    "invalid_positions": {
+     "total": 0,
+     "first": []
+    },
+    "valid": true,
+    "fully_resolved": true
+   },
+   "composition": {
+    "counts": {
+     "A": 28,
+     "C": 3,
+     "D": 16,
+     "E": 20,
+     "F": 10,
+     "G": 21,
+     "H": 7,
+     "I": 18,
+     "K": 11,
+     "L": 33,
+     "M": 10,
+     "N": 8,
+     "P": 14,
+     "Q": 9,
+     "R": 19,
+     "S": 16,
+     "T": 20,
+     "V": 15,
+     "W": 4,
+     "Y": 4
+    },
+    "nonstandard_counts": {},
+    "ambiguous_count": 0,
+    "resolved_length": 286,
+    "total_length": 286
+   },
+   "percentages": {
+    "A": 9.79020979020979,
+    "C": 1.048951048951049,
+    "D": 5.594405594405594,
+    "E": 6.993006993006993,
+    "F": 3.4965034965034967,
+    "G": 7.3426573426573425,
+    "H": 2.4475524475524475,
+    "I": 6.293706293706294,
+    "K": 3.8461538461538463,
+    "L": 11.538461538461538,
+    "M": 3.4965034965034967,
+    "N": 2.797202797202797,
+    "P": 4.895104895104895,
+    "Q": 3.146853146853147,
+    "R": 6.643356643356643,
+    "S": 5.594405594405594,
+    "T": 6.993006993006993,
+    "V": 5.244755244755245,
+    "W": 1.3986013986013985,
+    "Y": 1.3986013986013985
+   },
+   "properties": {
+    "resolved_residues": 286,
+    "hydrophobic_percentage": 42.65734265734265,
+    "polar_percentage": 20.97902097902098,
+    "positive_percentage": 12.937062937062937,
+    "negative_percentage": 12.587412587412588,
+    "aromatic_percentage": 6.293706293706294
+   },
+   "molecular_weight": {
+    "min": 31557.281739999988,
+    "max": 31557.281739999988,
+    "ambiguous": false,
+    "undetermined": false,
+    "known_mass": 31557.281739999988
+   },
+   "pI": 5.694616660717301,
+   "charges": {
+    "5.0": 6.371930894715021,
+    "7.0": -5.860162563556887,
+    "7.4": -6.5407387028296355,
+    "9.0": -9.865291092641304
+   },
+   "gravy": -0.09930069930069932,
+   "hydropathy": {
+    "total": 278,
+    "first": [
+     {
+      "start": 1,
+      "end": 9,
+      "score": 0.3555555555555555,
+      "hydropathy": 0.3555555555555555,
+      "sequence": "MSIQHFRVA"
+     },
+     {
+      "start": 2,
+      "end": 10,
+      "score": 0.5666666666666667,
+      "hydropathy": 0.5666666666666667,
+      "sequence": "SIQHFRVAL"
+     }
+    ]
+   },
+   "hydrophobic_regions": {
+    "total": 2,
+    "first": [
+     {
+      "start": 5,
+      "end": 23,
+      "score": 1.7526315789473683,
+      "hydropathy": 1.7526315789473683,
+      "sequence": "HFRVALIPFFAAFCLPVFA"
+     },
+     {
+      "start": 6,
+      "end": 24,
+      "score": 1.7526315789473683,
+      "hydropathy": 1.7526315789473683,
+      "sequence": "FRVALIPFFAAFCLPVFAH"
+     }
+    ]
+   },
+   "transmembrane_domains": {
+    "total": 1,
+    "first": [
+     {
+      "start": 5,
+      "end": 24,
+      "length": 20,
+      "hydropathy": 1.505,
+      "charged_residues": 3,
+      "sequence": "HFRVALIPFFAAFCLPVFAH",
+      "method": "Kyte-Doolittle sliding-window sequence heuristic"
+     }
+    ]
+   },
+   "instability_index": 41.262237762237746,
+   "aliphatic_index": 94.54545454545455,
+   "aromaticity": 0.06293706293706294,
+   "extinction_coefficient": {
+    "reduced_cysteine": 27960,
+    "oxidized_cysteine": 28085,
+    "tryptophan": 4,
+    "tyrosine": 4,
+    "cysteine": 3,
+    "disulfide_pairs": 1,
+    "unpaired_cysteine": 1,
+    "wavelength_nm": 280,
+    "units": "M^-1 cm^-1"
+   },
+   "secondary_structure": {
+    "helix": 1.0453496503496502,
+    "turn": 0.9415034965034964,
+    "sheet": 0.9925874125874126,
+    "method": "Chou-Fasman",
+    "units": "propensity"
+   },
+   "flexibility": {
+    "total": 278,
+    "first": [
+     {
+      "start": 1,
+      "end": 9,
+      "score": 0.9722222222222222,
+      "sequence": "MSIQHFRVA",
+      "scale": "Vihinen normalized flexibility"
+     },
+     {
+      "start": 2,
+      "end": 10,
+      "score": 0.9703333333333334,
+      "sequence": "SIQHFRVAL",
+      "scale": "Vihinen normalized flexibility"
+     }
+    ]
+   },
+   "signal_peptide": {
+    "predicted": true,
+    "evidence": "moderate",
+    "reason": "N-terminal hydrophobic core and a plausible -3/-1 cleavage-site pattern were detected.",
+    "hydrophobic_core": {
+     "start": 8,
+     "end": 19,
+     "score": 2.5833333333333335,
+     "sequence": "VALIPFFAAFCL",
+     "charged_residues": 0
+    },
+    "cleavage_site": 23,
+    "method": "N-terminal sequence heuristic"
+   },
+   "translation": null,
+   "source_label": "Protein record",
+   "selected_orf": null,
+   "interpretation": {
+    "applicability": {
+     "level": "STANDARD",
+     "reason": "Sequence length is more suitable for the displayed sequence-level descriptors."
+    },
+    "hydropathy": "Mixed hydrophobic / hydrophilic character",
+    "charge": "Net negative tendency near neutral pH",
+    "stability": "Sequence-based unstable tendency (II >= 40)",
+    "most_abundant": {
+     "residue": "L",
+     "count": 33
+    },
+    "flexibility": {
+     "average": 0.9985679456434852,
+     "minimum": 0.9477777777777777,
+     "maximum": 1.0438888888888889
+    }
+   },
+   "amino_acids": {
+    "A": {
+     "three_letter": "Ala",
+     "name": "Alanine",
+     "type": "Nonpolar"
+    },
+    "C": {
+     "three_letter": "Cys",
+     "name": "Cysteine",
+     "type": "Polar"
+    },
+    "D": {
+     "three_letter": "Asp",
+     "name": "Aspartic Acid",
+     "type": "Negative"
+    },
+    "E": {
+     "three_letter": "Glu",
+     "name": "Glutamic Acid",
+     "type": "Negative"
+    },
+    "F": {
+     "three_letter": "Phe",
+     "name": "Phenylalanine",
+     "type": "Nonpolar"
+    },
+    "G": {
+     "three_letter": "Gly",
+     "name": "Glycine",
+     "type": "Nonpolar"
+    },
+    "H": {
+     "three_letter": "His",
+     "name": "Histidine",
+     "type": "Positive"
+    },
+    "I": {
+     "three_letter": "Ile",
+     "name": "Isoleucine",
+     "type": "Nonpolar"
+    },
+    "K": {
+     "three_letter": "Lys",
+     "name": "Lysine",
+     "type": "Positive"
+    },
+    "L": {
+     "three_letter": "Leu",
+     "name": "Leucine",
+     "type": "Nonpolar"
+    },
+    "M": {
+     "three_letter": "Met",
+     "name": "Methionine",
+     "type": "Nonpolar"
+    },
+    "N": {
+     "three_letter": "Asn",
+     "name": "Asparagine",
+     "type": "Polar"
+    },
+    "P": {
+     "three_letter": "Pro",
+     "name": "Proline",
+     "type": "Nonpolar"
+    },
+    "Q": {
+     "three_letter": "Gln",
+     "name": "Glutamine",
+     "type": "Polar"
+    },
+    "R": {
+     "three_letter": "Arg",
+     "name": "Arginine",
+     "type": "Positive"
+    },
+    "S": {
+     "three_letter": "Ser",
+     "name": "Serine",
+     "type": "Polar"
+    },
+    "T": {
+     "three_letter": "Thr",
+     "name": "Threonine",
+     "type": "Polar"
+    },
+    "V": {
+     "three_letter": "Val",
+     "name": "Valine",
+     "type": "Nonpolar"
+    },
+    "W": {
+     "three_letter": "Trp",
+     "name": "Tryptophan",
+     "type": "Nonpolar"
+    },
+    "Y": {
+     "three_letter": "Tyr",
+     "name": "Tyrosine",
+     "type": "Polar"
+    }
+   }
+  }
+ }
+}

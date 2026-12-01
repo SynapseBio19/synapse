@@ -379,6 +379,14 @@ export class Session {
     return this.ensure("rna_structure", () => this.run("rna_structure"));
   }
 
+  /**
+   * Runs the protein analysis (a protein record, or the selected ORF of a DNA/RNA record) unless one for this input
+   * is under way.
+   */
+  ensureProtein(): Promise<ResultView | null> {
+    return this.ensure("protein", () => this.run("protein"));
+  }
+
   /** The ORF search parameters the engine has stored (the last search, or a restored session's); {} if none. */
   orfParams(): Record<string, unknown> {
     return { ...(this.engineParams.orfs ?? {}) };

@@ -10,6 +10,12 @@ from analyses.protein import (  # noqa: F401
     analyze_complete_protein,
     analyze_translation,
     calculate_protein_molecular_weight,
+    charge_interpretation,
+    flexibility_summary,
+    hydropathy_interpretation,
+    most_abundant_residue,
+    sequence_applicability,
+    stability_interpretation,
 )
 from ui import style
 from ui.style import major_rule, minor_rule
@@ -33,28 +39,10 @@ def _frame_display(frame):
 
 def _sequence_applicability(length):
     """
-    Qualitative applicability label only.
+    Qualitative applicability label only (analyses.protein.sequence_applicability).
     It is NOT a statistical confidence probability.
     """
-    if length < 15:
-        return (
-            "LOW",
-            "Very short sequence; individual residues can "
-            "strongly affect sequence-derived descriptors."
-        )
-
-    if length < 30:
-        return (
-            "MODERATE",
-            "Short sequence; sequence-derived descriptors "
-            "should be interpreted cautiously."
-        )
-
-    return (
-        "STANDARD",
-        "Sequence length is more suitable for the "
-        "displayed sequence-level descriptors."
-    )
+    return sequence_applicability(length)
 
 
 def _protein_limitations_block(analysis):
@@ -242,68 +230,23 @@ def _safe_extinction_values(analysis):
 
 
 def _hydropathy_interpretation(gravy):
-    if gravy is None:
-        return "Unavailable"
-
-    if gravy >= 1.0:
-        return "Strong hydrophobic tendency"
-
-    if gravy >= 0.3:
-        return "Moderate hydrophobic tendency"
-
-    if gravy <= -1.0:
-        return "Strong hydrophilic tendency"
-
-    if gravy < -0.3:
-        return "Hydrophilic tendency"
-
-    return "Mixed hydrophobic / hydrophilic character"
+    return hydropathy_interpretation(gravy)
 
 
 def _charge_interpretation(analysis):
-    charges = analysis.get(
-        "charges",
-        {}
-    )
-
-    charge = charges.get(
-        "7.4"
-    )
-
-    if charge is None:
-        charge = charges.get(
-            "7.0"
+    return charge_interpretation(
+        analysis.get(
+            "charges",
+            {}
         )
-
-    if charge is None:
-        return "Unavailable"
-
-    if charge > 1:
-        return "Net positive tendency near neutral pH"
-
-    if charge < -1:
-        return "Net negative tendency near neutral pH"
-
-    return "Approximately neutral near neutral pH"
+    )
 
 
 def _stability_interpretation(analysis):
-    index = analysis.get(
-        "instability_index"
-    )
-
-    if index is None:
-        return "Unavailable - fewer than 2 resolved residues"
-
-    if index < 40:
-        return (
-            "Sequence-based stable tendency "
-            "(II < 40)"
+    return stability_interpretation(
+        analysis.get(
+            "instability_index"
         )
-
-    return (
-        "Sequence-based unstable tendency "
-        "(II >= 40)"
     )
 
 
@@ -531,11 +474,10 @@ def _print_amino_acid_composition(analysis):
         analysis
     )
 
-    if counts:
-        residue, count = max(
-            counts.items(),
-            key=lambda item: item[1]
-        )
+    abundant = most_abundant_residue(counts)
+
+    if abundant:
+        residue, count = abundant
 
         name = AMINO_ACIDS[
             residue
@@ -704,17 +646,14 @@ def _print_physicochemical_structural(analysis):
         "flexibility"
     ]
 
-    if flexibility:
-        scores = [
-            entry["score"]
-            for entry in flexibility
-        ]
+    summary = flexibility_summary(flexibility)
 
-        style.field('Average', f"{sum(scores) / len(scores):.3f}")
+    if summary:
+        style.field('Average', f"{summary['average']:.3f}")
 
-        style.field('Minimum', f"{min(scores):.3f}")
+        style.field('Minimum', f"{summary['minimum']:.3f}")
 
-        style.field('Maximum', f"{max(scores):.3f}")
+        style.field('Maximum', f"{summary['maximum']:.3f}")
     else:
         print(
             "Sequence too short for "
@@ -809,11 +748,10 @@ def _print_complete_protein_report(
         "counts"
     ]
 
-    if counts:
-        residue, count = max(
-            counts.items(),
-            key=lambda item: item[1]
-        )
+    abundant = most_abundant_residue(counts)
+
+    if abundant:
+        residue, count = abundant
 
         style.field('Most abundant residue', f"{residue} "
             f"({AMINO_ACIDS[residue]['name']})")

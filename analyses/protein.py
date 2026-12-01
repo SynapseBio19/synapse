@@ -76,6 +76,15 @@ from analyses._protein.report import (
     analyze_protein_properties,
     create_protein_preview,
 )
+from analyses._protein.interpretation import (
+    charge_interpretation,
+    flexibility_summary,
+    hydropathy_interpretation,
+    interpret_protein,
+    most_abundant_residue,
+    sequence_applicability,
+    stability_interpretation,
+)
 
 
 # ============================================================

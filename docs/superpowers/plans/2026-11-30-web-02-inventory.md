@@ -125,3 +125,131 @@ Texts, as `{"total": n, "first": [≤ 500 characters], "preview"?}`, read throug
 
 Result of the inventory: no RNA value the web views need is computed only in `ui/`; nothing is moved, `ui/` and
 `analyses/` are unchanged.
+
+## Protein
+
+Terminal entries (`synapse_gen/app.py`): a protein record calls `ui/protein_menu.py`
+`run_protein_analysis_from_record(record.sequence, name=record.identifier, pipeline=...)` (line 1070); a DNA/RNA
+record with a selected ORF calls `run_protein_step` → `run_protein_analysis_from_orf(orf["sequence"], orf_id="ORF-%03d",
+strand, reading_frame=orf["frame"], orf_status, genetic_code=orf["genetic_code"])` (line 1111); without a selected ORF
+`show_protein_requires_orf` prints three NOTEs. Both entries open `protein_analysis_menu` (menu at line 909) with five
+views. The bridge (`web/engine/synapse_bridge/modules_protein.py`, `run_protein`) calls `core.api.analyze_protein(record)`
+for a protein record and `core.api.analyze_protein_from_cds(<the pipeline's selected ORF>, sequence_type="DNA")` for a
+DNA/RNA record (the ORF's own genetic code; first codon read as the initiator Met unless the ORF is 5'-partial, the same
+rule as the terminal's `orf_status` test, `analyses._orf.finder.orf_has_start_codon`). Without a selected ORF the input
+error is the terminal's three NOTE lines, joined by line breaks: "No ORF has been selected." / "Please run [2] ORF
+Analysis first and select an ORF." / "Protein Analysis will not use the full DNA sequence as a fallback."; the view
+shows them as a NOTE without calling the bridge.
+
+### What the terminal's menu adds to the engine's data
+
+| Added value | Source | Needed by the web views | Action |
+|---|---|---|---|
+| The analysis shown (`analyze_complete_protein(protein)` + `calculate_protein_molecular_weight(protein, translation)` + `translation`) | `protein_analysis_menu` 939–1002 | yes | none: equal to the api data and to what the terminal stores in its pipeline (`context.store_protein_analysis`), field for field, for both entries (bridge tests `test_terminal_computation_agrees_with_api`, driven through `run_protein_step` and `run_protein_analysis_from_record`) |
+| `translation.reading_frame` set to the ORF's frame (−3 for pUC19 ORF 1) | `protein_analysis_menu` 948–951 | yes (Reading frame lines) | none: the only shown field that differs from the api data ("+1": the CDS is translated in its own frame +1; the terminal stores "+1" too). It is the selected ORF's `frame`, a label of the input; the bridge carries `selected_orf` (session `_selected_orf_view`) and the views show `selected_orf.frame` |
+| Source, ORF id, ORF length, strand, ORF status | keyword arguments of `run_protein_analysis_from_orf` | yes (Input blocks) | none: `source_label` ("Selected ORF" / "Protein record") and `selected_orf` (rank → `ORF-%03d`, `length`, `strand`, `status`) |
+| ORF id of a protein record (`orf_id=name`, the record identifier, printed as "ORF") | `run_protein_analysis_from_record` | yes | none: the record's identifier from the page's record info; the web labels it "Record" |
+
+### Values computed in `ui/protein_menu.py` (moved, design §6.3a)
+
+Moved unchanged into `analyses/_protein/interpretation.py` (exported by `analyses.protein`); the terminal's helpers
+now call them, and the bridge adds `interpretation = interpret_protein(<whole result>)`. The terminal's rendered five
+views for eleven scenarios (nine protein records reaching every branch, pUC19 ORF 1, a 5'-partial ORF) were recorded
+before the move in `tests/fixtures/terminal/protein_views.json`; `tests/test_rendered_menus.py`
+(`ProteinViewSnapshotTests`) proves them unchanged. Native tests: `tests/test_protein_interpretation.py`.
+
+| Value shown | Was | Now |
+|---|---|---|
+| Applicability level and reason (length < 15 LOW, < 30 MODERATE, else STANDARD) | `_sequence_applicability` | `sequence_applicability` → `interpretation.applicability` |
+| Hydropathy label from GRAVY (±1.0, ±0.3) | `_hydropathy_interpretation` | `hydropathy_interpretation` → `interpretation.hydropathy` |
+| Charge label from the net charge at pH 7.4 (else 7.0), ±1 | `_charge_interpretation` | `charge_interpretation` → `interpretation.charge` |
+| Stability label from the instability index (40) | `_stability_interpretation` | `stability_interpretation` → `interpretation.stability` |
+| Most abundant residue and its count (first of equal counts) | `max(counts.items())` in views 3 and 5 | `most_abundant_residue` → `interpretation.most_abundant` |
+| Flexibility average, minimum, maximum | `sum/min/max` of `flexibility[].score` in view 4 | `flexibility_summary` → `interpretation.flexibility` (None when the protein is shorter than the window) |
+
+Not moved (display only): the status label from `quality.valid` / `quality.fully_resolved` (the engine's booleans
+decide it, the view picks the words); the extra overview sentence for a length < 30 (shown when the engine's
+applicability level is not STANDARD, the same condition); the codon result text (STOP / amino acid / possibilities
+joined by "/" / "?") from `codon_records[].status/amino_acid/possibilities`; the composition order (count down, then
+code); the amino-acid names, three-letter codes and classes (engine table `data.amino_acids.AMINO_ACIDS`, carried by
+the bridge as `amino_acids` for the residues present).
+
+### Large fields replaced in the view
+
+Lists, as `{"total": n, "first": [≤ 500 items]}`, read through `page(result_id, <path>, offset, limit)`:
+`translation.codon_records`, `hydropathy`, `flexibility`, `hydrophobic_regions`, `transmembrane_domains`,
+`quality.invalid_positions`. Texts, as `{"total": n, "first": ≤ 500 characters}`, read through `text_window`:
+`protein`, `translation.rna`, `translation.protein`.
+
+### 1 Protein Overview (`_print_protein_overview`, line 310)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Input: source, ORF, ORF length, strand, reading frame, ORF status, protein length | see "What the menu adds"; `length` | none |
+| Length, Sequence, Translation Complete/Partial | `length`, `protein`, `translation.stop_found` | none (`protein` beyond 500 aa: the first 500 and a pointer to view 2) |
+| Standard, Sec/Pyl (U, O), ambiguous, invalid residues, Status | `quality.standard_residues/nonstandard_residues/ambiguous_residues/invalid_residues`; status from `quality.valid/fully_resolved` | none |
+| Molecular weight (value or range), pI, GRAVY, instability index, aliphatic index, aromaticity | `molecular_weight.min/max/ambiguous`, `pI`, `gravy`, `instability_index`, `aliphatic_index`, `aromaticity` | none; the guide's "What the numbers mean" sentences beside MW, pI, GRAVY, II |
+| Composition groups | `properties.*_percentage` | none |
+| Applicability level, reason | `interpretation.applicability` | moved (above) |
+
+### 2 Translation & Sequence (`_print_translation_and_sequence`, line 383)
+
+| Value shown | Source | Action |
+|---|---|---|
+| "Translation context: Not supplied." (protein record) | `translation` is None | none |
+| Reading frame, first codon, AUG at start, codons processed | `selected_orf.frame` (see above), `translation.start_codon/starts_with_aug/codons_processed` | none |
+| Start codon/detected, stop codon, complete endpoint, trailing nucleotides, translation status | `translation.start_codon/stop_codon/stop_found/trailing_nucleotides` | none |
+| Codon translation (number: codon → result) | `translation.codon_records[]` | none (paged) |
+| Protein sequence in lines of 60 with 1-based ranges, length | `protein` | none: windows through `text_window`; the page writes the line ranges (0-based slice → 1-based inclusive) |
+| Applicability block | `interpretation.applicability` | moved |
+
+### 3 Amino Acid Composition (`_print_amino_acid_composition`, line 481)
+
+| Value shown | Source | Action |
+|---|---|---|
+| AA, 3L, name, type, count, percent | `composition.counts`, `percentages`, `AMINO_ACIDS` | none: `amino_acids` from the bridge |
+| Resolved / unresolved residues | `composition.resolved_length`, `composition.ambiguous_count` | none |
+| Composition groups | `properties` | none |
+| Most abundant residue, occurrences / resolved, relative abundance | `interpretation.most_abundant`, `composition.resolved_length`, `percentages[residue]` | moved (residue and count) |
+
+### 4 Physicochemical & Structural Properties (`_print_physicochemical_structural`, line 564)
+
+| Value shown | Source | Action |
+|---|---|---|
+| Key properties | as in view 1 | none |
+| Hydropathy, charge, stability labels | `interpretation.hydropathy/charge/stability` | moved |
+| Net charge at pH 5.0, 7.0, 7.4, 9.0 | `charges` | none |
+| Extinction: wavelength, Trp, Tyr, Cys, all Cys reduced, max. disulfide form, disulfide pairs, unpaired Cys | `extinction_coefficient.wavelength_nm/tryptophan/tyrosine/cysteine/reduced_cysteine/oxidized_cysteine/disulfide_pairs/unpaired_cysteine` (the terminal's `_safe_extinction_values` only falls back between key names) | none; the guide's sentence beside the coefficient |
+| Helix, turn, sheet propensity | `secondary_structure.helix/turn/sheet` | none |
+| Hydrophobic regions, TM regions (start-end, hydropathy) | `hydrophobic_regions[]`, `transmembrane_domains[]` | none (paged) |
+| Signal peptide prediction, evidence | `signal_peptide.predicted/evidence` | none |
+| Flexibility average, minimum, maximum | `interpretation.flexibility` | moved |
+
+### 5 Complete Protein Report (`_print_complete_protein_report`, line 732)
+
+| Value shown | Source | Action |
+|---|---|---|
+| 1 Input … 8 Interpretation | the fields of views 1–4; TM-like region count = `transmembrane_domains.total` | none / moved as above |
+
+### Web deviations and the base of every position field (audited against the engine source)
+
+- The selected ORF and the protein record are the only sources, as in the terminal; there is no whole-DNA fallback.
+- A protein containing X has an undetermined molecular weight (`molecular_weight.min` None, `undetermined` True); the
+  terminal stops with a TypeError in `_protein_key_properties` (left unchanged, noted in the snapshot test). The web
+  shows "Undetermined (known residues: N Da)" from `known_mass`.
+- The protein record's identifier is labelled "Record" (the terminal prints it as "ORF").
+- Position fields, as shown (no conversion unless stated):
+  - `translation.codon_records[].number`: 1-based (`_protein/translation.py`, `codon_index + 1`); shown as it is.
+    (`.start`/`.end` are 1-based inclusive, `start + 1` / `start + 3`; not shown, as in the terminal.)
+  - `translation.stop_position`: 1-based (`start + 1`); not shown, as in the terminal.
+  - `hydrophobic_regions[]`, `transmembrane_domains[]` `.start/.end`: 1-based inclusive (`_protein/profiles.py`,
+    `start + 1` / `start + window`, merged intervals keep them); shown as they are.
+  - `hydropathy[]`, `flexibility[]` `.start/.end`: 1-based inclusive; not shown (only the flexibility range).
+  - `signal_peptide.hydrophobic_core.start/end` (1-based inclusive) and `.cleavage_site` (1-based position of the −1
+    residue): not shown, as in the terminal.
+  - `quality.invalid_positions[]`: `position_1_based` (the plain `position` is 0-based); not shown, as in the terminal.
+  - Protein sequence lines: the page converts 0-based window offsets to 1-based inclusive ranges.
+  - Selected ORF `start`/`stop` (session): 0-based, converted with `displayRange` for the source line.
+
+Result of the inventory: six values were computed only in `ui/` and are moved (`analyses/_protein/interpretation.py`);
+`ui/protein_menu.py` calls them and prints what it printed before.

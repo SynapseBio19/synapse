@@ -718,5 +718,80 @@ class MissingFileTests(unittest.TestCase):
         self.assertIn("ERROR: Sequence file not found:", session.output)
 
 
+# ----------------------------------------------------------------------
+# The five protein views, rendered (web plan 2, task 6)
+# ----------------------------------------------------------------------
+# Snapshot of the terminal's text, written from the code before the protein
+# interpretation labels moved from ui/protein_menu.py into
+# analyses/_protein/interpretation.py (design §6.3a). Rewrite it only with a
+# reason: SYNAPSE_UPDATE_TERMINAL_SNAPSHOT=1.
+PROTEIN_VIEWS_SNAPSHOT = PROJECT_ROOT / "tests" / "fixtures" / "terminal" / "protein_views.json"
+# Every view, each followed by its pause, then back.
+PROTEIN_VIEW_ANSWERS = ["1", "", "2", "", "3", "", "4", "", "5", "", "0"]
+# Records that reach every branch of the moved labels: length < 15 / < 30 / >= 30, II unavailable / < 40 /
+# >= 40, GRAVY strong and moderate hydrophobic, hydrophilic, strong hydrophilic and mixed, net charge positive,
+# negative and neutral, and unresolved residues (B, Z). (A record with an X, whose molecular weight the engine
+# reports as undetermined (min None), stops the terminal with a TypeError in _protein_key_properties; left as it is.)
+PROTEIN_VIEW_RECORDS = {
+    "single_residue": "M",
+    "short": "MAG",
+    "moderate": "MKTAYIAKQRQISFVKSHFSRQ",
+    "hydrophobic": "MLLLLIIIIVVVVFFFFLLLLAAAAWWLLIIVVLLA",
+    "moderately_hydrophobic": "MAVLAGSTAVLAGSTAVLAGSTAVLAGSTAVLA",
+    "positive": "MKKKKRRRRKKKKRRRRKKKKRRRRKKKKRRRK",
+    "negative": "MDDDDEEEEDDDDEEEEDDDDEEEEDDDDEEED",
+    "hydrophilic": "MSTNQGSTNQKDSTNQGSTNQEDSTNQGSTNQ",
+    "unresolved": "MABZKLLAGHW",
+}
+
+
+def protein_view_outputs():
+    """Rendered text of the five protein views for every scenario (records, pUC19 ORF 1, a partial ORF)."""
+    from core import api
+    from ui import protein_menu
+
+    outputs = {}
+    for name, sequence in PROTEIN_VIEW_RECORDS.items():
+        outputs[f"record_{name}"] = Session(PROTEIN_VIEW_ANSWERS).run(
+            lambda sequence=sequence: protein_menu.run_protein_analysis_from_record(sequence, name="demo")).output
+    record = api.load_records(str(PROJECT_ROOT / "data" / "examples" / "pUC19.fasta"))[0]
+    orf1 = api.find_orfs(record, genetic_code=11).data["orfs"][0]
+    outputs["orf_puc19_1"] = Session(PROTEIN_VIEW_ANSWERS).run(lambda: protein_menu.run_protein_analysis_from_orf(
+        orf1["sequence"], orf_id="ORF-001", strand=orf1["strand"], reading_frame=orf1["frame"],
+        orf_status=orf1["status"], genetic_code=11)).output
+    outputs["orf_partial"] = Session(PROTEIN_VIEW_ANSWERS).run(lambda: protein_menu.run_protein_analysis_from_orf(
+        "GTGGCTAAACGTCTGGAAGATCCGTTTTGGTAA", orf_id="ORF-002", strand="+", reading_frame=2,
+        orf_status="Partial - Missing Start", genetic_code=11)).output
+    return outputs
+
+
+class ProteinViewSnapshotTests(unittest.TestCase):
+    def test_the_five_views_print_what_they_printed_before_the_move(self):
+        import json
+        outputs = protein_view_outputs()
+        if os.environ.get("SYNAPSE_UPDATE_TERMINAL_SNAPSHOT") == "1":
+            PROTEIN_VIEWS_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
+            PROTEIN_VIEWS_SNAPSHOT.write_bytes(
+                (json.dumps(outputs, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
+        expected = json.loads(PROTEIN_VIEWS_SNAPSHOT.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(outputs), sorted(expected))
+        for name, text in outputs.items():
+            with self.subTest(scenario=name):
+                self.assertNotIn("Traceback", text)
+                self.assertEqual(text, expected[name])
+
+    def test_the_scenarios_reach_every_label(self):
+        text = "\n".join(protein_view_outputs().values())
+        for label in ("LOW", "MODERATE", "STANDARD", "Unavailable - fewer than 2 resolved residues",
+                      "Sequence-based stable tendency", "Sequence-based unstable tendency",
+                      "Strong hydrophobic tendency", "Moderate hydrophobic tendency", "Hydrophilic tendency",
+                      "Strong hydrophilic tendency", "Mixed hydrophobic / hydrophilic character",
+                      "Net positive tendency near neutral pH", "Net negative tendency near neutral pH",
+                      "Approximately neutral near neutral pH", "Most abundant residue",
+                      "Sequence too short for window-based analysis.", "Average"):
+            with self.subTest(label=label):
+                self.assertIn(label, text)
+
+
 if __name__ == "__main__":
     unittest.main()
