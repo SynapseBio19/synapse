@@ -79,7 +79,9 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(labels["hydropathy"], hydropathy_interpretation(analysis["gravy"]))
         self.assertEqual(labels["charge"], charge_interpretation(analysis["charges"]))
         self.assertEqual(labels["stability"], stability_interpretation(analysis["instability_index"]))
-        residue, count = most_abundant_residue(analysis["composition"]["counts"])
+        abundant = most_abundant_residue(analysis["composition"]["counts"])
+        assert abundant is not None
+        residue, count = abundant
         self.assertEqual(labels["most_abundant"], {"residue": residue, "count": count})
         self.assertEqual(labels["flexibility"], flexibility_summary(analysis["flexibility"]))
 

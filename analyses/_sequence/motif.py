@@ -68,6 +68,7 @@ def normalize_motif_pattern(pattern: str) -> str:
 def _window_starts(text: str, pattern: str, limit: int) -> Iterator[int]:
     """Start positions below *limit* of every window of *text* matching *pattern*."""
     compiled = _recognition_pattern(pattern)
+    assert compiled is not None, "patterns are validated before the search"
     for match in compiled.finditer(text):
         start = match.start()
         if start >= limit:
@@ -95,8 +96,9 @@ def find_motif_sites(sequence: str, pattern: str, *, circular: bool = False,
     elif circular:
         searchable = ""          # longer than the circle: no window exists
 
-    streams: List[Iterator[Tuple[int, int]]] = [
-        ((start, 0) for start in _window_starts(searchable, pattern, total_length))]
+    streams: List[Iterator[Tuple[int, int]]] = []
+    streams.append(
+        ((start, 0) for start in _window_starts(searchable, pattern, total_length)))
     if both_strands:
         reverse = get_reverse_complement(pattern)
         streams.append(

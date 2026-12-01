@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from core import api
 from core.seqtools import complement
 from core.report import to_jsonable

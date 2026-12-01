@@ -20,7 +20,7 @@ range of the flexibility profile.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Mapping, Optional
 
 
 def sequence_applicability(length):
@@ -109,7 +109,7 @@ def stability_interpretation(instability_index):
     )
 
 
-def most_abundant_residue(counts) -> Optional[tuple]:
+def most_abundant_residue(counts: Mapping[str, Any]) -> Optional[tuple]:
     """(residue, count) of the largest count, the first one of equal counts in the composition's order;
     None for an empty composition."""
     if not counts:

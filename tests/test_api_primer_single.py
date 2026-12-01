@@ -9,6 +9,7 @@ return for the same input (the dialogs are driven with scripted answers).
 """
 
 import unittest
+from typing import Any, cast
 
 from analyses.primer import (
     NN_PARAMETER_SETS,
@@ -84,9 +85,10 @@ class AnalyzePrimerWrapperTests(unittest.TestCase):
                 with self.subTest(method=method, answers=answers):
                     session = Session([PRIMER_SEQUENCE, choice, *answers]).run(primer_menu._primer_ui_single_analysis)
                     shown = session.result
+                    assert shown is not None
                     names = ("sodium_mM", "magnesium_mM", "dntp_mM", "primer_nM")
                     conditions = ThermodynamicConfig(
-                        **{name: float(value) for name, value in zip(names, answers) if value})
+                        **cast(Any, {name: float(value) for name, value in zip(names, answers) if value}))
                     wrapped = api.analyze_primer(PRIMER_SEQUENCE, config=conditions).data
                     if method == "nearest_neighbor":
                         self.assertEqual(to_jsonable(shown), to_jsonable(wrapped))
@@ -113,6 +115,7 @@ class TargetIntervalTests(unittest.TestCase):
         for first, last in ((396, 447), (1, 900), (5, 5), (900, 900)):
             terminal = Session([str(first), str(last)]).run(lambda: primer_menu._primer_ui_read_target(DNA))
             self.assertEqual(terminal.result, target_interval(900, first, last))
+            assert terminal.result is not None
             validate_target_region(DNA, *terminal.result)
 
     def test_the_refusals_are_the_terminals(self):
