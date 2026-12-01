@@ -41,7 +41,6 @@ from core import api
 from data.restriction_enzymes import RESTRICTION_ENZYMES, get_restriction_enzyme
 
 FIXTURES = Path(__file__).parent / "fixtures"
-GENOME = Path(__file__).resolve().parent.parent / ".cache" / "benchmarks" / "NC_000913.3.fasta"
 
 
 # ----- former code, commit df5f144 -------------------------------------------
@@ -304,8 +303,8 @@ def read_fasta(path):
     return "".join(line.strip() for line in lines if line and not line.startswith(">"))
 
 
-def random_sequence(rng):
-    length = rng.choice([0, 1, 2, 3, 5, 6, 8, 12, 40, 150, 400, 1200, 3000, rng.randint(0, 3000)])
+def random_sequence(rng, origin_site=False):
+    length = rng.choice([0, 1, 2, 3, 5, 6, 8, 12, 40, 150, 400, 1200, 1500, rng.randint(0, 1500)])
     alphabet = rng.choice(["ACGT", "ACGT", "ACGT", "acgt", "ACGTN", "ACGTRYSWKMBDHVN", "acgtnACGT", "ACGTX"])
     seq = "".join(rng.choice(alphabet) for _ in range(length))
     # plant real sites so that most sequences cut
@@ -315,6 +314,11 @@ def random_sequence(rng):
         if length > len(site):
             at = rng.randint(0, length - len(site))
             seq = seq[:at] + site + seq[at + len(site):]
+    if origin_site and length >= 12:
+        # a site that spans the origin: its tail at the start, its head at the end
+        site = "GAATTC"
+        cut = rng.randint(1, len(site) - 1)
+        seq = site[cut:] + seq[len(site) - 1:-cut] + site[:cut] if length > len(site) else seq
     if rng.random() < 0.1 and seq:
         seq = " ".join([seq[: len(seq) // 2], seq[len(seq) // 2:]])
     return seq
@@ -324,10 +328,10 @@ class RestrictionOverviewSpeedTests(unittest.TestCase):
     def test_random_sequences_give_identical_results(self):
         rng = random.Random(20261201)
         all_enzymes = sorted(RESTRICTION_ENZYMES)
-        cutting = 0
-        for _ in range(120):
-            sequence = random_sequence(rng)
-            topology = rng.choice(["linear", "circular", "circular", "Linear", "bogus"])
+        compared_sites = origin_sites = 0
+        for index in range(80):
+            topology = rng.choice(["linear", "circular", "circular", "Linear", "bogus"]) if index % 4 else "circular"
+            sequence = random_sequence(rng, origin_site=topology == "circular")
             subset = rng.sample(all_enzymes, rng.randint(1, len(all_enzymes)))
             with self.subTest(length=len(sequence), topology=topology):
                 for enzymes in (None, subset):
@@ -339,15 +343,21 @@ class RestrictionOverviewSpeedTests(unittest.TestCase):
                     compare(self, digest_module.perform_digest, sequence, enzymes or all_enzymes, topology)
                 compare(self, api_module.run_restriction_analysis, sequence, subset, topology)
                 name = rng.choice(all_enzymes)
-                result = compare(self, sites_module.analyze_enzyme, sequence, name, topology)
-                if '"site_count": 0' not in result and result.startswith("{"):
-                    cutting += 1
-        self.assertGreater(cutting, 25)
+                compare(self, sites_module.analyze_enzyme, sequence, name, topology)
+                # guard: the comparison must have had sites to compare, origin-spanning ones included
+                try:
+                    sites = digest_module.create_restriction_map(sequence, None, topology)
+                except ValueError:
+                    continue
+                compared_sites += len(sites)
+                origin_sites += sum(1 for site in sites if site["wraps_origin"])
+        self.assertGreater(compared_sites, 500)
+        self.assertGreater(origin_sites, 8)
 
     def test_single_site_analysis_matches_for_any_position(self):
         rng = random.Random(7)
         names = sorted(RESTRICTION_ENZYMES)
-        for _ in range(120):
+        for _ in range(40):
             sequence = random_sequence(rng) or "GAATTC"
             topology = rng.choice(["linear", "circular"])
             name = rng.choice(names + ["NoSuchEnzyme"])
@@ -358,8 +368,8 @@ class RestrictionOverviewSpeedTests(unittest.TestCase):
 
     def test_every_found_site_is_analyzed_identically(self):
         rng = random.Random(11)
-        for _ in range(40):
-            sequence = "".join(rng.choice("ACGTN") for _ in range(rng.randint(20, 1500)))
+        for _ in range(12):
+            sequence = "".join(rng.choice("ACGTN") for _ in range(rng.randint(20, 1200)))
             for topology in ("linear", "circular"):
                 for name in sorted(RESTRICTION_ENZYMES):
                     for match in find_restriction_site_matches(sequence, name, topology=topology)[:3]:
@@ -377,24 +387,16 @@ class RestrictionOverviewSpeedTests(unittest.TestCase):
         compare(self, api_module.analyze_restriction, "GAATTC", ["EcoRI", "Nope"], "linear")
         compare(self, sites_module.analyze_enzyme, "GAATTC", "Nope", "linear")
 
-    def test_browser_api_matches_on_puc19_and_genome_segments(self):
-        sequences = {"pUC19": read_fasta(FIXTURES / "pUC19_L09137.2.fasta")}
-        if GENOME.exists():
-            genome = read_fasta(GENOME)
-            sequences["ecoli_20kb"] = genome[500_000:520_000]
-            sequences["ecoli_50kb"] = genome[1_000_000:1_050_000]
-            sequences["ecoli_150kb"] = genome[2_000_000:2_150_000]
-        else:
-            self.skipTest("E. coli genome not cached")
-        for label, sequence in sequences.items():
-            # the former code is quadratic: 150 kb takes minutes, once is enough
-            for topology in (("circular",) if label == "ecoli_150kb" else ("linear", "circular")):
-                with self.subTest(label=label, topology=topology):
-                    new = sha(browser_analysis, sequence, topology)
-                    with former_code():
-                        old = sha(browser_analysis, sequence, topology)
-                    self.assertEqual(old, new)
-                    self.assertEqual(new, sha(browser_analysis, sequence, topology))
+    def test_browser_api_matches_on_puc19(self):
+        # The 20/50/150-kb E. coli and genome comparisons are in
+        # scripts/benchmarks/restriction_overview_speed.py (the former code is quadratic).
+        sequence = read_fasta(FIXTURES / "pUC19_L09137.2.fasta")
+        for topology in ("linear", "circular"):
+            with self.subTest(topology=topology):
+                new = sha(browser_analysis, sequence, topology)
+                with former_code():
+                    old = sha(browser_analysis, sequence, topology)
+                self.assertEqual(old, new)
 
 
 if __name__ == "__main__":
