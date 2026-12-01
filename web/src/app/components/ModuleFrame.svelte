@@ -26,6 +26,11 @@
     open?: string[];
   } = $props();
 
+  /** The panel of a tab is in the document: a finished run shows every tab's, otherwise only the open tab's. */
+  function panelShown(id: string): boolean {
+    return status === "done" && view ? current === id : open.includes(id) && current === id;
+  }
+
   function pick(id: string) {
     current = id;
     onTab?.(id);
@@ -47,7 +52,8 @@
       {#each tabs as tab, index (tab.id)}
         <button
           type="button" role="tab" id={`tab-${tab.id}`} class="tab"
-          aria-selected={current === tab.id} aria-controls={`panel-${tab.id}`}
+          aria-selected={current === tab.id}
+          aria-controls={panelShown(tab.id) ? `panel-${tab.id}` : undefined}
           tabindex={current === tab.id ? 0 : -1}
           onclick={() => pick(tab.id)} onkeydown={(event) => onKey(event, index)}
         >{tab.label}</button>

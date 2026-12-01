@@ -250,6 +250,37 @@ describe("Secondary Structure tab", () => {
     expect(screen.getByLabelText("Profile step (nt)").getAttribute("aria-describedby")).toBe(note.closest(".notice")?.id);
     expect(runs(calls, "run_rna")).toBe(1);
   });
+
+  it("a blocked run shows an idle frame (no job, no Cancel) until a run really starts", async () => {
+    const calls = attach();
+    session.selected = record();
+    render(RnaView);
+    await screen.findByTestId("rna-source");
+    await fireEvent.input(screen.getByLabelText("Profile step (nt)"), { target: { value: "0" } });
+    await session.selectOrf("--3:1625-2485");
+    await screen.findByText("Enter whole numbers of at least 1.");
+    await fireEvent.input(screen.getByLabelText("Profile step (nt)"), { target: { value: "2" } });
+    expect(screen.queryByText("Enter whole numbers of at least 1.")).toBeNull();
+    expect(screen.queryByTestId("module-job")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(runs(calls, "run_rna")).toBe(1);
+    await fireEvent.submit(screen.getByRole("form", { name: "RNA settings" }));
+    await waitFor(() => expect(runs(calls, "run_rna")).toBe(2));
+    expect(await screen.findByTestId("rna-source")).toBeTruthy();
+  });
+
+  it("tabs whose panel is not in the document carry no aria-controls", async () => {
+    attach({ rnaRuns: async () => { throw new EngineError("cancelled", "Cancelled"); } });
+    session.selected = record();
+    render(RnaView);
+    await screen.findByText("Cancelled. Run the analysis again when you are ready.");
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.every((t) => !t.hasAttribute("aria-controls"))).toBe(true);
+    await fireEvent.click(screen.getByRole("tab", { name: "Secondary Structure (ViennaRNA)" }));
+    await screen.findByTestId("rna-structure");
+    expect(screen.getByRole("tab", { name: "Secondary Structure (ViennaRNA)" }).getAttribute("aria-controls")).toBe("panel-structure");
+    expect(screen.getByRole("tab", { name: "RNA Overview" }).hasAttribute("aria-controls")).toBe(false);
+  });
 });
 
 describe("RNA Sequence tab", () => {

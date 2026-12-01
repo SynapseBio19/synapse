@@ -1,0 +1,460 @@
+{
+ "rna": {
+  "total": 861,
+  "first": "AUGAGUAUUCAACAUUUCCGUGUCGCCCUUAUUCCCUUUUUUGCGGCAUUUUGCCUUCCUGUUUUUGCUCACCCAGAAACGCUGGUGAAAGUAAAAGAUGCUGAAGAUCAGUUGGGUGCACGAGUGGGUUACAUCGAACUGGAUCUCAACAGCGGUAAGAUCCUUGAGAGUUUUCGCCCCGAAGAACGUUUUCCAAUGAUGAGCACUUUUAAAGUUCUGCUAUGUGGCGCGGUAUUAUCCCGUAUUGACGCCGGGCAAGAGCAACUCGGUCGCCGCAUACACUAUUCUCAGAAUGACUUGGUUGAGUACUCACCAGUCACAGAAAAGCAUCUUACGGAUGGCAUGACAGUAAGAGAAUUAUGCAGUGCUGCCAUAACCAUGAGUGAUAACACUGCGGCCAACUUACUUCUGACAACGAUCGGAGGACCGAAGGAGCUAACCGCUUUUUUGCACAACAUGGGGGAUCAUGUAACUCGCCUUGAUCGUUGGGAACCGGAGCU",
+  "preview": "AUGAGUAUUCAACAUUUCCGUGUCGCCCUU...AUAGGUGCCUCACUGAUUAAGCAUUGGUAA"
+ },
+ "length": 861,
+ "base_counts": {
+  "A": 224,
+  "U": 214,
+  "C": 202,
+  "G": 221
+ },
+ "base_percentages": {
+  "A": 26.01626016260163,
+  "U": 24.854819976771196,
+  "C": 23.461091753774678,
+  "G": 25.667828106852497
+ },
+ "gc_content": 49.12891986062718,
+ "au_content": 50.87108013937283,
+ "content_ranges": {
+  "gc_min": 49.12891986062718,
+  "gc_max": 49.12891986062718,
+  "au_min": 50.87108013937283,
+  "au_max": 50.87108013937283,
+  "ambiguous": false,
+  "evaluated_length": 861
+ },
+ "gc_skew": 0.04491725768321513,
+ "au_skew": 0.0228310502283105,
+ "gc_profile": {
+  "total": 762,
+  "first": [
+   {
+    "start": 0,
+    "end": 99,
+    "start_1_based": 1,
+    "end_1_based": 100,
+    "gc_content": 43.0,
+    "resolved": true
+   },
+   {
+    "start": 1,
+    "end": 100,
+    "start_1_based": 2,
+    "end_1_based": 101,
+    "gc_content": 44.0,
+    "resolved": true
+   }
+  ]
+ },
+ "complexity": 0.9994372556426045,
+ "complexity_profile": {
+  "total": 762,
+  "first": [
+   {
+    "start": 0,
+    "end": 99,
+    "start_1_based": 1,
+    "end_1_based": 100,
+    "complexity": 0.9763996513722969
+   },
+   {
+    "start": 1,
+    "end": 100,
+    "start_1_based": 2,
+    "end_1_based": 101,
+    "complexity": 0.9751136476400287
+   }
+  ]
+ },
+ "ambiguity": {
+  "ambiguous_count": 0,
+  "ambiguous_percentage": 0.0,
+  "ambiguous_counts": {},
+  "ambiguous_positions": {
+   "total": 0,
+   "first": []
+  },
+  "unambiguous": true
+ },
+ "molecular_weight": {
+  "min": 277201.1899999991,
+  "max": 277201.1899999991,
+  "ambiguous": false,
+  "evaluated_positions": 861
+ },
+ "quality": {
+  "standard_count": 861,
+  "ambiguous_count": 0,
+  "invalid_count": 0,
+  "standard_percentage": 100.0,
+  "ambiguous_percentage": 0.0,
+  "invalid_percentage": 0.0,
+  "invalid_positions": {
+   "total": 0,
+   "first": []
+  },
+  "valid": true,
+  "unambiguous": true
+ },
+ "homopolymers": {
+  "total": 13,
+  "first": [
+   {
+    "base": "U",
+    "length": 6,
+    "start": 37,
+    "end": 42
+   },
+   {
+    "base": "U",
+    "length": 4,
+    "start": 49,
+    "end": 52
+   }
+  ]
+ },
+ "codon_usage": {
+  "frame": 0,
+  "total_codons": 287,
+  "unique_codons": 61,
+  "codon_counts": {
+   "AUG": 10,
+   "AGU": 5,
+   "AUU": 6,
+   "CAA": 5,
+   "CAU": 4,
+   "UUC": 1,
+   "CGU": 7,
+   "GUC": 2,
+   "GCC": 8,
+   "CUU": 9,
+   "CCC": 3,
+   "UUU": 9,
+   "GCG": 4,
+   "GCA": 8,
+   "UGC": 2,
+   "CCU": 2,
+   "GUU": 5,
+   "GCU": 8,
+   "CAC": 3,
+   "CCA": 6,
+   "GAA": 11,
+   "ACG": 7,
+   "CUG": 8,
+   "GUG": 2,
+   "AAA": 6,
+   "GUA": 6,
+   "GAU": 11,
+   "CAG": 4,
+   "UUG": 4,
+   "GGU": 8,
+   "CGA": 2,
+   "UAC": 3,
+   "AUC": 7,
+   "CUC": 2,
+   "AAC": 5,
+   "AGC": 2,
+   "AAG": 5,
+   "GAG": 9,
+   "CGC": 7,
+   "ACU": 6,
+   "CUA": 5,
+   "UGU": 1,
+   "GGC": 4,
+   "UUA": 5,
+   "UCC": 3,
+   "GAC": 5,
+   "GGG": 5,
+   "AUA": 5,
+   "UAU": 1,
+   "UCU": 3,
+   "AAU": 3,
+   "UCA": 2,
+   "ACA": 4,
+   "AGA": 2,
+   "ACC": 3,
+   "GGA": 4,
+   "CCG": 3,
+   "UGG": 4,
+   "CGG": 1,
+   "UCG": 1,
+   "UAA": 1
+  },
+  "ambiguous_codons": {
+   "total": 0,
+   "first": []
+  },
+  "ambiguous_codon_count": 0,
+  "gc3_content": 44.25087108013937
+ },
+ "codon_diversity": 0.21254355400696864,
+ "kozak": {
+  "available": false,
+  "context": null,
+  "score": null,
+  "classification": "Unavailable"
+ },
+ "shine_dalgarno": {
+  "available": true,
+  "detected": false,
+  "motif": null,
+  "position": null,
+  "distance_to_start": null
+ },
+ "poly_a": {
+  "total": 2,
+  "first": [
+   {
+    "base": "A",
+    "start": 93,
+    "end": 96,
+    "length": 4
+   },
+   {
+    "base": "A",
+    "start": 323,
+    "end": 326,
+    "length": 4
+   }
+  ]
+ },
+ "poly_u": {
+  "total": 7,
+  "first": [
+   {
+    "base": "U",
+    "start": 37,
+    "end": 42,
+    "length": 6
+   },
+   {
+    "base": "U",
+    "start": 49,
+    "end": 52,
+    "length": 4
+   }
+  ]
+ },
+ "complement": {
+  "total": 861,
+  "first": "UACUCAUAAGUUGUAAAGGCACAGCGGGAAUAAGGGAAAAAACGCCGUAAAACGGAAGGACAAAAACGAGUGGGUCUUUGCGACCACUUUCAUUUUCUACGACUUCUAGUCAACCCACGUGCUCACCCAAUGUAGCUUGACCUAGAGUUGUCGCCAUUCUAGGAACUCUCAAAAGCGGGGCUUCUUGCAAAAGGUUACUACUCGUGAAAAUUUCAAGACGAUACACCGCGCCAUAAUAGGGCAUAACUGCGGCCCGUUCUCGUUGAGCCAGCGGCGUAUGUGAUAAGAGUCUUACUGAACCAACUCAUGAGUGGUCAGUGUCUUUUCGUAGAAUGCCUACCGUACUGUCAUUCUCUUAAUACGUCACGACGGUAUUGGUACUCACUAUUGUGACGCCGGUUGAAUGAAGACUGUUGCUAGCCUCCUGGCUUCCUCGAUUGGCGAAAAAACGUGUUGUACCCCCUAGUACAUUGAGCGGAACUAGCAACCCUUGGCCUCGA",
+  "preview": "UACUCAUAAGUUGUAAAGGCACAGCGGGAA...UAUCCACGGAGUGACUAAUUCGUAACCAUU"
+ },
+ "reverse_complement": {
+  "total": 861,
+  "first": "UUACCAAUGCUUAAUCAGUGAGGCACCUAUCUCAGCGAUCUGUCUAUUUCGUUCAUCCAUAGUUGCCUGACUCCCCGUCGUGUAGAUAACUACGAUACGGGAGGGCUUACCAUCUGGCCCCAGUGCUGCAAUGAUACCGCGAGACCCACGCUCACCGGCUCCAGAUUUAUCAGCAAUAAACCAGCCAGCCGGAAGGGCCGAGCGCAGAAGUGGUCCUGCAACUUUAUCCGCCUCCAUCCAGUCUAUUAAUUGUUGCCGGGAAGCUAGAGUAAGUAGUUCGCCAGUUAAUAGUUUGCGCAACGUUGUUGCCAUUGCUACAGGCAUCGUGGUGUCACGCUCGUCGUUUGGUAUGGCUUCAUUCAGCUCCGGUUCCCAACGAUCAAGGCGAGUUACAUGAUCCCCCAUGUUGUGCAAAAAAGCGGUUAGCUCCUUCGGUCCUCCGAUCGUUGUCAGAAGUAAGUUGGCCGCAGUGUUAUCACUCAUGGUUAUGGCAGCACUGC",
+  "preview": "UUACCAAUGCUUAAUCAGUGAGGCACCUAU...AAGGGCGACACGGAAAUGUUGAAUACUCAU"
+ },
+ "structure": {
+  "hairpins": {
+   "total": 546,
+   "first": [
+    {
+     "start": 141,
+     "end": 163,
+     "stem_length": 6,
+     "loop_length": 11,
+     "pairing_fraction": 1.0,
+     "wobble_pairs": 0,
+     "left_stem": "GGAUCU",
+     "right_stem": "AGAUCC"
+    },
+    {
+     "start": 69,
+     "end": 88,
+     "stem_length": 5,
+     "loop_length": 10,
+     "pairing_fraction": 1.0,
+     "wobble_pairs": 0,
+     "left_stem": "UCACC",
+     "right_stem": "GGUGA"
+    }
+   ]
+  },
+  "hairpin_count": 546,
+  "hairpin_count_with_gu": 2273,
+  "homopolymers": {
+   "total": 13,
+   "first": [
+    {
+     "base": "U",
+     "length": 6,
+     "start": 37,
+     "end": 42
+    },
+    {
+     "base": "U",
+     "length": 4,
+     "start": 49,
+     "end": 52
+    }
+   ]
+  },
+  "homopolymer_count": 13
+ },
+ "start_stop": {
+  "starts": {
+   "total": 19,
+   "first": [
+    {
+     "codon": "AUG",
+     "position": 0,
+     "position_1_based": 1
+    },
+    {
+     "codon": "AUG",
+     "position": 97,
+     "position_1_based": 98
+    }
+   ]
+  },
+  "start_count": 19,
+  "stops": {
+   "total": 43,
+   "first": [
+    {
+     "codon": "UGA",
+     "position": 1,
+     "position_1_based": 2
+    },
+    {
+     "codon": "UGA",
+     "position": 85,
+     "position_1_based": 86
+    }
+   ]
+  },
+  "stop_count": 43
+ },
+ "feature_score": {
+  "score": 90,
+  "classification": "High",
+  "reasons": [
+   "No IUPAC ambiguity detected.",
+   "High sequence complexity.",
+   "Multiple homopolymer regions detected.",
+   "Candidate stem-loop motifs detected; thermodynamic stability not calculated.",
+   "19 AUG start codon(s) detected.",
+   "43 stop codon(s) detected."
+  ]
+ },
+ "summary": {
+  "length": 861,
+  "gc_content": 49.12891986062718,
+  "au_content": 50.87108013937283,
+  "ambiguous_count": 0,
+  "ambiguous_percentage": 0.0,
+  "invalid_count": 0,
+  "start_count": 19,
+  "stop_count": 43,
+  "complexity": 0.9994372556426045,
+  "homopolymer_count": 13,
+  "hairpin_count": 546,
+  "feature_score": 90,
+  "feature_classification": "High"
+ },
+ "genetic_code": 11,
+ "translation_frames": {
+  "genetic_code": 11,
+  "frames": [
+   {
+    "frame": 1,
+    "frame_offset": 0,
+    "genetic_code": 11,
+    "codons": {
+     "total": 287,
+     "first": [
+      "AUG",
+      "AGU"
+     ]
+    },
+    "codon_count": 287,
+    "protein": {
+     "total": 286,
+     "first": "MSIQHFRVALIPFFAAFCLPVFAHPETLVKVKDAEDQLGARVGYIELDLNSGKILESFRPEERFPMMSTFKVLLCGAVLSRIDAGQEQLGRRIHYSQNDLVEYSPVTEKHLTDGMTVRELCSAAITMSDNTAANLLLTTIGGPKELTAFLHNMGDHVTRLDRWEPELNEAIPNDERDTTMPVAMATTLRKLLTGELLTLASRQQLIDWMEADKVAGPLLRSALPAGWFIADKSGAGERGSRGIIAALGPDGKPSRIVVIYTTGSQATMDERNRQIAEIGASLIKHW"
+    },
+    "protein_length": 286,
+    "stop_position": 859,
+    "complete": true
+   },
+   {
+    "frame": 2,
+    "frame_offset": 1,
+    "genetic_code": 11,
+    "codons": {
+     "total": 1,
+     "first": [
+      "UGA"
+     ]
+    },
+    "codon_count": 1,
+    "protein": {
+     "total": 0,
+     "first": ""
+    },
+    "protein_length": 0,
+    "stop_position": 2,
+    "complete": true
+   },
+   {
+    "frame": 3,
+    "frame_offset": 2,
+    "genetic_code": 11,
+    "codons": {
+     "total": 34,
+     "first": [
+      "GAG",
+      "UAU"
+     ]
+    },
+    "codon_count": 34,
+    "protein": {
+     "total": 33,
+     "first": "EYSTFPCRPYSLFCGILPSCFCSPRNAGESKRC"
+    },
+    "protein_length": 33,
+    "stop_position": 102,
+    "complete": true
+   }
+  ],
+  "best_frame": {
+   "frame": 1,
+   "frame_offset": 0,
+   "genetic_code": 11,
+   "codons": {
+    "total": 287,
+    "first": [
+     "AUG",
+     "AGU"
+    ]
+   },
+   "codon_count": 287,
+   "protein": {
+    "total": 286,
+    "first": "MSIQHFRVALIPFFAAFCLPVFAHPETLVKVKDAEDQLGARVGYIELDLNSGKILESFRPEERFPMMSTFKVLLCGAVLSRIDAGQEQLGRRIHYSQNDLVEYSPVTEKHLTDGMTVRELCSAAITMSDNTAANLLLTTIGGPKELTAFLHNMGDHVTRLDRWEPELNEAIPNDERDTTMPVAMATTLRKLLTGELLTLASRQQLIDWMEADKVAGPLLRSALPAGWFIADKSGAGERGSRGIIAALGPDGKPSRIVVIYTTGSQATMDERNRQIAEIGASLIKHW"
+   },
+   "protein_length": 286,
+   "stop_position": 859,
+   "complete": true
+  }
+ },
+ "source_label": "Selected ORF",
+ "selected_orf": {
+  "key": "--3:1625-2485",
+  "rank": 1,
+  "strand": "-",
+  "frame": -3,
+  "start": 1625,
+  "stop": 2485,
+  "length": 861,
+  "protein_length": 286,
+  "genetic_code": 11,
+  "status": "Complete"
+ },
+ "iupac_meanings": {},
+ "dna_preview": "ATGAGTATTCAACATTTCCGTGTCGCCCTT...ATAGGTGCCTCACTGATTAAGCATTGGTAA"
+}

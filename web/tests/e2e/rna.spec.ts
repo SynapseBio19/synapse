@@ -195,6 +195,11 @@ test("cancel during a 1-Mb run: NOTE and Run again; the app keeps working", asyn
   await expect(main.locator(".notice", { hasText: "Cancelled. Run the analysis again" })).toContainText("NOTE");
   await expect(main.getByRole("button", { name: "Run again" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as any).__engine.status), { timeout: 90_000 }).toBe("ready");
+  // The structure tab stays reachable without a current RNA result: the sentence and the reason come from the
+  // structure alone, the hairpin screen offers to run the RNA analysis.
+  await main.getByRole("tab", { name: "Secondary Structure (ViennaRNA)" }).click();
+  await expect(main.getByTestId("rna-structure")).toContainText(VIENNA, { timeout: 90_000 });
+  await expect(main.getByRole("button", { name: "Run the RNA analysis" })).toBeVisible();
   // The engine works after the restart: the first record still analyses.
   await page.evaluate(() => (window as any).__session.selectRecord(0));
   await expect(main.getByTestId("rna-source")).toHaveText("Analysed: Selected DNA (whole record)", { timeout: 120_000 });

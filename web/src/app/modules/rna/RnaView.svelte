@@ -41,7 +41,7 @@
       : status === "running" ? "running"
       : view ? "done"
       : status === "cancelled" || status === "error" ? status
-      : invalid ? "idle"
+      : blocked ? "idle"
       : "running",
   );
 
@@ -51,6 +51,8 @@
   let touched = $state(false);
   let synced = false;
   let invalid = $state(false);
+  /** True from a blocked run (invalid form) until a run really starts: the frame is idle, not "running". */
+  let blocked = $state(false);
 
   // The first result fills the form with the parameters the engine used.
   $effect(() => {
@@ -79,8 +81,11 @@
       untrack(() => {
         // Never fall back to defaults silently: an invalid form blocks the run and says so.
         const params = settings();
-        if (params === null) invalid = true;
-        else void session.ensureRna(params);
+        if (params === null) invalid = blocked = true;
+        else {
+          blocked = false;
+          void session.ensureRna(params);
+        }
       });
     }
   });
@@ -95,13 +100,19 @@
     touched = true;
     const params = settings();
     invalid = params === null;
-    if (params) void session.run("rna", params);
+    if (params) {
+      blocked = false;
+      void session.run("rna", params);
+    } else blocked = true;
   }
 
   function runAgain() {
     const params = settings();
     invalid = params === null;
-    if (params) void session.run("rna", params);
+    if (params) {
+      blocked = false;
+      void session.run("rna", params);
+    } else blocked = true;
   }
 </script>
 
