@@ -3545,15 +3545,24 @@ and every CRISPR test are untouched; Python suite: 791 tests pass, 5 skipped).
 - Genome scale (4.6-Mb genome, Edge, Windows 11, Intel Core Ultra 7 255HX,
   16 GB): the generated 100,000-record VCF loads in 5.0 s and its statistics
   take 1.1 s; the complete JSON session report (85 MB) takes 12.5 s; CRISPR
-  SpCas9 target discovery did not finish within 600 s (natively 116 s); on the
-  generated 1-Mb input CRISPR takes 61 s and the JSON report ended with an
-  engine `MemoryError` (the engine restarted and the app stayed usable). No
+  SpCas9 target discovery did not finish within 600 s (natively 116 s). On the
+  generated 1-Mb input the JSON report first ended with an engine restart; the
+  final fix wave found the cause (the reply was serialized outside the
+  bridge's handler), keeps report texts in the worker and reads them in
+  windows, and that 798-MB report now downloads in 69 s (CRISPR 22 s). No
   size limit was added. All figures, the rulings and the open points are in
   `docs/PHASE11_CONTINUATION.md`.
 - Pre-existing findings for the owner: `analyze_variants` appends
   `validation_warnings` in place (the terminal duplicates them at choices 6 and
   11); the shared Intl `formatFixed` rounds some half-way values differently
-  from the terminal (the new views use a Python-exact `pyFixed`); the
-  `types.spec.ts:7` locator flaked twice.
+  from the terminal (the new views use a Python-exact `pyFixed`).
+- Final fix wave: report texts stay in the worker (`session_report`,
+  `result_json`, `variants_export` return `{total, first}`); every bridge reply
+  is serialized inside the bridge; restore warnings after a cancel or restart
+  are shown; the variant replay log is compacted, keeps the untried steps after
+  a failed replay and carries a record-selection epoch; a variant load clears
+  the pipeline's mapped variants of the set it replaces; the coding view hides
+  after an ORF change; the Export tab builds its preview only on a click; the
+  `types.spec.ts` locator is scoped.
 - Not done: BLAST and literature in the browser, the public website,
   deployment.

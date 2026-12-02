@@ -358,9 +358,10 @@ describe("Session: report texts kept in the worker", () => {
     };
     const session = new Session(client);
     const file = await session.sessionReport("json");
-    expect(file).toEqual({ filename: "synapse_report.json", text: full });
+    expect(file?.filename).toBe("synapse_report.json");
+    expect(file?.parts.join("")).toBe(full);
     expect(calls.map((c) => [c.field, c.start, c.length])).toEqual([["text", 20_000, 20_000], ["text", 40_000, 20_000]]);
-    expect((await session.resultJson("protein-1"))?.text).toBe(full);
+    expect((await session.resultJson("protein-1"))?.parts.join("")).toBe(full);
     failAt = 40_000;
     expect(await session.sessionReport("md")).toBeNull();
     expect(session.notices.at(-1)).toEqual({ level: "error", text: "No result with id session_report-3." });

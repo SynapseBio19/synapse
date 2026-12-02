@@ -297,10 +297,10 @@ class VariantsStore {
   /** Export VCF / Export TSV: the engine's text is saved under the engine's file name. */
   exportAs(fmt: "vcf" | "tsv"): Promise<unknown> {
     return this.exec<Reply & WindowedFile>("variants_export", { fmt }, null, async (reply) => {
-      const text = await session.readWindows(reply);
-      if (text === null) return;
-      downloadText(reply.filename, text, MIME[fmt]);
-      this.exported = { filename: reply.filename, characters: text.length };
+      const parts = await session.readParts(reply);
+      if (parts === null) return;
+      downloadText(reply.filename, parts, MIME[fmt]);
+      this.exported = { filename: reply.filename, characters: reply.text.total };
     });
   }
 

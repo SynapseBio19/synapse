@@ -60,7 +60,7 @@
     busy = true;
     try {
       const file = await session.sessionReport(fmt);
-      if (file) downloadText(file.filename, file.text, MIME[fmt]);
+      if (file) downloadText(file.filename, file.parts, MIME[fmt]);
     } finally {
       busy = false;
     }
@@ -87,7 +87,7 @@
         {#if preview.signature !== signature}
           <p class="note" role="status" data-testid="preview-stale">The session changed since this preview was made. Choose Refresh preview to update it.</p>
         {/if}
-        <pre class="preview" tabindex="0" aria-label="Markdown report preview" data-testid="report-preview">{preview.file.text}</pre>
+        <pre class="preview" tabindex="0" aria-label="Markdown report preview" data-testid="report-preview">{preview.file.parts.join("")}</pre>
       {:else}
         <p class="muted">The preview is built when you choose Show preview.</p>
       {/if}

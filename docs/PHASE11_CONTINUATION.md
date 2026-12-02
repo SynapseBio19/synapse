@@ -31,9 +31,10 @@ branch is **not merged and not pushed**; that is the owner's decision.
   "Genome-scale measurements" and "Findings for the owner"): CRISPR target
   discovery on the 4.6-Mb genome did not finish within 10 minutes in the
   browser (alone, not within 25 minutes; natively 116 s), and the complete
-  JSON session report on the generated 1-Mb input ended with a `MemoryError`
-  that restarted the engine (it succeeded on the genome). No size limit was
-  added.
+  JSON session report on the generated 1-Mb input ended with an engine
+  restart. The final fix wave found the cause of the second (the reply was
+  serialized outside the bridge's handler) and fixed it: that report is now
+  798 MB and downloads in 69 s. No size limit was added.
 - **Not built:** BLAST and literature from the browser (plan 4), the public
   website, deployment (plan 5). The AI Experiment Planner is "Coming soon".
   ViennaRNA is not shipped; the structure tab says so. Version 0.3.0 is not
@@ -62,16 +63,17 @@ reviewer; findings were fixed in rounds before a task was accepted.
 Commit `c49c6a1` names Sonnet 5.5 in its trailer where the others name Opus
 5.5 (no history rewrite).
 
-## Test results (final runs of 2026-12-02, on the code of the Task 10 commit)
+## Test results (final runs of 2026-12-02, on the code of the final fix wave)
 
 | Command | Result |
 |---|---|
 | `python -m unittest discover -s tests -t .` | Ran 791 tests, OK (skipped=5) |
-| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 293 tests, OK |
+| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 306 tests, OK |
 | `ruff check .` and `scripts/ci/pyright_gate.py` | all checks passed; pyright: 11 errors, all in the allow-listed `analyses/crispr.py` |
-| `npm run check` (in `web/`) | 99 files, 0 errors, 0 warnings, 4 hints |
-| `npm run test:unit` | 33 test files passed, 402 tests passed |
-| `npx playwright test` (Edge) | 78 passed (16.2 min, of which the genome-scale spec 15.6 min; the genome input was the cached genome) |
+| `npm run check` (in `web/`) | 0 errors, 0 warnings, 4 hints |
+| `npm run test:unit` | 34 test files passed, 410 tests passed |
+| `npx playwright test --grep-invert genome` (Edge) | 77 passed (1.9 min; the genome-scale spec is run on its own, below) |
+| `GENOME_SCALE_INPUT=generated npx playwright test genome-scale` | 1 passed (2.97 min) |
 | `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
 
 The 4 listed differences are the same BLAST environment checks as in plan 1.
@@ -83,60 +85,71 @@ step is asserted; the times are printed in the test output. The input is the
 cached genome `.cache/benchmarks/NC_000913.3.fasta` (4,641,652 bp) when
 present, else a seeded generated 1-Mb sequence (CI; `GENOME_SCALE_INPUT=generated`
 forces it). Plan 3 added three steps on the same input: CRISPR SpCas9 target
-discovery; a generated seeded VCF of 100,000 records (4.2 to 4.3 MB; SNVs and
+discovery; a generated seeded VCF of 100,000 records (4.3 MB; SNVs and
 two-base deletions at ascending positions inside the sequence) loaded and then
 its statistics; the complete session report (JSON) after all other steps. A
 step that does not finish within 600 s is cancelled and recorded (printed as
 "REPORT TO THE OWNER" and attached to the test as an annotation) and does not
-fail the test; so is a step that ends with the engine's "stopped and was
-restarted" ERROR; the test then checks that the engine is ready and the viewer
-works. No size limit was added.
+fail the test. A step that ends with the engine's "stopped and was restarted"
+ERROR fails the test (the restart loses every result), and so does any other
+ERROR; the session report must finish or show the engine's own "too large for
+this browser's memory" ERROR. No size limit was added.
 
 **Machine:** Windows 11, Intel Core Ultra 7 255HX, 16 GB RAM, Microsoft Edge
 (Playwright channel `msedge`), Node 26.13.0. The machine was not otherwise
-idle; the runs differ by up to a factor of three in the same step (compare the
-two genome columns), so read the figures as orders of magnitude.
+idle; the same step differed by up to a factor of three between runs, so read
+the figures as orders of magnitude.
 
-Wall-clock seconds, one run each:
+Wall-clock seconds. The genome column is the dedicated run of Task 10 (the
+implementer's report `task-10-report.md` in the plan-3 working folder); the
+generated column is the run of the final fix wave (2026-12-02, whole spec
+2.97 minutes, one run, after the report fix below):
 
-| Step | 4.6-Mb genome, dedicated run | 4.6-Mb genome, earlier run (see note) | Generated 1 Mb |
-|---|---|---|---|
-| Load and sequence overview | 107.4 | 30.6 | 20.9 |
-| Viewer: scroll to the end and back | 0.6 | 0.3 | 0.5 |
-| Motif search GAATTC (1,292 hits; 480 at 1 Mb) | 1.8 | 0.4 | 0.4 |
-| RNA run cancelled; engine ready again (includes the 2-s wait) | 9.1 | 3.9 | 7.1 |
-| RNA run and the first two hairpin pages (3,684,544 candidates; 725,141 at 1 Mb) | 166.4 | 86.5 | 55.7 |
-| Digest with the 22 Type II enzymes | 10.5 | 6.0 | 3.9 |
-| Restriction overview analysis, 22 enzymes | 20.5 | 12.2 | 8.3 |
-| CRISPR SpCas9 target discovery | **did not finish within 600 s** (cancelled at 604.6) | (step had a faulty locator, not valid) | **61.3** (125,085 candidates) |
-| VCF of 100,000 records: load | 5.0 | 4.3 | 9.5 |
-| VCF of 100,000 records: statistics (17 fields) | 1.1 | 1.1 | 1.2 |
-| Session report (JSON) | 12.5 (85.12 MB, 7 top-level keys) | 10.7 (85.12 MB) | **`MemoryError`; engine restarted** after 208.2 s |
-| After the steps: the app shows the viewer again | 0.1 | 0.1 | 0.1 |
+| Step | 4.6-Mb genome (Task 10 run) | Generated 1 Mb (final fix wave) |
+|---|---|---|
+| Load and sequence overview | 107.4 | 7.6 |
+| Viewer: scroll to the end and back | 0.6 | 0.2 |
+| Motif search GAATTC (480 hits at 1 Mb) | 1.8 | 0.2 |
+| RNA run cancelled; engine ready again (includes the 2-s wait) | 9.1 | 3.9 |
+| RNA run and the first two hairpin pages (725,141 candidates at 1 Mb) | 166.4 | 18.8 |
+| Digest with the 22 Type II enzymes | 10.5 | 2.0 |
+| Restriction overview analysis, 22 enzymes | 20.5 | 4.1 |
+| CRISPR SpCas9 target discovery | **did not finish within 600 s** (cancelled at 604.6) | 22.4 (125,085 candidates) |
+| VCF of 100,000 records: load | 5.0 | 3.6 |
+| VCF of 100,000 records: statistics (17 fields in the page) | 1.1 | 1.1 |
+| Session report (JSON) | 12.5 (85.12 MB) | 69.2 (797.93 MB) |
+| After the steps: the app shows the viewer again | 0.1 | 0.2 |
 
-Note: the "earlier run" was made with an earlier version of the spec whose
-CRISPR step looked for the result text with a faulty locator and therefore
-waited the full 600 s although the engine had finished; its other steps are
-valid and are shown because they were measured on a less loaded machine. Its
-CRISPR step is not used. The generated input was run three times with
-versions of the spec (the first two with the faulty locator): the session
-report ended with the `MemoryError` each time, after 76 s, 83 s and 208 s;
-on the genome the report finished in 10.7 and 12.5 s. The cause is not
-known (the report then holds 725,141 hairpin candidates of the generated
-sequence in one JSON text; the genome's report with 3.7 million hairpins fit).
-The app stayed usable each time: the notice "The engine stopped and was
-restarted: ... MemoryError ...", the engine returned to "ready", the viewer
-worked.
+The 4.6-Mb figures were not measured again in the final fix wave; Task 10
+also ran the full suite on the genome, with the same outcome (CRISPR cancelled
+at 605.2 s, the JSON report 12.8 s). Task 10 ran the generated input three
+times (the first two with a faulty CRISPR locator that waited the full 600 s);
+all three ended the session report with an engine `MemoryError` after 76 s,
+83 s and 208.2 s.
 
-Inside the full suite the genome run gave the same outcome as the dedicated run: load 121.5 s, CRISPR did not finish within 600 s (605.2 s), the JSON report 12.8 s (85.12 MB).
+**Session report, cause and fix (final fix wave).** The three failures were
+not memory exhaustion while building the report. The reply carrying the full
+text was serialized to JSON outside the bridge's handler (in the worker's
+`_call`), so a `MemoryError` there could not become an input error and
+restarted the engine instead, dropping every result. On the genome the
+CRISPR step had been cancelled, so that report held no CRISPR result; the
+1-Mb report held 125,085 CRISPR candidates and 725,141 hairpin candidates
+and is far larger (798 MB in the final run). Now the text stays in the
+worker, the reply holds `{filename, text_result_id, text: {total, first}}`,
+the page reads the rest in windows of 20,000 characters (`text_window`) and
+builds the download from the windows (a single JavaScript string of 798 MB
+fails with "Invalid string length" in Edge, so the page never joins it), and
+`dispatch.handle_text` serializes every reply inside the bridge so a
+`MemoryError` becomes the input error "The report is too large for this
+browser's memory; the terminal version can write it." (tested with a stub).
+Whether a larger session still exhausts the memory is not known.
 
 **CRISPR diagnosis (a temporary spec, deleted, not committed).** CRISPR alone
 in a fresh session with nothing else loaded: 100,000 bp 6.2 s, 1,000,000 bp
 58.7 s, and the 4.6-Mb genome **not finished after 1,524.7 s** (the wait
 was stopped there; the run was not cancelled in the UI). Natively, the bridge
 function `run_crispr` takes 1.3 s (100 kb), 20.6 s (1 Mb) and 115.7 s
-(4.6 Mb, 542,072 candidates; `api.design_crispr_guides` alone 11.3 s at 1
-Mb). So the browser is about 3 times slower than native at 1 Mb and more than
+(4.6 Mb, 542,072 candidates). So the browser is about 3 times slower than native at 1 Mb and more than
 13 times at 4.6 Mb; the cause (memory pressure in the 32-bit Pyodide heap,
 or the conversion of the candidates for the page) was not investigated.
 Cancelling the step during the 600-s wait worked: the engine returned to
@@ -172,7 +185,15 @@ Positions of the new modules and the per-field bases are in
   normalize, filter) are logged and replayed; read-only calls are not (they
   would bloat the autosave with compared VCF texts). A normalize step is logged
   with its record index and replayed against that record's sequence; the
-  mapping is used only while that record is selected.
+  mapping is used only while that record is selected. Final fix wave: the log
+  is compacted on append (a load drops every earlier step, a filter replaces
+  the earlier filters, a step that changes the set drops the filter before
+  it), every step carries the record-selection epoch it ran in, and the replay
+  maps variants and stores the analysis only for steps of the current epoch.
+  A load now also clears the pipeline's mapped variants, which belonged to the
+  set it replaces (the terminal keeps them; without this, a replay from the
+  compacted log would differ from the live session). A failed replay keeps the
+  failed step and the untried ones in the log.
 - **R7, validation warnings.** `analyze_variants` appends `validation_warnings`
   to the result in place (engine behavior; finding 7). The web re-runs the
   analysis only after set-changing operations; "Analyze Variants" shows the
@@ -189,6 +210,8 @@ Accepted deviations that changed behavior or interfaces:
 
 - An IUPAC-R pasted record is refused by the engine until its type is declared
   DNA; the Mutation view shows the existing Declare control next to that error.
+  The hint asks the user to select the record first, because the Declare
+  control appears only for the selected record (Task 2; accepted).
 - Coding Run again re-runs the comparison; the self-tests run on a button.
 - The Variant workspace has a new bridge call `variants_state` (restores the
   filter view without logging a duplicate step); `MethodLimits` handles an
@@ -283,9 +306,9 @@ plan-1 points that plan 3 did not close follow under "Open points of plans
 
 **Needs an owner decision**
 - CRISPR target discovery on a genome-scale record does not finish in the
-  browser within 10 minutes (finding 9); the complete JSON session report can
-  end with a `MemoryError` that restarts the engine (finding 10). Neither has a
-  size limit; both are cancelable or recover.
+  browser within 10 minutes (finding 9). The complete JSON session report no
+  longer restarts the engine (finding 10, fixed); a report too large for the
+  browser's memory gives the engine's red ERROR. Neither has a size limit.
 - Two browser tabs share the IndexedDB key `current` (plan 1, still open).
 - Branch `web/03-mutation-reports`: merge and push.
 
@@ -294,23 +317,22 @@ plan-1 points that plan 3 did not close follow under "Open points of plans
   Run again re-runs the comparison; `ratioText` with NaN is untested; the
   self-test's cancel and error paths are untested.
 - Variants: "Analyze Variants" shows the last analysis, not a fresh one (R7); a
-  failed replay truncates the log (a WARNING is shown); a reference-only load
+  reference-only load
   leaves extras; `db.ts` does not validate `variant_set` (replay tolerates
-  it); the replay drops the exception cause; `set_mapped_variants` before
-  `_commit` has a corner case; the record argument is compared with `==`
+  it); the replay drops the exception cause; the record argument is compared with `==`
   (bool or float equal to an index); a re-registered result keeps the old
   record's name; `variants_state` creates a `variant_filter` result per call;
   `loadReport` shows no progress; no e2e test of a real cancel or of a
   normalized record switch; 8 of 12 tabs have an axe scan.
 - CRISPR: "Supported Systems" is marked shown although only the selected
   system's details show; `crispr_systems` is not retried after a failure; the
-  e2e test compares the first 5 candidates only; no GC limits, mutation
+  e2e test compares the first 5 candidates only; the test of the terminal-only
+  list does not check that the list is complete (Task 5, parked); no GC limits, mutation
   targets or local reference sequences (terminal only); an ORF-restricted
   design gets no binding-site check (R9).
 - Binding-site check: no component test that CrisprView and SitePrimers render
   the section with a mapping.
-- Reports: the Markdown is regenerated on each change; a stale status can sit
-  beside a refresh error; `result_json` looks the result up before
+- Reports: a stale status can sit beside a refresh error; `result_json` looks the result up before
   `_require_record`.
 - Help: guide-body anchors use native hash navigation; the table-of-contents
   jump does not move focus; a `./x.md` link case is untested.
@@ -328,8 +350,6 @@ plan-1 points that plan 3 did not close follow under "Open points of plans
   `format/numbers.ts`); cosmetic: indentation in `VariantAnalyze.svelte`
   line 7, import order in `VcfSource.svelte`, a placeholder line in
   `gen_variants_fixture.py`.
-- `types.spec.ts:7` (the "102 bp" locator) flaked twice in full runs (finding
-  11). Not fixed (pre-existing spec).
 - Commit `c49c6a1` names Sonnet 5.5 in its trailer.
 
 ## Open points of plans 1 and 2
@@ -516,15 +536,16 @@ still open except where marked.
     cancelable and the app stays usable. No size limit was added (design 6.7);
     the owner decides between a limit, a warning, progress display, or an
     investigation of the cause.
-10. **The complete JSON session report can exhaust the engine's memory.** On
-    the generated 1-Mb input it ended three times out of three with
-    `MemoryError` after 76 to 208 s ("The engine stopped and was restarted");
-    the engine restarted and the session was restored. On the 4.6-Mb genome the
-    report (85.12 MB, 3.7 million hairpin candidates in the session) finished in
-    11 to 13 s. The cause is not known. No limit was added.
-11. **`web/tests/e2e/types.spec.ts:7`** (the "102 bp" locator matches the
-    header chip and the KPI) flaked twice in full runs of plan 3. It is
-    pre-existing and was not changed; rerunning it alone passes.
+10. **The complete JSON session report restarted the engine (fixed in the
+    final fix wave).** On the generated 1-Mb input it ended three times out of
+    three with "The engine stopped and was restarted" after 76 to 208 s. The
+    cause was the serialization of the reply outside the bridge's handler (see
+    "Session report, cause and fix"); the 798-MB report now downloads in 69 s.
+    On the 4.6-Mb genome the report (85.12 MB) finished in 11 to 13 s before
+    the fix. No limit was added.
+11. **`web/tests/e2e/types.spec.ts` "102 bp" locator (fixed).** It matched the
+    header chip and the KPI and flaked twice; it is now scoped to the KPI
+    cards.
 
 ## Next: plan 4 of 5
 
@@ -547,9 +568,9 @@ npm run test:identity
 ```
 
 `build:engine` needs Python on the PATH, or `PYTHON` set to an interpreter.
-The genome-scale spec alone: `npx playwright test genome-scale` (13 to 17
-minutes with the cached genome, about 7 to 12 minutes with
-`GENOME_SCALE_INPUT=generated`).
+The genome-scale spec alone: `npx playwright test genome-scale`; with
+`GENOME_SCALE_INPUT=generated` it took 2.97 minutes in the final fix wave.
+With the cached genome the spec took 15.6 minutes inside the Task 10 full run.
 
 ## Plan 2 record (analysis modules, on `main`)
 

@@ -36,7 +36,7 @@
     saving = true;
     try {
       const file = await session.resultJson(view.result_id);
-      if (file) downloadText(file.filename, file.text, "application/json");
+      if (file) downloadText(file.filename, file.parts, "application/json");
     } finally {
       saving = false;
     }

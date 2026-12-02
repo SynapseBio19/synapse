@@ -69,7 +69,8 @@ export interface PipelineStatus {
 /** A report the engine wrote as text; the page saves it as a download. */
 export interface ReportFile {
   filename: string;
-  text: string;
+  /** The text in the windows it was read in; join them only for a text that is small enough to show. */
+  parts: string[];
 }
 
 /** A file text the engine keeps in the worker: its first window and where to read the rest (`text_window`, field "text"). */
@@ -593,24 +594,26 @@ export class Session {
     if (!client) return null;
     try {
       const reply = await this.call<WindowedFile>(client, fn, args);
-      const text = await this.readWindows(reply);
-      return text === null ? null : { filename: reply.filename, text };
+      const parts = await this.readParts(reply);
+      return parts === null ? null : { filename: reply.filename, parts };
     } catch (error) {
       this.report(error);
       return null;
     }
   }
 
-  /** The whole text of a windowed reply, read through `text_window` (field `text`); null when a window failed. */
-  async readWindows(reply: { text_result_id: string; text: { total: number; first: string } }): Promise<string | null> {
+  /** The text of a windowed reply as the windows it is read in (`text_window`, field `text`); null when a window failed. */
+  async readParts(reply: { text_result_id: string; text: { total: number; first: string } }): Promise<string[] | null> {
     const { total, first } = reply.text;
-    let text = first;
-    while (text.length < total) {
-      const next = await this.textWindow(reply.text_result_id, "text", text.length, TEXT_WINDOW);
+    const parts = [first];
+    let length = first.length;
+    while (length < total) {
+      const next = await this.textWindow(reply.text_result_id, "text", length, TEXT_WINDOW);
       if (!next || next.text.length === 0) return null;
-      text += next.text;
+      parts.push(next.text);
+      length += next.text.length;
     }
-    return text;
+    return parts;
   }
 
   /** The report of the current comparison (bridge `mutation_report`; `includeCoding` false leaves the coding analysis out); null after an error, which is shown as a notice. */

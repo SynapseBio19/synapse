@@ -7,11 +7,12 @@
 // (2026-12-01): with either input the step must finish within the ceiling, and its time is recorded. An ERROR or a
 // run that does not finish fails the test. Three steps cover the modules of plan 3 on the same input: CRISPR target
 // discovery (SpCas9), a generated VCF of 100,000 records (loaded, then its statistics) and the session report (JSON).
-// Each has the same 10-minute ceiling. One that does not finish (or ends with the engine's "stopped and was
-// restarted" ERROR, e.g. out of memory) is cancelled or restored, recorded and printed as REPORT TO THE OWNER; the
-// test does not fail on it (no size limit is added without the owner's decision) but checks that the app is usable.
+// Each has the same 10-minute ceiling. One that does not finish is cancelled, recorded and printed as REPORT TO THE
+// OWNER; the test does not fail on it (no size limit is added without the owner's decision) but checks that the app is
+// usable. An engine that stopped and was restarted (out of memory) fails the test: it loses every result. The session
+// report finishes with the download or with the engine's own red ERROR (too large for the browser's memory).
 import { expect, test, type Download, type Page } from "@playwright/test";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 
 const CEILING_MS = 600_000;
 const CACHED = new URL("../../../.cache/benchmarks/NC_000913.3.fasta", import.meta.url);
@@ -43,6 +44,7 @@ const SEQUENCE = LINES.slice(1).join("").replace(/\s/g, "");
 const FIRST_60 = SEQUENCE.slice(0, 60);
 const CONTIG = LINES[0].slice(1).trim().split(/\s+/)[0] || "genome";
 const VCF_RECORDS = 100_000;
+const TOO_LARGE = "The report is too large for this browser's memory; the terminal version can write it.";
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** A seeded VCF of `count` records on `contig`: ascending positions inside the sequence, REF read from it
@@ -196,22 +198,17 @@ test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, rest
   // ---- Plan 3: CRISPR, a 100,000-record VCF and the session report on the same input ----------------------------
   /** Polls until `done` is true (up to the ceiling). A run that does not finish is cancelled, recorded and reported
    * (the test does not fail on it: a size limit is the owner's decision), and the engine must be ready again
-   * afterwards. So is a run that ends with the engine's own "The engine stopped and was restarted" ERROR (for
-   * example out of memory): the app restores itself and is checked after the steps. Any other ERROR fails. */
-  async function waitCeiling(name: string, done: () => Promise<boolean>): Promise<boolean> {
+   * afterwards. Anything else fails the test: an ERROR (except the one in `allowed`, which `done` itself must then
+   * recognize) and the engine's "stopped and was restarted" ERROR (for example out of memory), which loses every
+   * result of the session. */
+  async function waitCeiling(name: string, done: () => Promise<boolean>, allowed?: string): Promise<boolean> {
     const start = Date.now();
     const stopped = main.locator(".notice", { hasText: "The engine stopped and was restarted" });
     while (Date.now() - start < CEILING_MS) {
       if (await done()) return true;
-      if (await stopped.count()) {
-        const reason = ((await stopped.first().innerText()).match(/(MemoryError|RangeError|out of memory)[^.\n]*/i) ?? ["see the notice"])[0];
-        unfinished.push(`${name}: the engine stopped and was restarted (${reason})`);
-        console.log(`ENGINE STOPPED (${reason}): ${name}`);
-        await expect.poll(() => engineStatus(page), { timeout: CEILING_MS }).toBe("ready");
-        await stopped.first().getByRole("button", { name: /Dismiss/ }).click();
-        return false;
-      }
-      expect(await errorNotice.count(), `${name} reported an ERROR`).toBe(0);
+      expect(await stopped.count(), `${name}: the engine stopped and was restarted`).toBe(0);
+      const errors = allowed ? errorNotice.filter({ hasNotText: allowed }) : errorNotice;
+      expect(await errors.count(), `${name} reported an ERROR`).toBe(0);
       await page.waitForTimeout(1_000);
     }
     unfinished.push(`${name}: not finished within 600 s, cancelled`);
@@ -257,22 +254,40 @@ test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, rest
     }
   });
 
+  // The report stays in the worker and the page reads it in windows: a report too large for the browser's memory is the
+  // engine's own red ERROR (an input error), never an engine restart. The step finishes with the download or with it.
   await timed("session report (JSON) with all results", async () => {
     await page.getByRole("link", { name: "Reports & export" }).click();
     await main.getByRole("tab", { name: "Export Report" }).click();
     const downloading = page.waitForEvent("download", { timeout: CEILING_MS + 5_000 });
     downloading.catch(() => undefined);
     await main.getByRole("button", { name: "Download JSON (complete)" }).click();
+    const tooLarge = main.locator(".notice", { hasText: TOO_LARGE });
     let received: Download | null = null;
     const done = async () => {
       received = await Promise.race([downloading, new Promise<null>((resolve) => setTimeout(() => resolve(null), 900))]);
-      return received !== null;
+      return received !== null || (await tooLarge.count()) > 0;
     };
-    if (await waitCeiling("session report (JSON)", done)) {
-      const file = received as unknown as Download;
-      const path = await file.path();
-      const parsed = JSON.parse(readFileSync(path, "utf8"));
-      console.log(`SESSION REPORT: ${file.suggestedFilename()}, ${(statSync(path).size / 1e6).toFixed(2)} MB, ${Object.keys(parsed).length} top-level keys`);
+    if (await waitCeiling("session report (JSON)", done, TOO_LARGE)) {
+      if (received === null) {
+        unfinished.push("session report (JSON): the engine's ERROR, the report is too large for this browser's memory");
+        console.log("SESSION REPORT: TOO_LARGE ERROR (the engine answered, no restart)");
+        await expect.poll(() => engineStatus(page), { timeout: CEILING_MS }).toBe("ready");
+      } else {
+        const file = received as unknown as Download;
+        const path = await file.path();
+        // Too large to parse as one string in Node: check size, the beginning and the end of the JSON text.
+        const size = statSync(path).size;
+        const handle = openSync(path, "r");
+        const head = Buffer.alloc(40);
+        const tail = Buffer.alloc(8);
+        readSync(handle, head, 0, head.length, 0);
+        readSync(handle, tail, 0, tail.length, size - tail.length);
+        closeSync(handle);
+        expect(head.toString("utf8")).toMatch(/^\{\s+"report_format_version"/);
+        expect(tail.toString("utf8")).toMatch(/\}\n$/);
+        console.log(`SESSION REPORT: ${file.suggestedFilename()}, ${(size / 1e6).toFixed(2)} MB`);
+      }
     }
   });
 
