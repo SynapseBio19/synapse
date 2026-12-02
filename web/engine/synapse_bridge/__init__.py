@@ -10,6 +10,7 @@ from . import modules_primer  # noqa: F401 - registers the Primer functions
 from . import modules_mutation  # noqa: F401 - registers the Mutation functions
 from . import modules_variant  # noqa: F401 - registers the Variants functions
 from . import modules_crispr  # noqa: F401 - registers the CRISPR (Limited) functions
+from . import modules_report  # noqa: F401 - registers the Reports functions
 from . import digests  # noqa: F401 - registers result_digest (browser identity test)
 from .dispatch import handle, register
 from .views import result_view

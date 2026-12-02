@@ -1,12 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-  import type { ResultView } from "../state/session.svelte";
+  import { downloadText } from "../modules/shared/download";
+  import { session, type ResultView } from "../state/session.svelte";
   import Notice from "./Notice.svelte";
 
   /** `summary`: an optional one-line reading of the engine's parameters, shown above the table. */
   let { view, summary }: { view: ResultView; summary?: string } = $props();
   let copied = $state(false);
   let copyFailed = $state(false);
+  let saving = $state(false);
 
   const params = $derived(Object.entries(view.parameters));
   const created = $derived(view.created_at.replace("T", " ").replace(/\+00:00$/, " UTC"));
@@ -26,6 +28,17 @@
     } catch {
       copied = false;
       copyFailed = true;
+    }
+  }
+
+  /** Saves this result's JSON report (the session report's input section and this result alone). */
+  async function downloadJson() {
+    saving = true;
+    try {
+      const file = await session.resultJson(view.result_id);
+      if (file) downloadText(file.filename, file.text, "application/json");
+    } finally {
+      saving = false;
     }
   }
 </script>
@@ -79,6 +92,7 @@
     <dt>Python version</dt><dd>{view.python_version}</dd>
     <dt>Created</dt><dd><time datetime={view.created_at}>{created}</time></dd>
   </dl>
+  <p class="download"><button type="button" class="btn" disabled={saving} onclick={downloadJson}>Download result (JSON)</button></p>
 </details>
 
 <style>
@@ -100,5 +114,8 @@
   .ok { color: var(--green); margin-left: 6px; }
   .bad { color: var(--red); margin-left: 6px; }
   .warnings { margin-top: 10px; }
+  .download { margin: 10px 0 0; }
+  .download .btn { margin-left: 0; }
+  .btn:disabled { opacity: 0.6; cursor: default; }
   .lead { margin: 8px 0 0; font-size: 13px; color: var(--text); }
 </style>

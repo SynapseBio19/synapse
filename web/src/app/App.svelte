@@ -14,6 +14,7 @@
   import PrimerView from "./modules/primer/PrimerView.svelte";
   import MutationVariantView from "./modules/mutation/MutationVariantView.svelte";
   import CrisprView from "./modules/crispr/CrisprView.svelte";
+  import ReportsView from "./modules/reports/ReportsView.svelte";
   import RestrictionView from "./modules/restriction/RestrictionView.svelte";
   import SelectedOrfBar from "./components/SelectedOrfBar.svelte";
   import { labelOf, type ModuleId, type NoticeItem } from "./modules";
@@ -300,6 +301,8 @@
       <MutationVariantView />
     {:else if id === "crispr"}
       <CrisprView />
+    {:else if id === "reports"}
+      <ReportsView />
     {:else}
       <h1 class="module">{labelOf(id)}</h1>
       <p class="muted">Available in a coming version of the web app</p>

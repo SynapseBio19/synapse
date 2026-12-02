@@ -16,7 +16,7 @@ export function nativeEngine<T = any>(script: string, ...args: string[]): T {
   const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
   // The working directory is the repository root, which `python -c` puts on the module path.
   const run = spawnSync(python, ["-c", script, ...args], {
-    cwd: REPO_ROOT, env: { ...process.env, PYTHONIOENCODING: "utf-8" }, encoding: "utf-8", timeout: 120_000,
+    cwd: REPO_ROOT, env: { ...process.env, PYTHONIOENCODING: "utf-8" }, encoding: "utf-8", timeout: 120_000, maxBuffer: 256 * 1024 * 1024,
   });
   if (run.error || run.status !== 0) throw new Error(`The native engine failed:\n${run.error ?? ""}${run.stderr ?? ""}`);
   return JSON.parse(run.stdout) as T;
@@ -192,5 +192,60 @@ print(json.dumps({"whole": brief(api.design_crispr_guides(record, system=system)
                   "orf": brief(api.design_crispr_guides(record, system=system, selected_orf=orf))}))
 `,
     fasta, system,
+  );
+}
+
+/**
+ * The native report of the user guide's pUC19 tutorial (steps 1 to 6, step 6 with target 380-480, ruling R20): the
+ * same `core.api` calls the bridge makes, stored through `store_result` in a native pipeline in the same order; the
+ * pipeline status (with the file name as `source_path`), the JSON report without the clock, platform and creation
+ * times (`generated_at`, `software.python_version`, `software.platform`, every `created_at` and `python_version`), and the Markdown
+ * report's analysis headings. `protein_source` is set as the terminal's protein menu sets it.
+ */
+export function nativeTutorial(fasta: string, fileName: string) {
+  return nativeEngine(
+    `
+import json, sys
+from analyses import primer as P
+from analyses.rna import orf_genetic_code
+from core import api
+from core.pipeline import create_pipeline
+from core.report import build_analysis_report, report_to_markdown
+record = api.load_records(sys.argv[1])[0]
+record.source_path = sys.argv[2]
+pipeline = create_pipeline(record.sequence, record.description or record.identifier, 0, record.topology)
+pipeline.attach_record(record)
+store = pipeline.store_result
+store(api.sequence_overview(record, profile_window=100, profile_step=1))
+orfs = api.find_orfs(record, genetic_code=11)
+store(orfs)
+raw = orfs.data["orfs"][0]
+raw["search_parameters"] = dict(orfs.data.get("parameters", {}))
+pipeline.set_selected_orf(raw)
+dna, _label = pipeline.get_rna_source_dna()
+store(api.analyze_rna(dna, profile_window=100, profile_step=1, genetic_code=orf_genetic_code(raw), sequence_type="DNA"))
+pipeline.context.protein_source = "Selected ORF"
+store(api.analyze_protein_from_cds(raw, sequence_type="DNA"))
+digest = api.restriction_digest(record, ["EcoRI", "HindIII"], topology=None, include_possible=False)
+store(digest)
+first, last = P.target_interval(record.length, 380, 480)
+store(api.design_primers(record, first, last, config=P.ProfessionalPrimerConfig()))
+report = json.loads(json.dumps(build_analysis_report(pipeline)))
+report.pop("generated_at")
+report["software"].pop("python_version")
+report["software"].pop("platform")
+for entry in report["analyses"]:
+    entry.pop("created_at")
+    entry.pop("python_version")  # the browser runs Pyodide's Python
+markdown = report_to_markdown(build_analysis_report(pipeline))
+print(json.dumps({
+    "status": pipeline.context.status_report(),
+    "report": report,
+    "headings": [line for line in markdown.splitlines() if line.startswith("### ")],
+    "disclaimer": report["disclaimer"],
+    "fragments": [f["length"] for f in digest.data["fragments"]],
+}))
+`,
+    fasta, fileName,
   );
 }

@@ -339,3 +339,51 @@ items are served from `session.extras`, converted once). Texts, as `{"total": n,
 |---|---|---|
 | `data.candidate_count`, `data.high_quality_count` | the properties of the `DesignResult` | They are in the terminal's report; `asdict` leaves properties out. |
 | `data.selected_orf` | `session._selected_orf_view(key)` when the run used the selected ORF, else `null` | The page shows a result for an ORF only while that ORF is selected (R16, as the Protein module). |
+
+## Reports
+
+Terminal entries: choice "P" of the main menu (`synapse_gen/app.py`: `pipeline.print_status(print_pipeline_status)`; `ui/report.py`
+`print_pipeline_status`, drawn from `core.pipeline.PipelineContext.status_report()`) and choice "R" (`export_report_interactive`, which
+calls `core.report.export_analysis_report`). The bridge (`web/engine/synapse_bridge/modules_report.py`) calls `status_report()`,
+`build_analysis_report` and `report_to_markdown` unchanged; `core/report.py` is not changed.
+
+### Differences from the terminal (intended)
+
+| Terminal | Web | Why |
+|---|---|---|
+| "R" asks for a path (default `exports/synapse_report_<YYYYMMDD_HHMMSS>.json`) and writes the file. | The page saves a download named `synapse_report_<YYYYMMDD_HHMMSS>.json` or `.md` from the engine's text; the JSON text is exactly `json.dumps(report, indent=2, ensure_ascii=False, sort_keys=False) + "
+"` and the Markdown is `report_to_markdown(report)`, as `export_analysis_report` writes them. | A browser writes no path; nothing leaves the page. |
+| "R" writes the report of the whole pipeline. | Same, for the selected record's pipeline (a record switch makes a new pipeline, as the terminal's new sequence). | The bridge keeps one pipeline per selected record. |
+| No per-result export. | "Download result (JSON)" in every result's method box: `result_json(result_id)` is `build_analysis_report` over a copy of the context that holds only that result (the same input section), file `synapse_<module>_<YYYYMMDD_HHMMSS>.json`. | Brief of task 7; `core/report.py` is not changed. |
+| A report too large for memory raises `MemoryError` in the terminal's own process. | The bridge turns `MemoryError` into the input error "The report is too large for this browser's memory; the terminal version can write it." | The browser heap is bounded. |
+| Result counts: every stored result counts ("COMPLETED (3 stored)" after three digests). | The bridge keeps only the newest result per module in the pipeline (`_trim_pipeline`, plan 2), so a repeated run reads "COMPLETED (1 stored)". | Bounded wasm heap; the report holds that newest result. |
+| The ORF row ("ORF Analysis") counts the one result the terminal stores when an ORF is selected (`pipeline.store("orf", selected_orf, ...)`). | It counts the ORF search (`api.find_orfs`, stored when the search runs), also with no ORF selected. | The web stores the search, which the report and the ORF module read. The tutorial's counts are equal (1). |
+| The ORF row's report entry holds the selected ORF dict. | The entry holds the ORF search result (all ORFs; the selected one carries `search_parameters`, as the bridge's `select_orf` sets it). | As above. |
+
+### Fields of `PipelineContext.status_report()` after the tutorial's steps 1 to 6 (terminal versus bridge)
+
+| Field | Terminal | Bridge | Action |
+|---|---|---|---|
+| `header` | the record's description (`create_pipeline(..., record.description)`) | `record.description or record.identifier` | equal for pUC19 (test) |
+| `length`, `topology`, `sequence_sha256` | the pipeline's sequence | same | none |
+| `source_path` | `record.source_path` (the path typed at the file prompt) | the loaded file name (`pUC19.fasta`; the bridge sets `record.source_path = name`) | the file name is what a browser has |
+| `selected_orf_rank` | `selected_orf["rank"]` | same (the raw ORF, `select_orf`) | none |
+| `rna_source` | empty: the terminal's RNA menu (`analyses/_rna/pipeline.py`) stores through `store_rna_analysis`, which records the source in the result's parameters only; `rna_source` is set only by `SynapsePipeline.analyze_rna_from_selected`, which the menu does not call | empty (`None`) | none: as the terminal path |
+| `protein_source` | "Selected ORF" or "Protein record": `ui/protein_menu.py` sets `context.protein_source` before `store_protein_analysis` | empty before this task (the bridge stores through `store_result`) | `run_protein` sets `context.protein_source` to its `source_label` before storing; `set_selected_orf` and a record switch clear it, as in the terminal |
+| `analyses[*].stored` | `len(context.results[key])` | same, with the newest result per module | see the table above |
+
+### Values shown
+
+| Value shown | Source | Base / unit | Action |
+|---|---|---|---|
+| Current Sequence: Header, Length, Topology | `status.header` (or "-"), `status.length` ("N bp", en-US grouping), `status.topology` | text, bp | none |
+| SHA-256 | first 16 characters of `status.sequence_sha256` and "..." | hex | none |
+| Source file, RNA Source, Protein Source | `status.source_path`, `rna_source`, `protein_source`; each row only when set | text | none |
+| Selected ORF | `#` and `status.selected_orf_rank` | the ORF's rank, 1-based | none |
+| Analysis Status rows | `status.analyses` (`label`, `stored`): "COMPLETED (N stored)" or "NOT RUN" | count | none |
+| Export note | the terminal's text, word for word | text | none |
+| Markdown preview, disclaimer | `report_to_markdown(report)`; the disclaimer is `core.report.DISCLAIMER` as the engine writes it | text | none |
+
+The web has no value of its own here: the page formats the engine's status and shows the engine's report texts.
+In the browser, each report entry's `python_version` is Pyodide's (the e2e comparison with the native report removes it with
+`created_at`, `generated_at`, `software.python_version` and `software.platform`).

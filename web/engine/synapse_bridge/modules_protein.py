@@ -54,6 +54,8 @@ def run_protein() -> dict:
         # A protein record, or one whose type is not determined: the engine accepts it or refuses it in its words.
         result = api.analyze_protein(record)
         label = RECORD_SOURCE
+    # As the terminal's protein menu sets it before it stores the result (ui/protein_menu.py): the status screen shows it.
+    pipeline.context.protein_source = label
     _session._store(result)
     result_id = _session._keep_result("protein", result)
     data = _reshape(result.data, lists=PROTEIN_LISTS, proteins=PROTEIN_TEXTS)

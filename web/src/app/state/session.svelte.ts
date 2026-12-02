@@ -52,6 +52,26 @@ export interface ResultView {
   data: Record<string, unknown>;
 }
 
+/** `PipelineContext.status_report()`: what the terminal's "Pipeline status" shows. */
+export interface PipelineStatus {
+  header: string;
+  length: number;
+  topology: string;
+  sequence_sha256: string | null;
+  source_path: string | null;
+  /** Null: no ORF selected; "-": an ORF without a rank. */
+  selected_orf_rank: number | string | null;
+  rna_source: string | null;
+  protein_source: string | null;
+  analyses: { key: string; label: string; stored: number }[];
+}
+
+/** A report the engine wrote as text; the page saves it as a download. */
+export interface ReportFile {
+  filename: string;
+  text: string;
+}
+
 /** One window of the record's own sequence from the bridge (at most 20,000 bases). */
 export interface SequenceWindow {
   start: number;
@@ -526,6 +546,42 @@ export class Session {
   /** Runs CRISPR Target Discovery (bridge `run_crispr`: system, use_selected_orf) unless the same run is under way. */
   ensureCrispr(params: Record<string, unknown>): Promise<ResultView | null> {
     return this.ensure("crispr", () => this.run("crispr", params), params);
+  }
+
+  /** The terminal's "Pipeline status" as data (bridge `pipeline_status`); null after an error, which is shown as a notice. */
+  async pipelineStatus(): Promise<PipelineStatus | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<PipelineStatus>(client, "pipeline_status");
+    } catch (error) {
+      this.report(error);
+      return null;
+    }
+  }
+
+  /** The session report as a file text (bridge `session_report`): "json" is complete, "md" a summary. */
+  async sessionReport(fmt: "json" | "md"): Promise<ReportFile | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<ReportFile>(client, "session_report", { fmt });
+    } catch (error) {
+      this.report(error);
+      return null;
+    }
+  }
+
+  /** The JSON report of one result (bridge `result_json`). */
+  async resultJson(resultId: string): Promise<ReportFile | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<ReportFile>(client, "result_json", { result_id: resultId });
+    } catch (error) {
+      this.report(error);
+      return null;
+    }
   }
 
   /** The report of the current comparison (bridge `mutation_report`); null after an error, which is shown as a notice. */
