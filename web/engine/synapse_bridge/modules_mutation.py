@@ -16,14 +16,15 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from analyses.mutation import build_mutation_report, run_mutation_self_test
+from analyses.mutation import (build_mutation_report, hgvs_c_allele, mutation_hgvs_c, mutation_hgvs_p,
+                               run_mutation_self_test)
 from core import api
 from core.models import AnalysisResult
 from core.report import to_jsonable
 
 from . import session as _session
 from .dispatch import register
-from .modules_rna import _first, _reshape
+from .modules_rna import MAX_SHOWN, _first, _reshape
 from .views import result_view
 
 NO_COMPARISON = "Run a sequence comparison first."
@@ -65,6 +66,25 @@ def _shown(data: Any, prefix: str = "") -> Any:
     return _reshape(shown, [prefix + path for path in MUTATION_LISTS], proteins=[prefix + path for path in MUTATION_TEXTS])
 
 
+def _with_hgvs(shown: dict, comparison: Any, result_id: str, prefix: str = "") -> None:
+    """Adds the engine's HGVS texts to the mutations of a shown comparison (`shown` is the comparison's view dict).
+
+    Each mutation gets `hgvs_c` and `hgvs_p` exactly as `analyses._mutation.reporting.format_mutation` computes them
+    (the ungapped reference as `build_mutation_report` passes it; `hgvs_p` only when the mutation has an effect), and
+    the view gets `hgvs_allele`. The items are served from `session.extras`, so `page` carries the keys too.
+    """
+    reference = comparison.aligned_reference.replace("-", "") or None
+    items = []
+    for mutation in comparison.mutations:
+        item = to_jsonable(mutation)
+        item["hgvs_c"] = mutation_hgvs_c(mutation, reference)
+        item["hgvs_p"] = mutation_hgvs_p(mutation) if mutation.effect else None
+        items.append(item)
+    shown["mutations"] = {"total": len(items), "first": items[:MAX_SHOWN]}
+    shown["hgvs_allele"] = hgvs_c_allele(comparison.mutations, reference) if comparison.mutations and reference else None
+    _session.session.extras[result_id] = {prefix + "mutations": items}
+
+
 @register("run_mutation")
 def run_mutation(reference_index: int, variant_index: int) -> dict:
     """Compare Sequences: two loaded records (any file) compared as the terminal's choice 1 does. A protein record is
@@ -80,6 +100,7 @@ def run_mutation(reference_index: int, variant_index: int) -> dict:
     _current.clear()
     _current.update(result_id=result_id, result=result, reference=reference, variant=variant, coded=None)
     data = _shown(result.data)
+    _with_hgvs(data, result.data, result_id)
     data["reference_record"], data["variant_record"] = _record_view(reference), _record_view(variant)
     return result_view(result, result_id, data)
 
@@ -102,6 +123,7 @@ def run_coding(use_selected_orf: bool = True, reference_cds: Optional[str] = Non
     result_id = _session._keep_result("mutation_coding", result)
     current["coded"] = result
     data = _shown(result.data, "comparison.")
+    _with_hgvs(data["comparison"], result.data["comparison"], result_id, "comparison.")
     data["reference_record"], data["variant_record"] = _record_view(current["reference"]), _record_view(current["variant"])
     return result_view(result, result_id, data)
 

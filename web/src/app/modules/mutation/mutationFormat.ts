@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Display helpers of the Mutation module: the terminal's number formats and the reading of the engine's report lines.
+// Display helpers of the Mutation module: the terminal's number formats.
 // Nothing here computes a scientific value.
 import { formatFixed, formatInt } from "../../format/numbers";
 import type { RecordInfo } from "../../state/session.svelte";
@@ -20,6 +20,10 @@ export interface MutationItem {
   alternative: string;
   notation: string;
   effect: string | null;
+  /** The engine's HGVS DNA text ("c." + syntax), added by the bridge from `mutation_hgvs_c`. */
+  hgvs_c: string;
+  /** The engine's HGVS protein text in parentheses, e.g. "p.(R12C)"; null when the mutation has no effect. */
+  hgvs_p: string | null;
   [field: string]: unknown;
 }
 
@@ -62,6 +66,8 @@ export interface MutationData {
   identity_percent: number;
   sequence_similarity_percent: number;
   notes: string[];
+  /** The engine's HGVS allele text of all mutations (`hgvs_c_allele`); null without mutations. */
+  hgvs_allele: string | null;
   reference_record: RecordRef;
   variant_record: RecordRef;
 }
@@ -119,24 +125,4 @@ export function mutationRecordIssue(record: RecordInfo): string | null {
   if (record.type_evidence === "INVALID") return "Invalid: it contains symbols of no sequence alphabet";
   if (record.type_evidence !== "AMBIGUOUS" && record.alphabet === "PROTEIN") return "Protein: the comparison needs DNA or RNA";
   return null;
-}
-
-export interface HgvsText {
-  /** The DNA description, "c." + HGVS syntax. */
-  c: string;
-  /** The predicted protein description in parentheses, e.g. "p.(R12C)"; null when the engine writes none. */
-  p: string | null;
-}
-
-/**
- * The HGVS text of each mutation as the engine's report writes it, by mutation id. A report line reads
- * `#1   SNP          position 82     c.82G>C  [Missense p.(G28R)]`; the engine's text is taken as it stands.
- */
-export function parseHgvs(report: string): Record<number, HgvsText> {
-  const found: Record<number, HgvsText> = {};
-  for (const line of report.split("\n")) {
-    const match = /^#(\d+)\s+.*?\s+position \d+\s+(c\.\S+)(?:\s+\[.*?(?:(p\.\([^)]*\)))?\])?\s*$/.exec(line);
-    if (match) found[Number(match[1])] = { c: match[2], p: match[3] ?? null };
-  }
-  return found;
 }

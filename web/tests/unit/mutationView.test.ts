@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { resetMutationState } from "../../src/app/modules/mutation/mutationState.svelte";
-import { parseHgvs, perKb, ratioText, signedBp } from "../../src/app/modules/mutation/mutationFormat";
+import { perKb, ratioText, signedBp } from "../../src/app/modules/mutation/mutationFormat";
 import MutationVariantView from "../../src/app/modules/mutation/MutationVariantView.svelte";
 import SelfTest from "../../src/app/modules/mutation/SelfTest.svelte";
 import { session, type RecordInfo, type ResultView } from "../../src/app/state/session.svelte";
@@ -120,18 +120,17 @@ describe("number formats (the terminal's)", () => {
     expect(perKb(0)).toBe("0.00/kb");
   });
 
-  it("reads the engine's HGVS text of every mutation from its report lines", () => {
+  it("the engine's view carries the HGVS text of every mutation, equal to its own functions", () => {
     for (const key of ["missense", "insertion", "compound", "identical"] as Key[]) {
-      const parsed = parseHgvs(FIXTURE[key].report);
+      const items = (FIXTURE[key].compare.data as any).mutations.first;
       const expected = FIXTURE[key].hgvs;
-      expect(Object.keys(parsed).sort()).toEqual(Object.keys(expected).sort());
-      for (const [id, texts] of Object.entries(expected)) {
-        expect(parsed[Number(id)].c).toBe(texts.c);
-        expect(parsed[Number(id)].p).toBe(texts.p);
+      expect(items.map((m: any) => String(m.mutation_id))).toEqual(Object.keys(expected));
+      for (const m of items) {
+        expect(m.hgvs_c).toBe(expected[String(m.mutation_id)].c);
+        expect(m.hgvs_p).toBe(expected[String(m.mutation_id)].p);
       }
     }
     // The protein text keeps its parentheses, exactly as the engine writes it.
-    expect(parseHgvs(FIXTURE.missense.report)[1].p).toBe(FIXTURE.missense.hgvs["1"].p);
     expect(FIXTURE.missense.hgvs["1"].p).toMatch(/^p\.\(.+\)$/);
   });
 });
@@ -185,7 +184,7 @@ describe("Mutation & variants", () => {
     const mutation = data.mutations.first[0];
     expect(row.textContent).toContain(mutation.mutation_type);
     expect(row.textContent).toContain(String(mutation.position));
-    await waitFor(() => expect(row.textContent).toContain(FIXTURE.missense.hgvs["1"].c));
+    expect(row.textContent).toContain(FIXTURE.missense.hgvs["1"].c);
     expect(row.textContent).toContain(FIXTURE.missense.hgvs["1"].p!);
     expect(row.textContent).toContain(mutation.effect);
     // The alignment rows are read through text_window.

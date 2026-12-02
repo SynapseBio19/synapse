@@ -60,7 +60,7 @@
   // The statistics after a coding run are the ones the terminal recomputes for it.
   const statistics = $derived(codingData ? codingData.comparison.statistics : (compareData?.statistics ?? null));
 
-  // The report text of the comparison (and its coding run): read once, it gives the mutation table its HGVS texts.
+  // The report text of the comparison (and its coding run), read once when the Report tab is opened.
   const reportKey = $derived.by(() => {
     if (!compareView) return null;
     const coded = st.coding && st.coding.comparisonId === compareView.result_id ? (session.results.mutation_coding?.result_id ?? "") : "";
@@ -68,8 +68,7 @@
   });
   $effect(() => {
     const key = reportKey;
-    const comparison = compareView?.result_id;
-    if (key && comparison) untrack(() => void loadReport(key, comparison));
+    if (key && st.tab === "report") untrack(() => void loadReport(key));
   });
   const report = $derived(reportKey ? reportText(reportKey) : { text: null, failed: false });
 

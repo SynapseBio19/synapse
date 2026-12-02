@@ -51,6 +51,7 @@ and the report's `report_text` (the report result's own id).
 | Added value | Source | Why |
 |---|---|---|
 | `data.reference_record`, `data.variant_record` = `{index, identifier, length, sha256}` | the session's records (`record.sequence_sha256`) | The page shows a result only for the exact records it was run for (R16): both hashes, as the cloning view. |
+| `mutations[*].hgvs_c`, `mutations[*].hgvs_p`, `data.hgvs_allele` (in the coding result: `data.comparison.*`) | added by the bridge from the engine's public HGVS functions, as `analyses/_mutation/reporting.py` computes them for the report: `mutation_hgvs_c(mutation, reference_sequence)`, `mutation_hgvs_p(mutation)` only when `mutation.effect` is set (else `None`), `hgvs_c_allele(mutations, reference_sequence)` when there are mutations and a reference; `reference_sequence = aligned_reference.replace("-", "") or None`. The items are served from `session.extras`, so `page` carries the keys too | The page shows the engine's own strings; it never parses the report text or builds HGVS itself. |
 
 ### 1 Compare Sequences (`print_mutation_report(last_result)`, no alignment)
 
@@ -65,8 +66,8 @@ and the report's `report_text` (the report result's own id).
 | Net length | `data.statistics.net_length_change` | bp, signed | none |
 | Mutation density | `data.statistics.mutation_density_per_kb` | per kb, 2 decimals on screen | none |
 | Coding consequences: Synonymous, Missense, Nonsense, Start-loss, Stop-loss, Frameshifts, In-frame indels | `data.statistics.*` | counts | none; they are filled by the engine's comparison itself, the coding run only recomputes them for its own CDS |
-| HGVS allele | `analyses._mutation.hgvs.hgvs_c_allele(mutations, ungapped aligned reference)` | text | read from the report text (`mutation_report`); the per-mutation notation is `mutation.notation` |
-| Per mutation: `#id`, type, position, HGVS c., effect and HGVS p. | `mutation.mutation_id`, `mutation_type`, `position`, `notation` (and `mutation_hgvs_c` / `mutation_hgvs_p` in the report text) | `position` and `end_position`: 1-based on the reference; an insertion has `end_position = position - 1` (inserted between those two bases) | none (table from the paged mutations; the HGVS text is the report's) |
+| HGVS allele | `analyses._mutation.hgvs.hgvs_c_allele(mutations, ungapped aligned reference)` | text | `data.hgvs_allele`, added by the bridge; the per-mutation notation is `mutation.notation` |
+| Per mutation: `#id`, type, position, HGVS c., effect and HGVS p. | `mutation.mutation_id`, `mutation_type`, `position`, `notation` (and `mutation_hgvs_c` / `mutation_hgvs_p` in the report text) | `position` and `end_position`: 1-based on the reference; an insertion has `end_position = position - 1` (inserted between those two bases) | none (table from the paged mutations; the HGVS text is `hgvs_c` / `hgvs_p`, added by the bridge) |
 | Per mutation fields beyond the line | `reference`, `alternative`, `length_change`, `transition`, `region`, `codon_index`, `codon_position`, `reference_codon`, `alternative_codon`, `reference_amino_acid`, `alternative_amino_acid`, `effect`, `consequence`, `frameshift`, `premature_stop`, `notes` | `codon_index`: 1-based codon; `codon_position`: 1-3 | none |
 | No mutations detected | `total_mutations == 0` | | none |
 | Notes (long-alignment notice) | `data.notes`, copied to `warnings` by `api.compare_sequences` | | none |

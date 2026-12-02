@@ -8,7 +8,7 @@
   import { session, type RecordInfo, type ResultView, type RunStatus } from "../../state/session.svelte";
   import PagedTable from "../rna/PagedTable.svelte";
   import { mutationRecordIssue, type MutationData, type MutationItem } from "./mutationFormat";
-  import { hgvsOf, mutationState as st, startMutation } from "./mutationState.svelte";
+  import { mutationState as st, startMutation } from "./mutationState.svelte";
 
   let { view, status, busy }: { view: ResultView | null; status: RunStatus; busy: boolean } = $props();
 
@@ -54,18 +54,17 @@
   }
 
   const data = $derived(view ? (view.data as unknown as MutationData) : null);
-  const hgvs = $derived(view ? hgvsOf(view.result_id) : null);
-  const COLUMNS = $derived([
+  const COLUMNS = [
     { label: "#", cell: (m: MutationItem) => String(m.mutation_id), align: "right" as const },
     { label: "Type", cell: (m: MutationItem) => m.mutation_type },
     {
       label: "Position", align: "right" as const,
       cell: (m: MutationItem) => (m.end_position > m.position ? `${formatInt(m.position)}–${formatInt(m.end_position)}` : formatInt(m.position)),
     },
-    { label: "HGVS c.", mono: true, cell: (m: MutationItem) => (hgvs ? (hgvs[m.mutation_id]?.c ?? "-") : "…") },
+    { label: "HGVS c.", mono: true, cell: (m: MutationItem) => m.hgvs_c },
     { label: "Effect", cell: (m: MutationItem) => m.effect || "-" },
-    { label: "HGVS p.", mono: true, cell: (m: MutationItem) => (hgvs ? (hgvs[m.mutation_id]?.p ?? "-") : "…") },
-  ]);
+    { label: "HGVS p.", mono: true, cell: (m: MutationItem) => (m.hgvs_p ?? "-") },
+  ];
 
   // ---- The global alignment: two rows read from the worker in windows of 20 lines of 60 columns ----
   const LINE = 60;
@@ -139,6 +138,7 @@
   <p class="source" data-testid="mutation-source">
     Reference: {data.reference_name} · {formatInt(data.reference_length)} bp · Variant: {data.variant_name} · {formatInt(data.variant_length)} bp
   </p>
+  {#if data.hgvs_allele}<p class="source" data-testid="hgvs-allele">HGVS allele: {data.hgvs_allele}</p>{/if}
   {#each view.warnings as warning}<Notice level="warning" text={warning} />{/each}
   <section class="block" aria-labelledby="{uid}-table">
     <h3 id="{uid}-table">Mutations</h3>

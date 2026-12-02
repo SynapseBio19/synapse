@@ -14,7 +14,7 @@
    "input_description": "TEST_8_REFERENCE",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T01:17:51+00:00",
+   "created_at": "2026-12-02T01:30:48+00:00",
    "data": {
     "reference_name": "TEST_8_REFERENCE",
     "variant_name": "TEST_8_SNP_MISSENSE",
@@ -44,7 +44,9 @@
        "consequence": "Missense",
        "frameshift": false,
        "premature_stop": false,
-       "notes": []
+       "notes": [],
+       "hgvs_c": "c.82G>C",
+       "hgvs_p": "p.(G28R)"
       }
      ]
     },
@@ -85,6 +87,7 @@
     "identity_percent": 98.98989898989899,
     "sequence_similarity_percent": 98.98989898989899,
     "notes": [],
+    "hgvs_allele": "c.82G>C",
     "reference_record": {
      "index": 0,
      "identifier": "TEST_8_REFERENCE",
@@ -124,7 +127,7 @@
    "input_description": "TEST_8_REFERENCE",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T01:17:51+00:00",
+   "created_at": "2026-12-02T01:30:48+00:00",
    "data": {
     "comparison": {
      "reference_name": "TEST_8_REFERENCE",
@@ -155,7 +158,9 @@
         "consequence": "Missense",
         "frameshift": false,
         "premature_stop": false,
-        "notes": []
+        "notes": [],
+        "hgvs_c": "c.82G>C",
+        "hgvs_p": "p.(G28R)"
        }
       ]
      },
@@ -216,7 +221,8 @@
      "alignment_score": 195,
      "identity_percent": 98.98989898989899,
      "sequence_similarity_percent": 98.98989898989899,
-     "notes": []
+     "notes": [],
+     "hgvs_allele": "c.82G>C"
     },
     "coding": {
      "reference_protein": "MKRADFGDAYRKGPELLTVDELKAGAYGDLIAE",
@@ -276,7 +282,7 @@
    "input_description": "TEST_8_REFERENCE",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T01:17:51+00:00",
+   "created_at": "2026-12-02T01:30:48+00:00",
    "data": {
     "reference_name": "TEST_8_REFERENCE",
     "variant_name": "TEST_8_TRANSITIONS",
@@ -306,7 +312,9 @@
        "consequence": "Synonymous",
        "frameshift": false,
        "premature_stop": false,
-       "notes": []
+       "notes": [],
+       "hgvs_c": "c.6A>G",
+       "hgvs_p": "p.(K2=)"
       },
       {
        "mutation_id": 2,
@@ -329,7 +337,9 @@
        "consequence": "Synonymous",
        "frameshift": false,
        "premature_stop": false,
-       "notes": []
+       "notes": [],
+       "hgvs_c": "c.21T>C",
+       "hgvs_p": "p.(G7=)"
       }
      ]
     },
@@ -370,6 +380,7 @@
     "identity_percent": 97.97979797979798,
     "sequence_similarity_percent": 97.97979797979798,
     "notes": [],
+    "hgvs_allele": "c.[6A>G;21T>C]",
     "reference_record": {
      "index": 0,
      "identifier": "TEST_8_REFERENCE",
@@ -412,7 +423,7 @@
    "input_description": "TEST_8_REFERENCE",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T01:17:51+00:00",
+   "created_at": "2026-12-02T01:30:48+00:00",
    "data": {
     "reference_name": "TEST_8_REFERENCE",
     "variant_name": "TEST_8_INFRAME_INSERTION",
@@ -442,7 +453,9 @@
        "consequence": "In-frame indel",
        "frameshift": false,
        "premature_stop": false,
-       "notes": []
+       "notes": [],
+       "hgvs_c": "c.33_34insGCC",
+       "hgvs_p": null
       }
      ]
     },
@@ -483,6 +496,7 @@
     "identity_percent": 100.0,
     "sequence_similarity_percent": 97.05882352941177,
     "notes": [],
+    "hgvs_allele": "c.33_34insGCC",
     "reference_record": {
      "index": 0,
      "identifier": "TEST_8_REFERENCE",
@@ -521,7 +535,7 @@
    "input_description": "TEST_8_REFERENCE",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T01:17:51+00:00",
+   "created_at": "2026-12-02T01:30:48+00:00",
    "data": {
     "reference_name": "TEST_8_REFERENCE",
     "variant_name": "TEST_8_COMPOUND",
@@ -551,7 +565,9 @@
        "consequence": "In-frame indel",
        "frameshift": false,
        "premature_stop": false,
-       "notes": []
+       "notes": [],
+       "hgvs_c": "c.33_34insGCC",
+       "hgvs_p": null
       },
       {
        "mutation_id": 2,
@@ -574,7 +590,9 @@
        "consequence": null,
        "frameshift": false,
        "premature_stop": false,
-       "notes": []
+       "notes": [],
+       "hgvs_c": "c.82G>C",
+       "hgvs_p": null
       },
       {
        "mutation_id": 3,
@@ -597,7 +615,9 @@
        "consequence": null,
        "frameshift": false,
        "premature_stop": false,
-       "notes": []
+       "notes": [],
+       "hgvs_c": "c.96T>C",
+       "hgvs_p": null
       }
      ]
     },
@@ -638,6 +658,7 @@
     "identity_percent": 97.97979797979798,
     "sequence_similarity_percent": 95.09803921568627,
     "notes": [],
+    "hgvs_allele": "c.[33_34insGCC;82G>C;96T>C]",
     "reference_record": {
      "index": 0,
      "identifier": "TEST_8_REFERENCE",
@@ -684,7 +705,7 @@
    "input_description": "TEST_8_REFERENCE",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T01:17:51+00:00",
+   "created_at": "2026-12-02T01:30:48+00:00",
    "data": {
     "reference_name": "TEST_8_REFERENCE",
     "variant_name": "TEST_8_REFERENCE",
@@ -731,6 +752,7 @@
     "identity_percent": 100.0,
     "sequence_similarity_percent": 100.0,
     "notes": [],
+    "hgvs_allele": null,
     "reference_record": {
      "index": 0,
      "identifier": "TEST_8_REFERENCE",

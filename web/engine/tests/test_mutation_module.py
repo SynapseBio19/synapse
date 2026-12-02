@@ -11,7 +11,8 @@ import json
 import unittest
 from pathlib import Path
 
-from analyses.mutation import build_mutation_report, calculate_mutation_statistics, run_mutation_self_test
+from analyses.mutation import (build_mutation_report, calculate_mutation_statistics, hgvs_c_allele, mutation_hgvs_c,
+                               mutation_hgvs_p, run_mutation_self_test)
 from core import api
 from core.report import to_jsonable
 from ui.mutation_menu import print_mutation_report
@@ -25,7 +26,8 @@ SHOWN = 500
 PAGED = ["mutations"]
 TEXTS = ["aligned_reference", "aligned_variant"]
 NEW = 14  # the first record added to the 14 of dna.fasta
-RUN_FIELDS = ("reference_record", "variant_record")
+RUN_FIELDS = ("reference_record", "variant_record", "hgvs_allele")
+HGVS_KEYS = ("hgvs_c", "hgvs_p")
 
 
 def begin():
@@ -35,8 +37,17 @@ def begin():
     return records
 
 
+def bare(items):
+    """The mutation items without the HGVS keys the bridge adds."""
+    return [{key: value for key, value in item.items() if key not in HGVS_KEYS} for item in items]
+
+
 def without(data, names):
-    return {key: value for key, value in data.items() if key not in names}
+    """The view's data without `names` and without the HGVS texts the bridge adds to each mutation."""
+    shown = {key: value for key, value in data.items() if key not in names}
+    if isinstance(shown.get("mutations"), dict):
+        shown["mutations"] = {**shown["mutations"], "first": bare(shown["mutations"]["first"])}
+    return shown
 
 
 def native(records, reference, variant):
@@ -103,7 +114,7 @@ class RunMutationTests(unittest.TestCase):
         result_id = view["result_id"]
         expected = to_jsonable(native(records, 0, 4).data)
         window = call("page", result_id=result_id, field="mutations", offset=0, limit=SHOWN)
-        self.assertEqual(window["items"], expected["mutations"])
+        self.assertEqual(bare(window["items"]), expected["mutations"])
         self.assertEqual(window["total"], view["data"]["mutations"]["total"])
         text = call("text_window", result_id=result_id, field="aligned_reference", start=0, length=20_000)
         self.assertEqual(text["text"], expected["aligned_reference"])
@@ -150,6 +161,52 @@ class RunMutationTests(unittest.TestCase):
         stored = session_module.session.pipeline.results["mutation"]
         self.assertEqual(len(stored), 1)  # only the newest of a module is kept
         self.assertEqual(stored[0].module, "mutation")
+
+
+class HgvsTests(unittest.TestCase):
+    """The HGVS texts are the engine's, computed as the terminal's report computes them."""
+
+    @staticmethod
+    def expected(comparison):
+        reference = comparison.aligned_reference.replace("-", "") or None
+        return [(mutation_hgvs_c(m, reference), mutation_hgvs_p(m) if m.effect else None) for m in comparison.mutations], (
+            hgvs_c_allele(comparison.mutations, reference) if comparison.mutations and reference else None)
+
+    def test_each_mutation_and_the_allele_equal_the_engines_functions(self):
+        records = begin()
+        for variant in (2, 4, 7, 10):
+            view = call("run_mutation", reference_index=0, variant_index=variant)
+            texts, allele = self.expected(native(records, 0, variant).data)
+            items = view["data"]["mutations"]["first"]
+            self.assertEqual([(item["hgvs_c"], item["hgvs_p"]) for item in items], texts)
+            self.assertEqual(view["data"]["hgvs_allele"], allele)
+        view = call("run_mutation", reference_index=0, variant_index=2)
+        self.assertTrue(view["data"]["mutations"]["first"][0]["hgvs_p"].startswith("p.("))
+
+    def test_paged_items_carry_them(self):
+        records = begin()
+        view = call("run_mutation", reference_index=0, variant_index=10)
+        texts, _ = self.expected(native(records, 0, 10).data)
+        window = call("page", result_id=view["result_id"], field="mutations", offset=0, limit=SHOWN)
+        self.assertEqual([(item["hgvs_c"], item["hgvs_p"]) for item in window["items"]], texts)
+        self.assertEqual(window["items"], view["data"]["mutations"]["first"])
+
+    def test_no_mutations_no_allele(self):
+        begin()
+        data = call("run_mutation", reference_index=0, variant_index=0)["data"]
+        self.assertIsNone(data["hgvs_allele"])
+
+    def test_the_coding_result_has_them_too(self):
+        records = begin()
+        call("run_mutation", reference_index=0, variant_index=2)
+        view = call("run_coding")
+        expected = api.coding_consequences(native(records, 0, 2)).data["comparison"]
+        texts, allele = self.expected(expected)
+        items = view["data"]["comparison"]["mutations"]["first"]
+        self.assertEqual([(item["hgvs_c"], item["hgvs_p"]) for item in items], texts)
+        self.assertEqual(view["data"]["comparison"]["hgvs_allele"], allele)
+        window = call("page", result_id=view["result_id"], field="comparison.mutations", offset=0, limit=SHOWN)
+        self.assertEqual(window["items"], items)
 
 
 class RunCodingTests(unittest.TestCase):

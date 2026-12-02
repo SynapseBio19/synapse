@@ -3,7 +3,6 @@
 // leaving the module and coming back. The comparison is about two records chosen by the user (bridge indexes, any
 // file), not about the selected record, so a different selected record does not reset the choice.
 import { session, type SelfTestData } from "../../state/session.svelte";
-import { parseHgvs, type HgvsText } from "./mutationFormat";
 
 export type MutationTab = "compare" | "statistics" | "coding" | "report" | "selftest";
 
@@ -36,7 +35,6 @@ export function resetMutationState(): void {
     variantCds: "", coding: null, selfTest: { status: "idle", result: null },
   });
   report = { key: "", text: null, failed: false };
-  hgvs = { comparisonId: "", byId: {} };
 }
 
 /** Runs the comparison and records its settings (the store de-duplicates a run with the same settings under way). */
@@ -61,26 +59,20 @@ export async function runSelfTest(): Promise<void> {
 
 // ---- The report text --------------------------------------------------------------------------------------------
 // The engine's report of the current comparison (with the coding block once a coding run exists) is read once per
-// comparison and coding run; the mutation table takes its HGVS texts from it.
+// comparison and coding run, when the Report tab is open.
 
 /** The report is read in windows of at most 20,000 characters (the bridge's limit). */
 const WINDOW = 20_000;
 
 let report = $state.raw({ key: "", text: null as string | null, failed: false });
-let hgvs = $state.raw({ comparisonId: "", byId: {} as Record<number, HgvsText> });
 
 /** The engine's report text for `key`, or null while it is being read (or after a failure). */
 export function reportText(key: string): { text: string | null; failed: boolean } {
   return report.key === key ? { text: report.text, failed: report.failed } : { text: null, failed: false };
 }
 
-/** The HGVS texts of the comparison `comparisonId` once its report was read. */
-export function hgvsOf(comparisonId: string): Record<number, HgvsText> | null {
-  return hgvs.comparisonId === comparisonId ? hgvs.byId : null;
-}
-
 /** Reads the report for `key` (the comparison and the coding run it belongs to) unless it is read or being read. */
-export async function loadReport(key: string, comparisonId: string): Promise<void> {
+export async function loadReport(key: string): Promise<void> {
   if (report.key === key) return;
   report = { key, text: null, failed: false };
   const head = await session.mutationReport();
@@ -100,5 +92,4 @@ export async function loadReport(key: string, comparisonId: string): Promise<voi
     return;
   }
   report = { key, text, failed: false };
-  hgvs = { comparisonId, byId: parseHgvs(text) };
 }
