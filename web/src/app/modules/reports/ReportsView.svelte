@@ -18,7 +18,8 @@
 
   let current = $state("status");
   let status: PipelineStatus | null = $state.raw(null);
-  let preview: ReportFile | null = $state.raw(null);
+  /** The Markdown preview, built only when the user asks for it, with the session signature it was built for. */
+  let preview: { file: ReportFile; signature: string } | null = $state.raw(null);
   let busy = $state(false);
   let loads = 0;
 
@@ -30,22 +31,30 @@
     ]),
   );
 
-  async function refresh(tab: string) {
+  async function refreshStatus() {
     const load = ++loads;
-    if (tab === "status") {
-      const next = await session.pipelineStatus();
-      if (load === loads) status = next;
-    } else {
-      const next = await session.sessionReport("md");
-      if (load === loads) preview = next;
-    }
+    const next = await session.pipelineStatus();
+    if (load === loads) status = next;
   }
 
+  // The status is small and follows the session. The report is built (all results, in the worker's memory) only on a
+  // click: never on opening the tab or on a change of a run status (a genome's report takes minutes and is large).
   $effect(() => {
     void signature;
     const tab = current;
-    untrack(() => void refresh(tab));
+    if (tab === "status") untrack(() => void refreshStatus());
   });
+
+  async function showPreview() {
+    busy = true;
+    const asked = signature;
+    try {
+      const file = await session.sessionReport("md");
+      if (file) preview = { file, signature: asked };
+    } finally {
+      busy = false;
+    }
+  }
 
   async function download(fmt: "json" | "md") {
     busy = true;
@@ -71,10 +80,16 @@
         <button type="button" class="btn" disabled={busy} onclick={() => download("md")}>Download Markdown (summary)</button>
       </div>
       <h2>Markdown preview</h2>
+      <div class="row">
+        <button type="button" class="btn" disabled={busy} onclick={showPreview}>{preview ? "Refresh preview" : "Show preview"}</button>
+      </div>
       {#if preview}
-        <pre class="preview" tabindex="0" aria-label="Markdown report preview" data-testid="report-preview">{preview.text}</pre>
+        {#if preview.signature !== signature}
+          <p class="note" role="status" data-testid="preview-stale">The session changed since this preview was made. Choose Refresh preview to update it.</p>
+        {/if}
+        <pre class="preview" tabindex="0" aria-label="Markdown report preview" data-testid="report-preview">{preview.file.text}</pre>
       {:else}
-        <p class="muted">Preparing the preview…</p>
+        <p class="muted">The preview is built when you choose Show preview.</p>
       {/if}
     {/if}
   {/snippet}
@@ -85,7 +100,7 @@
   h2 { font-size: 15px; margin: 18px 0 8px; }
   .muted { color: var(--muted); margin: 0; }
   .note { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .btn.primary { background: var(--cyan); color: #04121c; border-color: var(--cyan); font-weight: 600; }
   .btn:disabled { opacity: 0.6; cursor: default; }

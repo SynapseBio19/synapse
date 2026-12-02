@@ -29,6 +29,7 @@
     type SessionState,
   } from "./persistence/projectFile";
   import { session, type RecordInfo } from "./state/session.svelte";
+  import { variants } from "./state/variants.svelte";
 
   let device: "unknown" | "phone" | "computer" = $state("unknown");
   let status: EngineStatus = $state("loading");
@@ -125,6 +126,7 @@
   async function applyProject(name: string, state: SessionState, notices: NoticeItem[]) {
     await db.addRecentProject(name).catch(() => undefined);
     await refreshRecent();
+    variants.reset(); // the Variants page forgets the old session's outputs and notes
     await showRestored(() => session.restoreFrom(state));
     for (const notice of notices) session.addNotice(notice);
   }
@@ -156,7 +158,10 @@
     const cleared = await clearAllData(session, autosave, () => db.clearAll(), (error) =>
       session.addNotice({ level: "error", text: `The saved data could not be cleared: ${errorText(error)}` }),
     );
-    if (cleared) location.reload();
+    if (cleared) {
+      variants.reset();
+      location.reload();
+    }
   }
 
   onMount(() => {

@@ -9,6 +9,8 @@ export const SCHEMA_VERSION = 1;
 export interface VariantStep {
   op: string;
   args: Record<string, unknown>;
+  /** The record-selection epoch the step ran in (the engine's `selection_epoch`); absent in older files. */
+  epoch?: number;
 }
 
 /** What the engine bridge's session_state returns; the restore state of the session. */
@@ -20,7 +22,7 @@ export interface SessionState {
   /** User-declared sequence types per record index (string keys). */
   declared: Record<string, string>;
   /** The Variants workspace as its replay log; absent in files written before it existed. */
-  variant_set?: { log: VariantStep[] };
+  variant_set?: { log: VariantStep[]; epoch?: number };
 }
 
 export interface ResultMeta {
@@ -41,7 +43,7 @@ export interface ProjectFile {
     selected_orf_key: string | null;
     params: Record<string, unknown>;
     declared: Record<string, string>;
-    variant_set?: { log: VariantStep[] };
+    variant_set?: { log: VariantStep[]; epoch?: number };
   };
   results: ResultMeta[];
 }
@@ -176,7 +178,8 @@ export async function parseProjectFile(
     ) {
       throw damaged("session.variant_set");
     }
-    variantSet = { log: set.log as VariantStep[] };
+    // `epoch` tells the replay which record selection the steps ran in; older files have none.
+    variantSet = { log: set.log as VariantStep[], ...(Number.isInteger(set.epoch) ? { epoch: set.epoch as number } : {}) };
   }
   return {
     state: {

@@ -28,7 +28,8 @@ test("a mixed DNA/protein file labels each type; a protein record opens without 
   await expect(alert).toContainText("DNA or RNA");
   // The session stays usable.
   await switcher.selectOption({ index: 0 });
-  await expect(page.getByText(`${DNA.length} bp`, { exact: true })).toBeVisible();
+  // The length shows in the record header and again in the KPI card of the overview: look at the card only.
+  await expect(page.getByTestId("kpi-cards").getByText(`${DNA.length} bp`, { exact: true })).toBeVisible();
 });
 
 test("an invalid record shows the terminal's error on every selection", async ({ page }) => {

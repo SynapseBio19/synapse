@@ -2413,7 +2413,11 @@
    "notes": []
   },
   "filename": "synapse_variants.vcf",
-  "text": "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nchr1\t100\t.\tG\tA\t100.0\tPASS\tAF=0.1\nchr1\t200\t.\tA\tAT\t80.0\tPASS\tAF=0.2\nchr1\t300\t.\tAT\tA\t60.0\tPASS\tAF=0.3\nchr2\t150\t.\tA\tG\t95.0\t.\t.\n"
+  "text": {
+   "total": 183,
+   "first": "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nchr1\t100\t.\tG\tA\t100.0\tPASS\tAF=0.1\nchr1\t200\t.\tA\tAT\t80.0\tPASS\tAF=0.2\nchr1\t300\t.\tAT\tA\t60.0\tPASS\tAF=0.3\nchr2\t150\t.\tA\tG\t95.0\t.\t.\n"
+  },
+  "text_result_id": "variants_export-Xvcf"
  },
  "export_tsv": {
   "result_id": "variant-1",
@@ -2598,7 +2602,11 @@
    "notes": []
   },
   "filename": "synapse_variants.tsv",
-  "text": "CHROM\tPOS\tID\tREF\tALT\tTYPE\tQUAL\tFILTER\tGENE\tTRANSCRIPT\tREGION\tCONSEQUENCE\tCODING_CHANGE\tPROTEIN_CHANGE\tAF\tAC\tAN\nchr1\t100\t.\tG\tA\tSNV\t100.0\tPASS\t.\t.\t.\t.\t.\t.\t0.1\t.\t.\nchr1\t200\t.\tA\tAT\tINSERTION\t80.0\tPASS\t.\t.\t.\t.\t.\t.\t0.2\t.\t.\nchr1\t300\t.\tAT\tA\tDELETION\t60.0\tPASS\t.\t.\t.\t.\t.\t.\t0.3\t.\t.\nchr2\t150\t.\tA\tG\tSNV\t95.0\tUNFILTERED\t.\t.\t.\t.\t.\t.\t.\t.\t.\n"
+  "text": {
+   "total": 325,
+   "first": "CHROM\tPOS\tID\tREF\tALT\tTYPE\tQUAL\tFILTER\tGENE\tTRANSCRIPT\tREGION\tCONSEQUENCE\tCODING_CHANGE\tPROTEIN_CHANGE\tAF\tAC\tAN\nchr1\t100\t.\tG\tA\tSNV\t100.0\tPASS\t.\t.\t.\t.\t.\t.\t0.1\t.\t.\nchr1\t200\t.\tA\tAT\tINSERTION\t80.0\tPASS\t.\t.\t.\t.\t.\t.\t0.2\t.\t.\nchr1\t300\t.\tAT\tA\tDELETION\t60.0\tPASS\t.\t.\t.\t.\t.\t.\t0.3\t.\t.\nchr2\t150\t.\tA\tG\tSNV\t95.0\tUNFILTERED\t.\t.\t.\t.\t.\t.\t.\t.\t.\n"
+  },
+  "text_result_id": "variants_export-Xtsv"
  },
  "report": "======================================================================\nSYNAPSE VARIANT ANALYSIS\n======================================================================\nAnalysis:              Variant Analysis\nTotal variants:        4\nUnique variants:       4\n\nVARIANT TYPES\n----------------------------------------------------------------------\nSNVs:                  2\nMNVs:                  0\nInsertions:            1\nDeletions:             1\nIndels:                2\nComplex:               0\nSymbolic:              0\n\nQUALITY\n----------------------------------------------------------------------\nPASS:                  3\nFailed filters:        0\nNot filtered (.):      1\nMissing QUAL:          0\nMean QUAL:             83.75\nMedian QUAL:           87.50\nMin QUAL:              60.00\nMax QUAL:              100.00\n\nALLELE FREQUENCY\n----------------------------------------------------------------------\nMean AF:               0.20000\nMedian AF:             0.20000\nRare variants:         0\n\nANNOTATION\n----------------------------------------------------------------------\nGenes affected:        0\nChromosomes:           2\n\nSUBSTITUTION SPECTRUM\n----------------------------------------------------------------------\nTransitions:           2\nTransversions:         0\nTi/Tv ratio:           inf\n\nVARIANTS\n----------------------------------------------------------------------\n   1. chr1:100 G>A [SNV] QUAL=100.00\n   2. chr1:200 A>AT [INSERTION] QUAL=80.00\n   3. chr1:300 AT>A [DELETION] QUAL=60.00\n   4. chr2:150 A>G [SNV] QUAL=95.00\n\nCOHORT\n----------------------------------------------------------------------\nSamples:               0\nShared variants:       0\nPrivate variants:      0\n======================================================================",
  "add": {
@@ -3928,5 +3936,7 @@
    "digits": 3,
    "text": "nan"
   }
- ]
+ ],
+ "export_vcf_text": "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nchr1\t100\t.\tG\tA\t100.0\tPASS\tAF=0.1\nchr1\t200\t.\tA\tAT\t80.0\tPASS\tAF=0.2\nchr1\t300\t.\tAT\tA\t60.0\tPASS\tAF=0.3\nchr2\t150\t.\tA\tG\t95.0\t.\t.\n",
+ "export_tsv_text": "CHROM\tPOS\tID\tREF\tALT\tTYPE\tQUAL\tFILTER\tGENE\tTRANSCRIPT\tREGION\tCONSEQUENCE\tCODING_CHANGE\tPROTEIN_CHANGE\tAF\tAC\tAN\nchr1\t100\t.\tG\tA\tSNV\t100.0\tPASS\t.\t.\t.\t.\t.\t.\t0.1\t.\t.\nchr1\t200\t.\tA\tAT\tINSERTION\t80.0\tPASS\t.\t.\t.\t.\t.\t.\t0.2\t.\t.\nchr1\t300\t.\tAT\tA\tDELETION\t60.0\tPASS\t.\t.\t.\t.\t.\t.\t0.3\t.\t.\nchr2\t150\t.\tA\tG\tSNV\t95.0\tUNFILTERED\t.\t.\t.\t.\t.\t.\t.\t.\t.\n"
 }

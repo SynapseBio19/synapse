@@ -42,7 +42,8 @@
   $effect(() => {
     const records = session.records;
     const selected = session.selected?.index ?? null;
-    untrack(() => variants.syncWith(records, selected));
+    const restores = session.restores;
+    untrack(() => variants.syncWith(records, selected, restores));
   });
 
   const selfTest = $derived(variants.selfTest);

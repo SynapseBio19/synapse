@@ -2,8 +2,14 @@
 <script lang="ts">
   // "Mutation Report": the engine's report text of the comparison with the global alignment (the terminal's
   // print_mutation_report with include_alignment); it carries the coding analysis once the coding run has made one.
-  let { text, failed }: { text: string | null; failed: boolean } = $props();
+  import Notice from "../../components/Notice.svelte";
+
+  let { text, failed, codingOmitted = false }: { text: string | null; failed: boolean; codingOmitted?: boolean } = $props();
 </script>
+
+{#if codingOmitted}
+  <Notice level="note" text="The coding analysis is not part of this report: the selected ORF changed since it ran. Run the coding analysis again to include it." />
+{/if}
 
 {#if failed}
   <p class="muted">The report could not be read; the message above says why.</p>

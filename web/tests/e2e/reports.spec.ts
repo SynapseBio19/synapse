@@ -95,6 +95,9 @@ test("the protein result downloads as a JSON report of that one result; the sess
   await expect(main.getByTestId("status-sequence")).toContainText("Protein Source");
   await expect(main.getByTestId("status-sequence")).toContainText("Selected ORF");
   await main.getByRole("tab", { name: "Export Report" }).click();
+  // The preview is built on a click only.
+  await expect(main.getByTestId("report-preview")).toHaveCount(0);
+  await main.getByRole("button", { name: "Show preview" }).click();
   await expect(main.getByTestId("report-preview")).toContainText("### protein #1");
   await axe(page);
 

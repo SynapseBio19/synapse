@@ -262,6 +262,27 @@ describe("Mutation & variants", () => {
     expect(calls.find((c) => c.fn === "run_coding")!.args.use_selected_orf).toBe(true);
   });
 
+  it("a coding run that read the selected ORF is hidden when another ORF is selected, with an ORF note; the report leaves it out and says so", async () => {
+    const calls = attach("missense");
+    const orf = (key: string) => ({
+      key, rank: 1, strand: "+", frame: 1, start: 0, stop: 99, length: 99, protein_length: 32, genetic_code: 1, status: "complete",
+    });
+    session.selectedOrf = orf("orf-1");
+    await compare("2");
+    await fireEvent.click(screen.getByRole("tab", { name: "Coding Consequence Analysis" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Run coding analysis" }));
+    await waitFor(() => expect(document.querySelector("#panel-coding dl")).not.toBeNull());
+    expect(screen.queryByTestId("coding-orf-changed")).toBeNull();
+    session.selectedOrf = orf("orf-2");
+    const note = await screen.findByTestId("coding-orf-changed");
+    expect(note.textContent).toBe("The selected ORF changed since the last run. Run again to apply it.");
+    expect(document.querySelector("#panel-coding dl")).toBeNull();
+    await fireEvent.click(screen.getByRole("tab", { name: "Mutation Report" }));
+    await screen.findByTestId("mutation-report-text");
+    expect(calls.filter((c) => c.fn === "mutation_report").at(-1)!.args).toEqual({ include_coding: false });
+    expect(document.querySelector("#panel-report")!.textContent).toContain("The coding analysis is not part of this report");
+  });
+
   it("Mutation Report shows the engine's text with the global alignment", async () => {
     attach("missense");
     await compare("2");

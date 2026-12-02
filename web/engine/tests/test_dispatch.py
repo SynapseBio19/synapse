@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import json
 import unittest
+from unittest import mock
 
 from core import api
 from core.alphabets import SequenceTypeError
@@ -44,6 +45,27 @@ class DispatchTests(unittest.TestCase):
 
         self.assertEqual(handle({"id": 1, "fn": "seq", "args": {}})["error"]["kind"], "input")
         self.assertEqual(handle({"id": 1, "fn": "file", "args": {}})["error"]["kind"], "input")
+
+    def test_reply_memory_error_is_the_too_large_input_error(self):
+        # The reply is serialized inside the bridge: a MemoryError there is an input error, not a fatal worker restart.
+        register("one")(lambda: 1)
+        real = json.dumps
+        calls = []
+
+        def dumps(value, *args, **kwargs):
+            calls.append(value)
+            if len(calls) == 1:
+                raise MemoryError
+            return real(value, *args, **kwargs)
+
+        request = json.dumps({"id": 7, "fn": "one", "args": {}})
+        with mock.patch.object(dispatch.json, "dumps", side_effect=dumps):
+            text = dispatch.handle_text(request)
+        self.assertEqual(json.loads(text), {"id": 7, "error": {"kind": "input", "message": dispatch.TOO_LARGE}})
+
+    def test_handle_text_round_trips_a_normal_reply(self):
+        register("one")(lambda: 1)
+        self.assertEqual(json.loads(dispatch.handle_text('{"id": 2, "fn": "one", "args": {}}')), {"id": 2, "ok": 1})
 
     def test_other_error_is_internal(self):
         @register("boom")

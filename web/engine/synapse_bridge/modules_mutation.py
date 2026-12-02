@@ -35,6 +35,7 @@ MUTATION_TEXTS = ("aligned_reference", "aligned_variant")
 # The comparison the page works on now: its result id and object (so a result the session dropped is not current), the
 # two record indexes it compared and, once the coding analysis has run on it, that result.
 _current: dict[str, Any] = {}
+_session.RESET_HOOKS.append(_current.clear)  # a reset or a restore starts without a comparison
 
 
 def _index(value: Any) -> int:
@@ -129,11 +130,15 @@ def run_coding(use_selected_orf: bool = True, reference_cds: Optional[str] = Non
 
 
 @register("mutation_report")
-def mutation_report() -> dict:
+def mutation_report(include_coding: bool = True) -> dict:
     """The report of the current comparison with the global alignment (the terminal's choice 4); it carries the coding
-    analysis once the coding run has made one, as the terminal's changed `last_result` does."""
+    analysis once the coding run has made one, as the terminal's changed `last_result` does. The page asks for
+    `include_coding=False` when that coding run read an ORF that is no longer the selected one, so the report does not
+    present it as current."""
     current = _comparison()
-    coded = current["coded"]
+    if not isinstance(include_coding, bool):
+        raise ValueError("include_coding must be true or false.")
+    coded = current["coded"] if include_coding else None
     comparison = coded.data["comparison"] if coded is not None else current["result"].data
     text = build_mutation_report(comparison, include_alignment=True)
     result = AnalysisResult(module="mutation_report", data={"report_text": text},

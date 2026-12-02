@@ -136,6 +136,15 @@ test("mutation, variants, CRISPR, exports and the session report in the browser 
       const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
       return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
     };
+    // A file text stays in the worker: the reply holds its first window, the rest is read through `text_window`.
+    const readText = async (reply: { text_result_id: string; text: { total: number; first: string } }) => {
+      let text = reply.text.first;
+      while (text.length < reply.text.total) {
+        const next = await engine.call("text_window", { result_id: reply.text_result_id, field: "text", start: text.length, length: 20000 });
+        text += next.text;
+      }
+      return text;
+    };
     const run = async (key: string, fn: string, args: object = {}) => {
       const view = await engine.call(fn, args);
       out[key] = await engine.call("result_digest", { result_id: view.result_id });
@@ -153,7 +162,7 @@ test("mutation, variants, CRISPR, exports and the session report in the browser 
     out.variants_comparison = await engine.call("result_digest", { result_id: compared.comparison.result_id });
     for (const fmt of ["vcf", "tsv"]) {
       const exported = await engine.call("variants_export", { fmt });
-      out[`export_${fmt}`] = await sha256(exported.text);
+      out[`export_${fmt}`] = await sha256(await readText(exported));
     }
 
     // pUC19 is the record after dna.fasta's 14.
@@ -172,7 +181,7 @@ test("mutation, variants, CRISPR, exports and the session report in the browser 
     await engine.call("run_digest", { enzymes: ["EcoRI", "HindIII"] });
     await engine.call("run_primers", { target_start: 380, target_end: 480 });
     const report = await engine.call("session_report", { fmt: "json" });
-    out.session_report = await engine.call("report_text_digest", { text: report.text });
+    out.session_report = await engine.call("report_text_digest", { text: await readText(report) });
     return out;
   }, texts);
 

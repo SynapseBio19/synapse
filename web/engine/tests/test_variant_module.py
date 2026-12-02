@@ -10,6 +10,7 @@ import hashlib
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from analyses import variant_analysis as V
 from analyses.variant_analysis import (build_variant_report, calculate_cohort_summary, calculate_variant_statistics,
@@ -17,8 +18,10 @@ from analyses.variant_analysis import (build_variant_report, calculate_cohort_su
                                        run_variant_analysis_self_test, synchronize_variant_fields)
 from core import api
 from core.report import canonical_json, to_jsonable
+from synapse_bridge import modules_variant
 from synapse_bridge import session as session_module
 from synapse_bridge.dispatch import REGISTRY
+from tests.test_report_module import read_text
 from tests.test_restriction_module import PUC19, call, error_of, start
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -205,8 +208,8 @@ class LoadTests(unittest.TestCase):
         view = call("variants_load", filename="b.vcf", text=pileup_vcf())
         self.assertEqual(view["loaded"], len(V.parse_vcf(pileup_vcf())[0]))
         self.assertIsNone(session_module.session.variant_set["filtered"])
-        self.assertEqual([step["op"] for step in session_module.session.variant_set["log"]],
-                         ["variants_load", "variants_filter", "variants_load"])
+        # A load replaces the whole set: the log keeps nothing before it.
+        self.assertEqual([step["op"] for step in session_module.session.variant_set["log"]], ["variants_load"])
 
 
 class AddTests(unittest.TestCase):
@@ -333,8 +336,8 @@ class FilterTests(unittest.TestCase):
                          [expected.data.reasons.get(v.key, []) for v in expected.data.failed])
         self.assertEqual(shown["warnings"], to_jsonable(expected.warnings))
         self.assertEqual(to_jsonable(session_module.session.variant_set["filtered"]), to_jsonable(expected.data))
-        self.assertEqual(session_module.session.variant_set["log"][-1],
-                         {"op": "variants_filter", "args": {"criteria": criteria}})
+        self.assertEqual(session_module.session.variant_set["log"][-1]["op"], "variants_filter")
+        self.assertEqual(session_module.session.variant_set["log"][-1]["args"], {"criteria": criteria})
         # The lists page like any result list.
         page = call("page", result_id=shown["result_id"], field="failed", offset=0, limit=2)
         self.assertEqual(page["total"], len(expected.data.failed))
@@ -414,10 +417,10 @@ class AnalysisCallsTests(unittest.TestCase):
         variants, metadata, samples = engine_variants()
         vcf = call("variants_export", fmt="vcf")
         self.assertEqual(vcf["filename"], "synapse_variants.vcf")
-        self.assertEqual(vcf["text"], api.export_variants(variants, "vcf", metadata=metadata, sample_names=samples))
+        self.assertEqual(read_text(vcf), api.export_variants(variants, "vcf", metadata=metadata, sample_names=samples))
         tsv = call("variants_export", fmt="tsv")
         self.assertEqual(tsv["filename"], "synapse_variants.tsv")
-        self.assertEqual(tsv["text"], api.export_variants(variants, "tsv"))
+        self.assertEqual(read_text(tsv), api.export_variants(variants, "tsv"))
         self.assertEqual(error_of("variants_export", fmt="json")["kind"], "input")
 
     def test_export_follows_the_normalized_set_not_the_filter(self):
@@ -425,7 +428,7 @@ class AnalysisCallsTests(unittest.TestCase):
         call("variants_normalize", contig=CONTIG)
         call("variants_filter", criteria={"minimum_quality": 1000})
         shown = call("variants_export", fmt="tsv")
-        self.assertEqual(shown["text"], api.export_variants(session_module.session.variant_set["variants"], "tsv"))
+        self.assertEqual(read_text(shown), api.export_variants(session_module.session.variant_set["variants"], "tsv"))
 
     def test_report_is_the_engines_text_paged(self):
         view = loaded()
@@ -551,7 +554,7 @@ class PersistenceTests(unittest.TestCase):
         begin()
         error_of("variants_load", filename="x.vcf.gz", text="x")
         error_of("variants_add", chromosome="c", position="z", reference="A", alternative="T")
-        self.assertEqual(call("session_state")["variant_set"], {"log": []})
+        self.assertEqual(call("session_state")["variant_set"]["log"], [])
 
     def test_restore_gives_the_same_workspace(self):
         self.build()
@@ -588,8 +591,8 @@ class PersistenceTests(unittest.TestCase):
 
     def test_normalize_logs_the_record_it_ran_against(self):
         self.two_records()
-        self.assertEqual(session_module.session.variant_set["log"][-1],
-                         {"op": "variants_normalize", "args": {"contig": CONTIG, "record": 0}})
+        last = session_module.session.variant_set["log"][-1]
+        self.assertEqual((last["op"], last["args"]), ("variants_normalize", {"contig": CONTIG, "record": 0}))
         begin()
         loaded(text=pileup_vcf())
         call("variants_normalize", contig=None)
@@ -629,6 +632,103 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(session_module.session.pipeline.context.mapped_variants["contig"], CONTIG)
         self.assertEqual(session_module.session.variant_set["log"][-1]["args"], {"contig": CONTIG, "record": 0})
 
+    def test_the_log_stays_short(self):
+        self.build()
+        for quality in (10, 20, 30):
+            call("variants_filter", criteria={"minimum_quality": quality})
+        log = session_module.session.variant_set["log"]
+        # A filter replaces the earlier filters since the last step that changed the set.
+        self.assertEqual([step["op"] for step in log], ["variants_load", "variants_add", "variants_normalize", "variants_filter"])
+        self.assertEqual(log[-1]["args"], {"criteria": {"minimum_quality": 30}})
+        # A step that changes the set drops the filter view, so the filter step before it is dead.
+        call("variants_add", chromosome=CONTIG, position=50, reference="A", alternative="G")
+        self.assertEqual([step["op"] for step in log], ["variants_load", "variants_add", "variants_normalize", "variants_add"])
+        # A load replaces the whole set: it drops every earlier step.
+        for _ in range(4):
+            call("variants_load", filename="again.vcf", text=pileup_vcf())
+            call("variants_filter", criteria={"minimum_quality": 1})
+        self.assertEqual([step["op"] for step in session_module.session.variant_set["log"]],
+                         ["variants_load", "variants_filter"])
+
+    def test_a_compacted_log_replays_to_the_live_state_and_an_old_long_log_to_the_same_one(self):
+        self.build()
+        call("variants_filter", criteria={"minimum_quality": 30})
+        live = workspace_digest()
+        state = json.loads(json.dumps(call("session_state")))
+        self.assertEqual(call("restore", state=state)["warnings"], [])
+        self.assertEqual(workspace_digest(), live)
+        # A log written before the compaction: earlier sets, dead filters. It replays to the same state, and the filter
+        # view is built once.
+        load = state["variant_set"]["log"][0]
+        old = [load, {"op": "variants_filter", "args": {"criteria": {"minimum_quality": 1}}},
+               {"op": "variants_load", "args": {**load["args"], "filename": "older.vcf"}},
+               {"op": "variants_load", "args": load["args"]}, *state["variant_set"]["log"][1:]]
+        old.insert(-1, {"op": "variants_filter", "args": {"criteria": {"minimum_quality": 2}}})
+        state["variant_set"]["log"] = old
+        with mock.patch.object(modules_variant.api, "filter_variants", wraps=modules_variant.api.filter_variants) as spy:
+            self.assertEqual(call("restore", state=state)["warnings"], [])
+        self.assertEqual(spy.call_count, 1)
+        self.assertEqual(workspace_digest(), live)
+
+    def test_a_load_clears_the_mapping_of_the_set_it_replaces(self):
+        loaded(selected=True, text=pileup_vcf())
+        call("variants_normalize", contig=CONTIG)
+        self.assertEqual(call("variants_state")["mapped_contig"], CONTIG)
+        call("variants_load", filename="b.vcf", text=pileup_vcf())
+        self.assertIsNone(session_module.session.pipeline.context.mapped_variants)
+        live = workspace_digest()
+        self.assertEqual(call("restore", state=json.loads(json.dumps(call("session_state"))))["warnings"], [])
+        self.assertEqual(workspace_digest(), live)
+        self.assertIsNone(session_module.session.pipeline.context.mapped_variants)
+
+    def test_a_normalize_before_a_selection_that_dropped_the_mapping_does_not_map_again(self):
+        self.two_records()
+        self.assertEqual(call("variants_state")["mapped_contig"], CONTIG)
+        # Selecting a record builds a new pipeline, also the same record again: the mapping is gone.
+        call("select_record", index=1)
+        call("select_record", index=0)
+        self.assertIsNone(call("variants_state")["mapped_contig"])
+        live = workspace_digest()
+        state = json.loads(json.dumps(call("session_state")))
+        self.assertEqual(state["selected_record"], 0)
+        self.assertIsInstance(state["variant_set"]["epoch"], int)
+        self.assertEqual(call("restore", state=state)["warnings"], [])
+        self.assertIsNone(session_module.session.pipeline.context.mapped_variants)
+        self.assertEqual(call("variants_state")["mapped_contig"], None)
+        self.assertEqual(workspace_digest(), live)
+        # The epoch is kept: another restore and a normalize after it still behave like the live session.
+        self.assertEqual(call("session_state")["variant_set"]["epoch"], state["variant_set"]["epoch"])
+        call("variants_normalize", contig=CONTIG)
+        self.assertEqual(call("variants_state")["mapped_contig"], CONTIG)
+
+    def test_the_replay_stores_the_analysis_in_the_pipeline_only_when_the_live_one_did(self):
+        loaded(selected=True, text=pileup_vcf())
+        call("load_text", filename="b.fasta", text=">b\nACGTACGTAC\n")
+        self.assertIn("variant", session_module.session.pipeline.results)
+        # Same selection: the restore stores it again.
+        state = json.loads(json.dumps(call("session_state")))
+        call("restore", state=state)
+        self.assertIn("variant", session_module.session.pipeline.results)
+        # After a record switch the live pipeline holds none (the set is re-registered, not stored), and so does the replay.
+        call("select_record", index=1)
+        call("variants_analyze")
+        self.assertNotIn("variant", session_module.session.pipeline.results)
+        state = json.loads(json.dumps(call("session_state")))
+        call("restore", state=state)
+        self.assertNotIn("variant", session_module.session.pipeline.results)
+        self.assertNotIn("variant", [entry["key"] for entry in call("pipeline_status")["analyses"] if entry["stored"]])
+        self.assertTrue(session_module.session.variant_set["variants"])
+
+    def test_reset_forgets_the_current_analysis(self):
+        loaded()
+        self.assertTrue(modules_variant._current)
+        session_module.reset()
+        self.assertEqual(modules_variant._current, {})
+        loaded()
+        call("restore", state={"records": [], "selected_record": None, "selected_orf_key": None, "params": {},
+                               "declared": {}})
+        self.assertEqual(modules_variant._current, {})
+
     def test_a_record_switch_does_not_analyze_again(self):
         begin(True)
         call("load_text", filename="b.fasta", text=">b\nACGTACGTAC\n")
@@ -660,8 +760,15 @@ class PersistenceTests(unittest.TestCase):
         state["variant_set"]["log"][1]["args"]["position"] = "not a number"
         restored = call("restore", state=state)
         self.assertEqual(restored["warnings"], ["The variant set could not be fully restored (step 2: variants_add)."])
-        # The step before it was replayed, the ones after it were not.
-        self.assertEqual([step["op"] for step in session_module.session.variant_set["log"]], ["variants_load"])
+        # The step before it was replayed; the failed step and the ones after it stay in the log, so a later autosave
+        # does not lose them.
+        self.assertEqual([step["op"] for step in session_module.session.variant_set["log"]],
+                         ["variants_load", "variants_add", "variants_normalize", "variants_filter"])
+        self.assertEqual(session_module.session.variant_set["log"][1]["args"]["position"], "not a number")
+        self.assertEqual(call("session_state")["variant_set"]["log"], state["variant_set"]["log"])
+        # Restoring the saved-again state shows the same WARNING.
+        again = call("restore", state=json.loads(json.dumps(call("session_state"))))
+        self.assertEqual(again["warnings"], restored["warnings"])
         self.assertEqual(len(session_module.session.variant_set["variants"]), len(V.parse_vcf(pileup_vcf())[0]))
 
     def test_an_unknown_or_unsafe_op_in_the_log_is_a_failed_step(self):

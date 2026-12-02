@@ -5,7 +5,7 @@
 // engine's state again whenever the session changed under it (a reload, a cancel, a record switch).
 import { downloadText } from "../modules/shared/download";
 import type { CohortData, VariantStatistics } from "../modules/mutation/variantFormat";
-import { session, type ResultView, type SelfTestData } from "./session.svelte";
+import { session, type ResultView, type SelfTestData, type WindowedFile } from "./session.svelte";
 
 export type VariantStatus = "idle" | "running" | "done" | "cancelled" | "error";
 
@@ -88,7 +88,7 @@ class VariantsStore {
   /** The call "Run again" repeats after a cancel. */
   private again: (() => Promise<unknown>) | null = null;
   /** The session the page last read the engine's state for (the records array and the selected record). */
-  private synced: { records: unknown; selected: number | null } | null = null;
+  private synced: { records: unknown; selected: number | null; restores: number } | null = null;
 
   /** Forgets everything (a new session, tests). */
   reset(): void {
@@ -148,7 +148,7 @@ class VariantsStore {
    * page reads its state again), `"filter"` (only the filter view) or nothing. Both are saved for the restore path.
    */
   private async exec<T extends Reply>(
-    fn: string, args: object, change: "set" | "filter" | null, apply: (reply: T) => void,
+    fn: string, args: object, change: "set" | "filter" | null, apply: (reply: T) => void | Promise<void>,
   ): Promise<T | null> {
     const token = ++this.token;
     this.status = "running";
@@ -159,12 +159,16 @@ class VariantsStore {
       if (cancelled) {
         // The engine was restarted and restored: take its state again (the ids it held are gone).
         this.status = "cancelled";
-        void this.readState();
+        void this.readState(true);
       } else this.settle();
       return null;
     }
     this.take(value);
-    apply(value);
+    const pending = apply(value);
+    if (pending) {
+      await pending; // a synchronous `apply` adds no tick
+      if (token !== this.token) return null;
+    }
     if (change === "set") {
       // The set changed: what described the old one is gone; the contigs, filter view and mapping are the engine's.
       const state = await session.variantsCall<StateReply>("variants_state");
@@ -176,8 +180,12 @@ class VariantsStore {
     return value;
   }
 
-  /** Reads the engine's state (the set, its filter view, contigs and mapping); silent, no status of its own. */
-  async readState(): Promise<void> {
+  /**
+   * Reads the engine's state (the set, its filter view, contigs and mapping); silent, no status of its own.
+   * `restored` says the engine was restarted and restored (a cancel, a stop, a project): what was shown about the old
+   * engine's set, its outputs and its notes, is dropped even when the new set has as many variants.
+   */
+  async readState(restored = false): Promise<void> {
     const token = ++this.token;
     const { value } = await session.variantsCall<StateReply>("variants_state");
     if (token !== this.token || !value) return;
@@ -185,15 +193,24 @@ class VariantsStore {
     this.takeState(value);
     // The ids of a comparison and of the filter lists belong to the engine that is gone; the numbers do not.
     this.comparison = null;
-    if (changed) this.clearOutputs();
+    if (changed || restored) this.clearOutputs();
+    if (restored) {
+      this.loaded = null;
+      this.added = null;
+      this.normalized = null;
+    }
     if (this.status !== "cancelled") this.settle();
   }
 
-  /** Reads the engine's state unless this page read it for the same session and selected record. */
-  syncWith(records: unknown, selected: number | null): void {
-    if (this.synced && this.synced.records === records && this.synced.selected === selected) return;
-    this.synced = { records, selected };
-    void this.readState();
+  /**
+   * Reads the engine's state unless this page read it for the same session and selected record. `restores` counts the
+   * restores the session ran (`Session.restores`): a new one means the engine's set is a rebuilt one.
+   */
+  syncWith(records: unknown, selected: number | null, restores = 0): void {
+    const last = this.synced;
+    if (last && last.records === records && last.selected === selected && last.restores === restores) return;
+    this.synced = { records, selected, restores };
+    void this.readState(last !== null && last.restores !== restores);
   }
 
   /** "Run again" after a cancel: repeats the call that was cancelled. */
@@ -279,9 +296,11 @@ class VariantsStore {
 
   /** Export VCF / Export TSV: the engine's text is saved under the engine's file name. */
   exportAs(fmt: "vcf" | "tsv"): Promise<unknown> {
-    return this.exec<Reply & { filename: string; text: string }>("variants_export", { fmt }, null, (reply) => {
-      downloadText(reply.filename, reply.text, MIME[fmt]);
-      this.exported = { filename: reply.filename, characters: reply.text.length };
+    return this.exec<Reply & WindowedFile>("variants_export", { fmt }, null, async (reply) => {
+      const text = await session.readWindows(reply);
+      if (text === null) return;
+      downloadText(reply.filename, text, MIME[fmt]);
+      this.exported = { filename: reply.filename, characters: text.length };
     });
   }
 

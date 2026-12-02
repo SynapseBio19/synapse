@@ -36,11 +36,17 @@
   const compareView = $derived(st.applied ? session.currentFor("mutation", $state.snapshot(st.applied)) : null);
   const compareData = $derived(compareView ? (compareView.data as unknown as MutationData) : null);
   const compareStatus = $derived(session.statusOf("mutation"));
-  // The coding run on show: for this comparison, the settings it ran with and the same two records.
+  // The coding run on show: for this comparison, the settings it ran with and the same two records. A run that read
+  // the selected ORF answers only while that ORF is selected (the ORF is offered for the selected reference record
+  // only): after another ORF is chosen it is hidden, as CRISPR hides its result, with a note of its own.
+  const orfNow = $derived.by(() => {
+    const orf = session.selectedOrf;
+    return orf && compareData && session.selected?.index === compareData.reference_record.index ? `${orf.key}@${orf.genetic_code}` : null;
+  });
+  const sameComparison = $derived(!!compareView && !!st.coding && st.coding.comparisonId === compareView.result_id);
+  const orfChanged = $derived(sameComparison && st.coding!.params.use_selected_orf && st.coding!.orf !== orfNow);
   const codingView = $derived(
-    compareView && st.coding && st.coding.comparisonId === compareView.result_id
-      ? session.currentFor("mutation_coding", $state.snapshot(st.coding.params))
-      : null,
+    sameComparison && !orfChanged ? session.currentFor("mutation_coding", $state.snapshot(st.coding!.params)) : null,
   );
   const codingData = $derived(codingView ? (codingView.data as unknown as CodingData) : null);
   const codingStatus = $derived(session.statusOf("mutation_coding"));
@@ -62,14 +68,13 @@
   const statistics = $derived(codingData ? codingData.comparison.statistics : (compareData?.statistics ?? null));
 
   // The report text of the comparison (and its coding run), read once when the Report tab is opened.
-  const reportKey = $derived.by(() => {
-    if (!compareView) return null;
-    const coded = st.coding && st.coding.comparisonId === compareView.result_id ? (session.results.mutation_coding?.result_id ?? "") : "";
-    return `${compareView.result_id}|${coded}`;
-  });
+  // The coding analysis is part of the report only while its coding run is the one on show.
+  const codedId = $derived(sameComparison && !orfChanged ? (session.results.mutation_coding?.result_id ?? "") : "");
+  const reportKey = $derived(compareView ? `${compareView.result_id}|${codedId}` : null);
   $effect(() => {
     const key = reportKey;
-    if (key && st.tab === "report") untrack(() => void loadReport(key));
+    const withCoding = codedId !== "";
+    if (key && st.tab === "report") untrack(() => void loadReport(key, withCoding));
   });
   const report = $derived(reportKey ? reportText(reportKey) : { text: null, failed: false });
 
@@ -136,7 +141,7 @@
         </div>
       {:else if id === "coding"}
         {#if compareView}
-          <MutationCoding comparison={compareView} view={codingView} busy={codingStatus === "running"} />
+          <MutationCoding comparison={compareView} view={codingView} busy={codingStatus === "running"} {orfChanged} />
         {:else if frameStatus === "idle"}
           <Notice level="note" text={NO_COMPARISON} />
         {/if}
@@ -145,7 +150,7 @@
       {:else if id === "statistics" && statistics}
         <MutationStatistics {statistics} identity={compareData.identity_percent} similarity={compareData.sequence_similarity_percent} />
       {:else if id === "report"}
-        <MutationReport text={report.text} failed={report.failed} />
+        <MutationReport text={report.text} failed={report.failed} codingOmitted={orfChanged} />
       {/if}
     {/snippet}
   </ModuleFrame>

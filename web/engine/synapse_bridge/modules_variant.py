@@ -47,6 +47,16 @@ SET_FIELDS = ("allowed_filter_statuses", "variant_types", "chromosomes", "genes"
 # The analysis the page works on now: its result id, the result object (so a result the session dropped, as a record
 # switch does, is not current) and its view.
 _current: dict[str, Any] = {}
+# The epoch a replayed step ran in (None for a live call): see `_live`.
+_replay_epoch: Optional[int] = None
+_session.RESET_HOOKS.append(_current.clear)
+
+
+def _live() -> bool:
+    """True for a live call and for a replayed step that ran in the selection epoch that is current now: only then did
+    the live pipeline get the step's analysis and mapping, and still holds them. A step that ran before a record
+    switch (a different epoch) replays without them."""
+    return _replay_epoch is None or _replay_epoch == _session.session.selection_epoch
 
 
 def _workspace() -> dict:
@@ -77,7 +87,16 @@ def _item(variant: Any, **extra: Any) -> dict:
 
 
 def _log(op: str, args: dict) -> None:
-    _workspace()["log"].append({"op": op, "args": args})
+    """Appends the step to the replay log, which stays as short as its result needs: a load replaces the whole set, so
+    it drops every earlier step; a filter only shows a view of the set, and any later step (another filter or a change
+    of the set) drops that view, so an earlier filter step is dead and goes."""
+    workspace = _workspace()
+    step = {"op": op, "args": args, "epoch": _session.session.selection_epoch if _replay_epoch is None else _replay_epoch}
+    log = workspace["log"] if op != "variants_load" else []
+    while log and isinstance(log[-1], dict) and log[-1].get("op") == "variants_filter":
+        log.pop()
+    log.append(step)
+    workspace["log"] = log
 
 
 def _with(view: Optional[dict], **own: Any) -> dict:
@@ -115,7 +134,7 @@ def _commit(variants: list, *, metadata: Optional[list] = None, samples: Optiona
         workspace["samples"] = samples
     workspace["filtered"] = None
     _current.clear()
-    return _publish(result, variants)
+    return _publish(result, variants, store=_live())
 
 
 def _publish(result: Optional[AnalysisResult], variants: list, store: bool = True) -> Optional[dict]:
@@ -178,6 +197,10 @@ def variants_load(filename: str, text: str, split_multiallelic: bool = True) -> 
     """Load VCF (choice 1): the text replaces the working set, its header lines and its samples."""
     parsed, metadata, samples, skipped = _parse(filename, text, split_multiallelic, "No VCF text supplied.")
     view = _commit(V.synchronize_variant_fields(parsed), metadata=metadata, samples=samples)
+    # The mapping belonged to the set this load replaces (and the log no longer holds the steps that made it).
+    pipeline = _session.session.pipeline
+    if pipeline is not None and hasattr(pipeline.context, "mapped_variants"):
+        pipeline.context.mapped_variants = None
     _log("variants_load", {"filename": filename, "text": text, "split_multiallelic": split_multiallelic})
     notes = []
     if skipped:
@@ -240,8 +263,9 @@ def variants_normalize(contig: Optional[str] = None, record: Any = _SELECTED) ->
     the chosen contig of the VCF; without one the variants are only trimmed.
 
     The log keeps the record the step ran against (`record`, its index or None). A replay passes it back: the step then
-    uses that record's sequence and maps the variants onto the pipeline only when it is the selected record, so the
-    replayed state equals the live one after a later record switch (which drops the mapping with the old pipeline)."""
+    uses that record's sequence and maps the variants onto the pipeline only when it is the selected record and no
+    record was selected since (the step's epoch is the current one), so the replayed state equals the live one after a
+    later record switch, even one back to the same record (which drops the mapping with the old pipeline)."""
     variants = _require_variants()
     if contig is not None and not isinstance(contig, str):
         raise ValueError("contig must be text or empty.")
@@ -249,7 +273,7 @@ def variants_normalize(contig: Optional[str] = None, record: Any = _SELECTED) ->
     if record is _SELECTED:
         record = selected
     pipeline = _session.session.pipeline
-    live = record == selected and pipeline is not None
+    live = record == selected and pipeline is not None and _live()
     sequence = pipeline.context.sequence if live else _record_sequence(record)
     notes: list[str] = []
     contig_map = _contig_map(contig, variants, notes, sequence)
@@ -380,13 +404,14 @@ def variants_compare(filename: str, text: str) -> dict:
 
 @register("variants_export")
 def variants_export(fmt: str) -> dict:
-    """Export VCF / Export TSV (choices 9 and 10): the text and the terminal's default file name; the page saves it."""
+    """Export VCF / Export TSV (choices 9 and 10): the terminal's default file name and the text, which stays in the
+    worker (`text_result_id`, `text` = `{"total", "first"}`; the page reads it through `text_window`, field `text`)."""
     variants = _require_variants()
     if fmt not in ("vcf", "tsv"):
         raise ValueError(f"Unknown variant export format: {fmt!r} (use 'vcf' or 'tsv').")
     workspace = _workspace()
     text = api.export_variants(variants, fmt, metadata=workspace["metadata"], sample_names=workspace["samples"])
-    return _with(_view(), filename=f"synapse_variants.{fmt}", text=text)
+    return _with(_view(), filename=f"synapse_variants.{fmt}", **_session._keep_text("variants_export", text))
 
 
 @register("variants_report")
@@ -413,21 +438,36 @@ def variants_self_test() -> dict:
 
 
 def replay(log: Any) -> list[str]:
-    """Replays a stored log on the (just reset) session; the list of WARNINGs for `restore`. A step that fails stops the
-    replay (the steps before it stay), because each step builds on the one before."""
+    """Replays a stored log on the (just reset) session; the list of WARNINGs for `restore`.
+
+    Only the steps that still matter run: the last load and what follows it (a load replaces the whole set), and a
+    filter only when it is the last step (any later step drops its view); the filter view is built once. Each step runs
+    in the selection epoch it was logged in (`_live`). A step that fails stops the replay, because each step builds on
+    the one before; the steps before it stay replayed, and the failed step and the untried ones after it stay in the
+    log, so the next autosave does not lose them (a new load clears them)."""
+    global _replay_epoch
     if log is None:
         return []
-    steps = log if isinstance(log, list) else None
-    for number, step in enumerate(steps or [], start=1):
+    if not isinstance(log, list):
+        return ["The variant set could not be fully restored (step 1: log)."]
+    first = max((number for number, step in enumerate(log) if isinstance(step, dict) and step.get("op") == "variants_load"),
+                default=0)
+    for number in range(first, len(log)):
+        step = log[number]
         op = step.get("op") if isinstance(step, dict) else None
+        if op == "variants_filter" and number != len(log) - 1:
+            continue
         try:
             if op not in REPLAYED:
                 raise ValueError(f"Not a replayable call: {op}")
+            epoch = step.get("epoch")
+            _replay_epoch = epoch if isinstance(epoch, int) and not isinstance(epoch, bool) else None
             REGISTRY[op](**step.get("args", {}))
         except Exception:  # noqa: BLE001 - any failing step is the same WARNING
-            return [f"The variant set could not be fully restored (step {number}: {op})."]
-    if steps is None:
-        return ["The variant set could not be fully restored (step 1: log)."]
+            _workspace()["log"].extend(log[number:])
+            return [f"The variant set could not be fully restored (step {number + 1}: {op})."]
+        finally:
+            _replay_epoch = None
     return []
 
 

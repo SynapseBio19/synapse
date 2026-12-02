@@ -55,15 +55,23 @@ class Session:
     # The Variants workspace: it belongs to the session, not to a record, so a record switch keeps it. `log` holds the
     # state-changing calls (`{op, args}`, JSON-safe) that rebuild it on restore (modules_variant.py).
     variant_set: dict = field(default_factory=new_variant_set)
+    # Counts every record selection (`_select_record` builds a new pipeline each time). A variant step is logged with
+    # the epoch it ran in, so a replay maps and stores only what the live pipeline of the same epoch still holds.
+    selection_epoch: int = 0
 
 
 session = Session()
+
+# Called by `reset`: the modules that keep a "current result" outside the session clear it here.
+RESET_HOOKS: list = []
 
 
 def reset() -> None:
     """Start over with an empty session."""
     global session
     session = Session()
+    for hook in RESET_HOOKS:
+        hook()
 
 
 def _require_record() -> SequenceRecord:
@@ -143,6 +151,7 @@ def _select_record(index: int) -> dict:
     pipeline = create_pipeline(sequence, record.description or record.identifier,
                                index, record.topology)
     pipeline.attach_record(record)
+    session.selection_epoch += 1
     session.selected_index = index
     session.pipeline = pipeline
     session.results = {}
@@ -194,6 +203,19 @@ def _keep_result(module: str, result: AnalysisResult) -> str:
     session.results[result_id] = result
     session.extras = {key: value for key, value in session.extras.items() if key in session.results}
     return result_id
+
+
+def _keep_text(module: str, text: str, description: str = "") -> dict:
+    """Hold a long `text` in the worker as the field `text` of a result of `module` (the newest of its module only)
+    and return `{"text_result_id", "text": {"total", "first"}}`: the page reads the rest through `text_window`, so the
+    reply never carries the whole text (a session report is 85 MB on a genome). The result is not stored in the
+    pipeline, so no report counts it."""
+    record = session.records[session.selected_index] if session.selected_index is not None else None
+    result = AnalysisResult(module=module, data={"text": text},
+                            input_sequence_sha256=record.sequence_sha256 if record else None,
+                            input_description=description)
+    result_id = _keep_result(module, result)
+    return {"text_result_id": result_id, "text": {"total": len(text), "first": text[:MAX_TEXT_WINDOW]}}
 
 
 def _trim_pipeline(module: str) -> None:
@@ -428,7 +450,7 @@ def session_state() -> dict:
         "selected_orf_key": session.selected_orf_key,
         "params": to_jsonable(session.params),
         "declared": {str(index): declared for index, declared in session.declared.items()},
-        "variant_set": {"log": list(session.variant_set["log"])},
+        "variant_set": {"log": list(session.variant_set["log"]), "epoch": session.selection_epoch},
     }
 
 
@@ -460,10 +482,15 @@ def restore(state: dict) -> dict:
                 warnings.append(f"The selected ORF {key} was not found again with the stored parameters.")
     for module, module_params in params.items():
         session.params.setdefault(module, dict(module_params))
-    # Last: the replay may map variants onto the selected record's pipeline.
+    # Last: the replay may map variants onto the selected record's pipeline. The saved epoch makes a step that ran
+    # before a record switch replay as it ended up live (no mapping, no stored analysis on this pipeline).
     from . import modules_variant
 
-    warnings.extend(modules_variant.replay((state.get("variant_set") or {}).get("log")))
+    saved = state.get("variant_set")
+    saved = saved if isinstance(saved, dict) else {}
+    if isinstance(saved.get("epoch"), int) and not isinstance(saved.get("epoch"), bool):
+        session.selection_epoch = saved["epoch"]
+    warnings.extend(modules_variant.replay(saved.get("log")))
     return {
         # Taken after the declarations, so a declared type is part of the record infos.
         "records": [_record_info(index, record) for index, record in enumerate(session.records)],

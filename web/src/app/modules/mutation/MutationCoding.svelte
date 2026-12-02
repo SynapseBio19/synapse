@@ -10,7 +10,7 @@
   import type { CodingData, MutationData } from "./mutationFormat";
   import { mutationState as st, startCoding, type CodingParams } from "./mutationState.svelte";
 
-  let { comparison, view, busy }: { comparison: ResultView; view: ResultView | null; busy: boolean } = $props();
+  let { comparison, view, busy, orfChanged = false }: { comparison: ResultView; view: ResultView | null; busy: boolean; orfChanged?: boolean } = $props();
 
   const uid = $props.id();
   const reference = $derived((comparison.data as unknown as MutationData).reference_record);
@@ -26,8 +26,9 @@
   });
   const changed = $derived(
     st.coding !== null && view !== null &&
-      (JSON.stringify(paramsNow) !== JSON.stringify(st.coding.params) || (paramsNow.use_selected_orf && orfInput !== st.coding.orf)),
+      JSON.stringify(paramsNow) !== JSON.stringify(st.coding.params),
   );
+  const ORF_NOTE = "The selected ORF changed since the last run. Run again to apply it.";
 
   function run(event: Event) {
     event.preventDefault();
@@ -84,7 +85,8 @@
   </div>
   <span id="{uid}-help" class="help">Leave a field empty to use the aligned reference or variant sequence without its gaps.</span>
   <button type="submit" class="btn primary" disabled={busy}>Run coding analysis</button>
-  {#if changed}<p class="changed" role="status">Settings changed since the last run. Run again to apply them.</p>{/if}
+  {#if orfChanged}<p class="changed" role="status" data-testid="coding-orf-changed">{ORF_NOTE}</p>
+  {:else if changed}<p class="changed" role="status">Settings changed since the last run. Run again to apply them.</p>{/if}
 </form>
 
 {#if view && data}

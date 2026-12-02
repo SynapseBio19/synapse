@@ -72,10 +72,10 @@ export function reportText(key: string): { text: string | null; failed: boolean 
 }
 
 /** Reads the report for `key` (the comparison and the coding run it belongs to) unless it is read or being read. */
-export async function loadReport(key: string): Promise<void> {
+export async function loadReport(key: string, includeCoding = true): Promise<void> {
   if (report.key === key) return;
   report = { key, text: null, failed: false };
-  const head = await session.mutationReport();
+  const head = await session.mutationReport(includeCoding);
   let text = "";
   if (head) {
     while (text.length < head.text.total) {

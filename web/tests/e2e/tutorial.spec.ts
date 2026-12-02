@@ -109,6 +109,7 @@ test("the guide's pUC19 tutorial, steps 1 to 7, ends in a report that equals the
   for (const heading of NATIVE.headings) expect(md).toContain(heading);
   expect(NATIVE.headings).toEqual(["### orf #1", "### primer #1", "### protein #1", "### restriction #1", "### rna #1", "### sequence #1"]);
   expect(md.trimEnd().endsWith(NATIVE.disclaimer)).toBe(true);
+  await main.getByRole("button", { name: "Show preview" }).click();
   await expect(main.getByTestId("report-preview")).toContainText(NATIVE.disclaimer);
 
   const [json] = await Promise.all([page.waitForEvent("download"), main.getByRole("button", { name: "Download JSON" }).click()]);

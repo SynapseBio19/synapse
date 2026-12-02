@@ -72,6 +72,16 @@ export interface ReportFile {
   text: string;
 }
 
+/** A file text the engine keeps in the worker: its first window and where to read the rest (`text_window`, field "text"). */
+export interface WindowedFile {
+  filename: string;
+  text_result_id: string;
+  text: { total: number; first: string };
+}
+
+/** The longest window the bridge's `text_window` returns. */
+export const TEXT_WINDOW = 20_000;
+
 /** One window of the record's own sequence from the bridge (at most 20,000 bases). */
 export interface SequenceWindow {
   start: number;
@@ -189,6 +199,8 @@ export interface SessionClient {
   call(fn: string, args?: object): Promise<unknown>;
   cancel(): Promise<unknown>;
   setRestoreState(state: object | undefined): void;
+  /** The engine client's WARNINGs from the restore it ran after a cancel or a restart (given once). */
+  takeRestoreWarnings?(): string[];
 }
 
 export const ACCEPTED_EXTENSIONS = [".fasta", ".fa", ".fna", ".gb", ".gbk", ".txt"];
@@ -219,6 +231,8 @@ function sameParams(a: Record<string, unknown>, b: Record<string, unknown>): boo
 }
 
 export class Session {
+  /** Counts the times the engine's session was rebuilt (a cancel, an engine restart, an opened project). */
+  restores = $state(0);
   records: RecordInfo[] = $state([]);
   selected: RecordInfo | null = $state(null);
   selectedOrf: SelectedOrf | null = $state(null);
@@ -562,34 +576,51 @@ export class Session {
 
   /** The session report as a file text (bridge `session_report`): "json" is complete, "md" a summary. */
   async sessionReport(fmt: "json" | "md"): Promise<ReportFile | null> {
-    const client = this.requireClient();
-    if (!client) return null;
-    try {
-      return await this.call<ReportFile>(client, "session_report", { fmt });
-    } catch (error) {
-      this.report(error);
-      return null;
-    }
+    return this.fileCall("session_report", { fmt });
   }
 
   /** The JSON report of one result (bridge `result_json`). */
   async resultJson(resultId: string): Promise<ReportFile | null> {
+    return this.fileCall("result_json", { result_id: resultId });
+  }
+
+  /**
+   * A bridge call whose reply is `{filename, text_result_id, text: {total, first}}`: the text stays in the worker
+   * (a genome's report is 85 MB) and is read here in windows. Null after an error, which is shown as a notice.
+   */
+  private async fileCall(fn: string, args: object): Promise<ReportFile | null> {
     const client = this.requireClient();
     if (!client) return null;
     try {
-      return await this.call<ReportFile>(client, "result_json", { result_id: resultId });
+      const reply = await this.call<WindowedFile>(client, fn, args);
+      const text = await this.readWindows(reply);
+      return text === null ? null : { filename: reply.filename, text };
     } catch (error) {
       this.report(error);
       return null;
     }
   }
 
-  /** The report of the current comparison (bridge `mutation_report`); null after an error, which is shown as a notice. */
-  async mutationReport(): Promise<{ result_id: string; text: { total: number; first: string } } | null> {
+  /** The whole text of a windowed reply, read through `text_window` (field `text`); null when a window failed. */
+  async readWindows(reply: { text_result_id: string; text: { total: number; first: string } }): Promise<string | null> {
+    const { total, first } = reply.text;
+    let text = first;
+    while (text.length < total) {
+      const next = await this.textWindow(reply.text_result_id, "text", text.length, TEXT_WINDOW);
+      if (!next || next.text.length === 0) return null;
+      text += next.text;
+    }
+    return text;
+  }
+
+  /** The report of the current comparison (bridge `mutation_report`; `includeCoding` false leaves the coding analysis out); null after an error, which is shown as a notice. */
+  async mutationReport(includeCoding = true): Promise<{ result_id: string; text: { total: number; first: string } } | null> {
     const client = this.requireClient();
     if (!client) return null;
     try {
-      return await this.call<{ result_id: string; text: { total: number; first: string } }>(client, "mutation_report");
+      return await this.call<{ result_id: string; text: { total: number; first: string } }>(
+        client, "mutation_report", includeCoding ? undefined : { include_coding: false },
+      );
     } catch (error) {
       this.report(error);
       return null;
@@ -947,6 +978,9 @@ export class Session {
   private async resync(): Promise<void> {
     const client = this.client;
     if (!client) return;
+    // What the restore could not bring back (a variant set, a declared type, an ORF) is shown, as after opening a project.
+    for (const text of client.takeRestoreWarnings?.() ?? []) this.addNotice({ level: "warning", text });
+    this.restores += 1;
     try {
       const listed = await this.call<{ records: RecordInfo[]; selected_record: number | null }>(
         client,
@@ -1023,6 +1057,7 @@ export class Session {
         selected_orf: SelectedOrf | null;
         warnings?: string[];
       }>(client, "restore", { state });
+      this.restores += 1;
       this.records = restored.records;
       this.selected = restored.records.find((r) => r.index === restored.selected_record) ?? null;
       this.results = {};

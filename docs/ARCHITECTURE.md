@@ -438,12 +438,21 @@ The Planner, BLAST and literature are not in the browser.
   `digests.py` gained `report_digest` and the registered `report_text_digest`.
 - **Variant working set and its replay log.** The set of loaded variants
   lives in the engine's session. Only operations that change the set (load,
-  add, normalize, filter) are logged; the log (with the record index of a
-  normalize step) is part of the autosave and of the project file
-  (`docs/superpowers/specs/project-file.schema.json`), and `restore` replays
-  it, so a reload or a cancel restores the set. Read-only calls are not
-  logged. A normalize step is replayed against the record it was run with;
-  the mapping to a record's contig is used only while that record is selected.
+  add, normalize, filter) are logged; the log is part of the autosave and of
+  the project file (`docs/superpowers/specs/project-file.schema.json`), and
+  `restore` replays it, so a reload or a cancel restores the set. Read-only
+  calls are not logged. The log stays short: a load replaces the whole set
+  and drops every earlier step (and the mapping of the old set), and a filter
+  step is replaced by the next filter or dropped by the next step that changes
+  the set. Each step carries the record-selection epoch it ran in (the session
+  counts every record selection, because each builds a new pipeline). A
+  normalize step is replayed against the record it was run with, and a replay
+  maps the variants and stores the analysis in the pipeline only for steps of
+  the epoch the session is in, so a replayed session equals the live one after
+  a record switch. A step that fails stops the replay with a WARNING; it and
+  the steps after it stay in the log, so a later autosave does not lose them.
+  After a cancel or an engine restart the client keeps the restore's warnings
+  and the session shows them.
 - **New `core.api` wrappers** (thin, each tested natively against the
   terminal's own call): `coding_consequences`, `analyze_variants`,
   `compare_variant_sets`, `export_variants`. `filter_variants`,
@@ -461,9 +470,17 @@ The Planner, BLAST and literature are not in the browser.
   (`docs/PHASE11_CONTINUATION.md`, open points).
 - **Reports and export.** `session_report` builds the terminal's report
   (JSON complete, Markdown summary) from the results stored in the session;
-  the page saves it as a download made in the page from the engine's text
-  (`modules/shared/download.ts`). `result_json` gives the JSON report of one
-  result; every module's "Method & limits" can download it.
+  the text stays in the worker and the reply carries `{filename,
+  text_result_id, text: {total, first}}`; the page reads the rest through
+  `text_window` (windows of 20,000 characters) and saves the assembled text
+  as a download made in the page (`modules/shared/download.ts`).
+  `result_json` (the JSON report of one result; every module's "Method &
+  limits" can download it) and `variants_export` work the same way. The
+  bridge serializes every reply inside `dispatch.handle_text`; a
+  `MemoryError` there, or while a report is built, is the input error "The
+  report is too large for this browser's memory; the terminal version can
+  write it." and never an engine restart. The Markdown preview of the Export
+  tab is built only when the user chooses "Show preview".
 - **Help.** The user guide `docs/USER_GUIDE.md` is rendered at build time
   and shown in the app.
 - **Tests.** Besides the module e2e tests, `identity-modules.spec.ts` has a

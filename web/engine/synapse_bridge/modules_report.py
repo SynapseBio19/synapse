@@ -15,9 +15,7 @@ from datetime import datetime
 from core.report import build_analysis_report, report_to_markdown
 
 from . import session as _session
-from .dispatch import register
-
-TOO_LARGE = "The report is too large for this browser's memory; the terminal version can write it."
+from .dispatch import TOO_LARGE, register
 
 
 def _stamp() -> str:
@@ -40,7 +38,8 @@ def pipeline_status() -> dict:
 @register("session_report")
 def session_report(fmt: str) -> dict:
     """The report of every result stored for the selected record: `{"filename", "text"}` for "json" (complete) or
-    "md" (summary)."""
+    "md" (summary). The text stays in the worker: the reply is `{"filename", "text_result_id", "text": {"total",
+    "first"}}` and the page reads the rest through `text_window` (field `text`)."""
     if fmt not in ("json", "md"):
         raise ValueError('The report format must be "json" or "md".')
     _session._require_record()
@@ -49,12 +48,13 @@ def session_report(fmt: str) -> dict:
         text = _json_text(report) if fmt == "json" else report_to_markdown(report)
     except MemoryError:
         raise ValueError(TOO_LARGE) from None
-    return {"filename": f"synapse_report_{_stamp()}.{fmt}", "text": text}
+    return {"filename": f"synapse_report_{_stamp()}.{fmt}", **_session._keep_text("session_report", text)}
 
 
 @register("result_json")
 def result_json(result_id: str) -> dict:
-    """The JSON report of one result: the session report's input section and that result alone."""
+    """The JSON report of one result: the session report's input section and that result alone (windowed like
+    `session_report`)."""
     result = _session.session.results.get(result_id)
     if result is None:
         raise ValueError(f"No result with id {result_id}.")
@@ -66,4 +66,4 @@ def result_json(result_id: str) -> dict:
         text = _json_text(build_analysis_report(context))
     except MemoryError:
         raise ValueError(TOO_LARGE) from None
-    return {"filename": f"synapse_{result.module}_{_stamp()}.json", "text": text}
+    return {"filename": f"synapse_{result.module}_{_stamp()}.json", **_session._keep_text("result_json", text)}

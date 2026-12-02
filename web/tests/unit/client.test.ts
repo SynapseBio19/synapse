@@ -149,6 +149,32 @@ describe("EngineClient", () => {
     expect(statuses).toEqual(["ready", "busy", "restarting", "ready", "busy", "ready"]);
   });
 
+  it("keeps the restore's warnings after a cancel and after a restart, once", async () => {
+    const { client } = makeClient();
+    await client.boot();
+    client.setRestoreState({ records: [] });
+    const running = client.call("run_overview").catch(() => undefined);
+    await tick();
+    const cancelling = client.cancel();
+    await tick();
+    const fresh = FakeWorker.instances[1];
+    fresh.reply(fresh.calls()[0].id, { ok: { warnings: ["The variant set could not be fully restored (step 2: variants_add)."] } });
+    await cancelling;
+    await running;
+    expect(client.takeRestoreWarnings()).toEqual(["The variant set could not be fully restored (step 2: variants_add)."]);
+    expect(client.takeRestoreWarnings()).toEqual([]);
+    // A fatal reply restarts the engine the same way.
+    const next = client.call("run_orfs").catch((e: EngineError) => e);
+    await tick();
+    fresh.emit({ id: fresh.calls()[1].id, kind: "fatal", message: "boom" });
+    const error = (await next) as EngineError;
+    await tick();
+    const third = FakeWorker.instances[2];
+    third.reply(third.calls()[0].id, { ok: { warnings: ["The declared type of record 2 could not be restored."] } });
+    await error.restart;
+    expect(client.takeRestoreWarnings()).toEqual(["The declared type of record 2 could not be restored."]);
+  });
+
   it("cancel without a stored state skips the restore", async () => {
     const { client } = makeClient();
     await client.boot();

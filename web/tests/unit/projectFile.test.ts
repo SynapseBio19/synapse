@@ -58,6 +58,11 @@ describe("project file", () => {
     const parsed = await parseProjectFile(JSON.stringify(withSet), "0.2.0.dev0");
     expect(parsed.state).toEqual({ ...state, variant_set: { log } });
     expect(parsed.notices).toEqual([]);
+    // The record-selection epoch of the steps and of the session survives a save and an open.
+    const epochs = { log: log.map((step) => ({ ...step, epoch: 3 })), epoch: 5 };
+    const withEpochs = await buildProjectFile({ ...state, variant_set: epochs }, meta);
+    expect(validate(schema, withEpochs, schema)).toEqual([]);
+    expect((await parseProjectFile(JSON.stringify(withEpochs), "0.2.0.dev0")).state.variant_set).toEqual(epochs);
     // A file written before the variant set existed has no such key and opens as it did.
     const without = await buildProjectFile(state, meta);
     expect("variant_set" in without.session).toBe(false);

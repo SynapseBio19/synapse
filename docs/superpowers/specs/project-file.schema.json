@@ -46,10 +46,12 @@
                 "required": ["op", "args"],
                 "properties": {
                   "op": { "type": "string" },
-                  "args": { "type": "object" }
+                  "args": { "type": "object" },
+                  "epoch": { "type": "integer", "description": "The record-selection epoch the step ran in; a replay maps variants and stores the analysis only for steps of the epoch the session is in. Absent in older files." }
                 }
               }
-            }
+            },
+            "epoch": { "type": "integer", "description": "The record-selection epoch of the session when it was saved. Absent in older files." }
           }
         }
       }

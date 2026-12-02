@@ -36,14 +36,11 @@ async function boot(): Promise<void> {
     py.FS.writeFile(`/bridge/${file}`, await fetchBytes(`${ENGINE_BASE}${file}`));
   }
   await py.runPythonAsync(`
-import json, site, sys, zipfile
+import site, sys, zipfile
 zipfile.ZipFile("/tmp/synapse.whl").extractall(site.getsitepackages()[0])
 sys.path.insert(0, "/bridge")
 import synapse_bridge
-from synapse_bridge.dispatch import handle as _handle
-
-def _call(text):
-    return json.dumps(_handle(json.loads(text)))
+from synapse_bridge.dispatch import handle_text as _call
 `);
   pyodide = py;
 }

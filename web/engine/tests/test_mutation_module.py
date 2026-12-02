@@ -308,6 +308,35 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(reply["text"]["total"], len(expected))
 
 
+    def test_the_coding_analysis_can_be_left_out(self):
+        # After an ORF change the page does not present a coding run of another ORF as current.
+        records = begin()
+        call("run_mutation", reference_index=0, variant_index=2)
+        call("run_coding")
+        expected = build_mutation_report(native(records, 0, 2).data, include_alignment=True)
+        reply = call("mutation_report", include_coding=False)
+        self.assertNotIn("CODING ANALYSIS", expected)
+        self.assertEqual(reply["text"]["total"], len(expected))
+        self.assertEqual(reply["text"]["first"], expected[:SHOWN])
+        self.assertEqual(error_of("mutation_report", include_coding="no")["kind"], "input")
+
+
+class ResetTests(unittest.TestCase):
+    def test_a_reset_and_a_restore_forget_the_current_comparison(self):
+        from synapse_bridge import modules_mutation
+        begin()
+        call("run_mutation", reference_index=0, variant_index=2)
+        self.assertTrue(modules_mutation._current)
+        session_module.reset()
+        self.assertEqual(modules_mutation._current, {})
+        begin()
+        call("run_mutation", reference_index=0, variant_index=2)
+        call("restore", state={"records": [], "selected_record": None, "selected_orf_key": None, "params": {},
+                               "declared": {}})
+        self.assertEqual(modules_mutation._current, {})
+        self.assertEqual(error_of("mutation_report")["message"], "Run a sequence comparison first.")
+
+
 class SelfTestTests(unittest.TestCase):
     def test_equals_the_engines_self_test(self):
         begin()

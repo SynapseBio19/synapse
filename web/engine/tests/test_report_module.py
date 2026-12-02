@@ -36,6 +36,19 @@ def call(fn, **args):
     return reply["ok"]
 
 
+def read_text(reply):
+    """The whole text of a windowed reply, read as the page reads it: `text_window` in windows of 20,000 characters."""
+    head = reply["text"]
+    assert set(head) == {"total", "first"}, head
+    text = ""
+    while len(text) < head["total"]:
+        window = call("text_window", result_id=reply["text_result_id"], field="text", start=len(text), length=20_000)
+        assert window["total_length"] == head["total"]
+        text += window["text"]
+    assert head["first"] == text[:len(head["first"])]
+    return text
+
+
 def error_of(fn, **args):
     return handle({"id": 1, "fn": fn, "args": args})["error"]
 
@@ -127,7 +140,9 @@ class ReportTests(unittest.TestCase):
     def setUpClass(cls):
         run_tutorial()
         cls.reply = call("session_report", fmt="json")
+        cls.reply_text = read_text(cls.reply)  # a newer report replaces the older one in the worker
         cls.md = call("session_report", fmt="md")
+        cls.md_text = read_text(cls.md)
         cls.native = native_pipeline()
 
     def test_filenames_follow_the_terminal(self):
@@ -135,22 +150,22 @@ class ReportTests(unittest.TestCase):
         self.assertRegex(self.md["filename"], r"^synapse_report_\d{8}_\d{6}\.md$")
 
     def test_json_equals_the_native_report(self):
-        report = json.loads(self.reply["text"])
+        report = json.loads(self.reply_text)
         self.assertEqual(stripped(report), stripped(as_json(build_analysis_report(self.native))))
         modules = [entry["module"] for entry in report["analyses"]]
         self.assertEqual(modules, sorted(modules))
         self.assertEqual(set(modules), {"sequence", "orf", "rna", "protein", "restriction", "primer"})
 
     def test_json_text_is_the_terminal_exports_text(self):
-        report = json.loads(self.reply["text"])
-        self.assertEqual(self.reply["text"], json.dumps(report, indent=2, ensure_ascii=False, sort_keys=False) + "\n")
+        report = json.loads(self.reply_text)
+        self.assertEqual(self.reply_text, json.dumps(report, indent=2, ensure_ascii=False, sort_keys=False) + "\n")
 
     def test_markdown_is_report_to_markdown(self):
         report = build_analysis_report(session_module.session.pipeline)
         mask = lambda text: re.sub(r"created: \S+|Generated: \S+|Python \S+, [^\n]+", "X", text)  # noqa: E731
-        self.assertEqual(mask(self.md["text"]), mask(report_to_markdown(report)))
-        self.assertIn("### protein #1", self.md["text"])
-        self.assertTrue(self.md["text"].rstrip().endswith(report["disclaimer"]))
+        self.assertEqual(mask(self.md_text), mask(report_to_markdown(report)))
+        self.assertIn("### protein #1", self.md_text)
+        self.assertTrue(self.md_text.rstrip().endswith(report["disclaimer"]))
 
     def test_unknown_format_is_an_input_error(self):
         self.assertEqual(error_of("session_report", fmt="pdf")["kind"], "input")
@@ -163,11 +178,40 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(error_of("result_json", result_id=result_id), {"kind": "input", "message": TOO_LARGE})
 
 
+class WindowedReplyTests(unittest.TestCase):
+    """A report stays in the worker: the reply carries only `{"total", "first"}` (a genome's report is 85 MB)."""
+
+    def test_the_reply_holds_the_first_window_only_and_the_windows_give_the_whole_text(self):
+        run_tutorial()
+        reply = call("session_report", fmt="json")
+        self.assertNotIsInstance(reply["text"], str)
+        self.assertEqual(reply["text"]["total"], len(read_text(reply)))
+        self.assertGreater(reply["text"]["total"], 20_000)
+        self.assertEqual(len(reply["text"]["first"]), 20_000)
+        self.assertEqual(json.dumps(reply)[:0], "")  # the reply is JSON-serializable
+
+    def test_a_newer_report_replaces_the_older_one_in_the_worker(self):
+        run_tutorial()
+        first = call("session_report", fmt="json")
+        second = call("session_report", fmt="md")
+        self.assertNotEqual(first["text_result_id"], second["text_result_id"])
+        self.assertNotIn(first["text_result_id"], session_module.session.results)
+        self.assertEqual(error_of("text_window", result_id=first["text_result_id"], field="text", start=0,
+                                  length=10)["kind"], "input")
+
+    def test_the_kept_text_is_not_part_of_the_report(self):
+        run_tutorial()
+        call("session_report", fmt="json")
+        modules = [entry["module"] for entry in json.loads(read_text(call("session_report", fmt="json")))["analyses"]]
+        self.assertNotIn("session_report", modules)
+        self.assertEqual(session_module.session.pipeline.context.results.keys() & {"session_report"}, set())
+
+
 class ReportDigestTests(unittest.TestCase):
     def test_digest_ignores_the_run_and_equals_the_native_one(self):
         from synapse_bridge.digests import report_digest
         run_tutorial()
-        text = call("session_report", fmt="json")["text"]
+        text = read_text(call("session_report", fmt="json"))
         native = as_json(build_analysis_report(native_pipeline()))
         self.assertEqual(call("report_text_digest", text=text), report_digest(native))
         changed = copy.deepcopy(native)
@@ -189,12 +233,13 @@ class ResultJsonTests(unittest.TestCase):
         result_id = next(key for key in session_module.session.results if key.startswith("protein-"))
         reply = call("result_json", result_id=result_id)
         self.assertRegex(reply["filename"], r"^synapse_protein_\d{8}_\d{6}\.json$")
-        report = json.loads(reply["text"])
+        text = read_text(reply)
+        report = json.loads(text)
         self.assertEqual(report["analysis_count"], 1)
         context = copy.copy(self.native.context)
         context.results = {"protein": self.native.context.results["protein"]}
         self.assertEqual(stripped(report), stripped(as_json(build_analysis_report(context))))
-        self.assertEqual(reply["text"], json.dumps(report, indent=2, ensure_ascii=False, sort_keys=False) + "\n")
+        self.assertEqual(text, json.dumps(report, indent=2, ensure_ascii=False, sort_keys=False) + "\n")
 
     def test_unknown_result_is_an_input_error(self):
         error = error_of("result_json", result_id="protein-999")
@@ -202,9 +247,9 @@ class ResultJsonTests(unittest.TestCase):
         self.assertIn("No result with id protein-999", error["message"])
 
     def test_it_leaves_the_session_report_unchanged(self):
-        before = json.loads(call("session_report", fmt="json")["text"])["analysis_count"]
+        before = json.loads(read_text(call("session_report", fmt="json")))["analysis_count"]
         call("result_json", result_id=next(iter(session_module.session.results)))
-        self.assertEqual(json.loads(call("session_report", fmt="json")["text"])["analysis_count"], before)
+        self.assertEqual(json.loads(read_text(call("session_report", fmt="json")))["analysis_count"], before)
 
 
 if __name__ == "__main__":

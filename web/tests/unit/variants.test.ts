@@ -47,7 +47,12 @@ function attach(answers: Record<string, Answer> = {}, records: RecordInfo[] = [R
         case "variants_export": return args.fmt === "vcf" ? F.export_vcf : F.export_tsv;
         case "variants_report": return { ...F.analyze, report: { result_id: "report-1", text: { total: F.report.length, first: F.report.slice(0, 500) } } };
         case "variants_self_test": return F.self_test;
-        case "text_window": return { start: args.start, text: F.report.slice(args.start as number, (args.start as number) + (args.length as number)), total_length: F.report.length };
+        case "text_window":
+          if (args.field === "text") {
+            const full = args.result_id === F.export_vcf.text_result_id ? F.export_vcf_text : F.export_tsv_text;
+            return { start: args.start, text: full.slice(args.start as number, (args.start as number) + (args.length as number)), total_length: full.length };
+          }
+          return { start: args.start, text: F.report.slice(args.start as number, (args.start as number) + (args.length as number)), total_length: F.report.length };
         case "page": return { items: [], total: 0 };
         case "session_state": return { records: records.length, selected_orf_key: null, params: {} };
         default: return {};
@@ -305,7 +310,7 @@ describe("Variant Analysis", () => {
     await screen.findByTestId("variants-exported");
     expect(names).toEqual([F.export_vcf.filename]);
     expect(created).toHaveLength(1);
-    expect(await created[0].text()).toBe(F.export_vcf.text);
+    expect(await created[0].text()).toBe(F.export_vcf_text);
   });
 
   it("Export TSV saves the TSV text", async () => {
@@ -320,7 +325,7 @@ describe("Variant Analysis", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Export TSV" }));
     await screen.findByTestId("variants-exported");
     expect(names).toEqual([F.export_tsv.filename]);
-    expect(await created[0].text()).toBe(F.export_tsv.text);
+    expect(await created[0].text()).toBe(F.export_tsv_text);
   });
 
   it("Full Variant Report shows the engine's text", async () => {
@@ -366,6 +371,30 @@ describe("Variant Analysis", () => {
     const panel = await screen.findByRole("tabpanel");
     await waitFor(() => expect(panel.querySelectorAll("dt")).toHaveLength(17));
     expect(screen.queryByText("Cancelled. Run the analysis again when you are ready.")).toBeNull();
+  });
+
+  it("a restore of the session (a cancel, an engine restart, a project) drops the old outputs and notes even when the count is the same", async () => {
+    const calls = attach();
+    await loadPlain();
+    await tab("Variant Statistics");
+    await fireEvent.click(screen.getByRole("button", { name: "Show statistics" }));
+    await waitFor(() => expect(variants.statistics).not.toBeNull());
+    expect(variants.loaded).not.toBeNull();
+    const reads = calls.filter((c) => c.fn === "variants_state").length;
+    session.restores += 1; // what `resync` and `restoreFrom` do
+    await waitFor(() => expect(calls.filter((c) => c.fn === "variants_state").length).toBeGreaterThan(reads));
+    await waitFor(() => expect(variants.statistics).toBeNull());
+    expect(variants.loaded).toBeNull();
+    expect(variants.count).toBeGreaterThan(0);
+  });
+
+  it("reset forgets the outputs and notes of the old session (a project is opened, the data are cleared)", async () => {
+    attach();
+    await loadPlain();
+    expect(variants.loaded).not.toBeNull();
+    variants.reset();
+    expect(variants.loaded).toBeNull();
+    expect(variants.count).toBe(0);
   });
 
   it("a result of a call that a later call overtook is dropped", async () => {

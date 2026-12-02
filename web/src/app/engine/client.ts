@@ -29,6 +29,7 @@ export class EngineClient {
   private booted = false;
   private listeners = new Set<(status: EngineStatus) => void>();
   private restoreState: object | undefined;
+  private restoreWarnings: string[] = [];
   private bootPromise: Promise<{ ready_s: number }> | undefined;
 
   constructor(private readonly workerFactory: () => Worker) {}
@@ -41,6 +42,16 @@ export class EngineClient {
   /** Called by the session store; replayed with `restore` after a cancel. */
   setRestoreState(state: object | undefined): void {
     this.restoreState = state;
+  }
+
+  /**
+   * The WARNINGs of the last restore a restart ran (a variant set that could not be fully restored, a declared type
+   * or ORF that was not found again), once: the session shows them after the resync.
+   */
+  takeRestoreWarnings(): string[] {
+    const warnings = this.restoreWarnings;
+    this.restoreWarnings = [];
+    return warnings;
   }
 
   boot(): Promise<{ ready_s: number }> {
@@ -101,7 +112,9 @@ export class EngineClient {
       if (this.restoreState !== undefined) {
         // Sent before any queued call.
         try {
-          await this.send("restore", { state: this.restoreState });
+          const reply = (await this.send("restore", { state: this.restoreState })) as { warnings?: unknown } | null;
+          const warnings = reply?.warnings;
+          this.restoreWarnings = Array.isArray(warnings) ? warnings.filter((w): w is string => typeof w === "string") : [];
         } catch (error) {
           // A crash or a fatal reply during the restore already failed the engine.
           if (this.status === "failed" || !this.worker) throw error;

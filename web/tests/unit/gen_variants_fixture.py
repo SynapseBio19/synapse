@@ -105,6 +105,13 @@ def cohort_lines(variants):
     }
 
 
+def windows_text(reply):
+    text = ""
+    while len(text) < reply["text"]["total"]:
+        text += call("text_window", result_id=reply["text_result_id"], field="text", start=len(text), length=20000)["text"]
+    return text
+
+
 def report_text():
     reply = call("variants_report")
     total, text = reply["report"]["text"]["total"], ""
@@ -130,8 +137,11 @@ fixture["filter"] = call("variants_filter", criteria={"minimum_quality": 90, "re
 fixture["state_filtered"] = call("variants_state")
 fixture["compare"] = call("variants_compare", filename="second.vcf", text=MIXED)
 fixture["analyze"] = call("variants_analyze")
-fixture["export_vcf"] = call("variants_export", fmt="vcf")
-fixture["export_tsv"] = call("variants_export", fmt="tsv")
+# The export text stays in the worker: the reply holds its first window, the whole text is read through text_window.
+for fmt in ("vcf", "tsv"):
+    reply = call("variants_export", fmt=fmt)
+    fixture[f"export_{fmt}"] = reply
+    fixture[f"export_{fmt}_text"] = windows_text(reply)
 fixture["report"] = report_text()
 fixture["add"] = call("variants_add", chromosome="chr2", position=77, reference="C", alternative="G", quality=12.5)
 fixture["normalize"] = call("variants_normalize", contig=None)

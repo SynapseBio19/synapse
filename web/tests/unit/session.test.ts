@@ -308,6 +308,20 @@ describe("Session concurrency and cancel", () => {
     expect(session.selectedOrf).toBeNull();
   });
 
+  it("after a cancel or a restart the restore's warnings are shown as WARNING notices, once", async () => {
+    const client = fakeClient();
+    let pending = ["The variant set could not be fully restored (step 3: variants_normalize)."];
+    Object.assign(client, { takeRestoreWarnings: () => pending.splice(0) });
+    const session = new Session(client);
+    await session.loadText("a.fasta", ">a\nACGT\n");
+    await session.cancel();
+    expect(session.notices).toEqual([
+      { level: "warning", text: "The variant set could not be fully restored (step 3: variants_normalize)." },
+    ]);
+    await session.cancel();
+    expect(session.notices).toHaveLength(1);
+  });
+
   it("after a failed restore the store is empty like the engine", async () => {
     const client = fakeClient();
     const session = new Session(client);
@@ -318,6 +332,38 @@ describe("Session concurrency and cancel", () => {
     expect(session.records).toEqual([]);
     expect(session.selected).toBeNull();
     expect(session.notices.some((n) => n.text === "restore failed")).toBe(true);
+  });
+});
+
+describe("Session: report texts kept in the worker", () => {
+  it("assembles a report from its windows; a failing window gives null with an ERROR", async () => {
+    const full = "x".repeat(20_000) + "y".repeat(20_000) + "z".repeat(7);
+    const calls: Record<string, unknown>[] = [];
+    let failAt: number | null = null;
+    const client = {
+      async call(fn: string, args: Record<string, unknown> = {}) {
+        if (fn === "session_report" || fn === "result_json") {
+          return { filename: "synapse_report.json", text_result_id: "session_report-3", text: { total: full.length, first: full.slice(0, 20_000) } };
+        }
+        if (fn === "text_window") {
+          calls.push(args);
+          if (failAt === args.start) throw new EngineError("input", "No result with id session_report-3.");
+          const start = args.start as number;
+          return { start, text: full.slice(start, start + (args.length as number)), total_length: full.length };
+        }
+        throw new Error(`unexpected ${fn}`);
+      },
+      cancel: async () => undefined,
+      setRestoreState: () => undefined,
+    };
+    const session = new Session(client);
+    const file = await session.sessionReport("json");
+    expect(file).toEqual({ filename: "synapse_report.json", text: full });
+    expect(calls.map((c) => [c.field, c.start, c.length])).toEqual([["text", 20_000, 20_000], ["text", 40_000, 20_000]]);
+    expect((await session.resultJson("protein-1"))?.text).toBe(full);
+    failAt = 40_000;
+    expect(await session.sessionReport("md")).toBeNull();
+    expect(session.notices.at(-1)).toEqual({ level: "error", text: "No result with id session_report-3." });
   });
 });
 
