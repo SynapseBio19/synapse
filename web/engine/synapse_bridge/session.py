@@ -26,6 +26,11 @@ PASTED_HEADER = ">pasted-sequence\n"
 _upload_counter = itertools.count(1)
 
 
+def new_variant_set() -> dict:
+    """An empty variant workspace (the terminal's `working`, `metadata`, `sample_names`, `last_filter_result`)."""
+    return {"variants": [], "metadata": [], "samples": [], "filtered": None, "log": []}
+
+
 @dataclass
 class Session:
     records: list[SequenceRecord] = field(default_factory=list)
@@ -47,6 +52,9 @@ class Session:
     counter: int = 0
     # Types declared by the user for AMBIGUOUS records, by record index.
     declared: dict[int, str] = field(default_factory=dict)
+    # The Variants workspace: it belongs to the session, not to a record, so a record switch keeps it. `log` holds the
+    # state-changing calls (`{op, args}`, JSON-safe) that rebuild it on restore (modules_variant.py).
+    variant_set: dict = field(default_factory=new_variant_set)
 
 
 session = Session()
@@ -420,6 +428,7 @@ def session_state() -> dict:
         "selected_orf_key": session.selected_orf_key,
         "params": to_jsonable(session.params),
         "declared": {str(index): declared for index, declared in session.declared.items()},
+        "variant_set": {"log": list(session.variant_set["log"])},
     }
 
 
@@ -451,6 +460,10 @@ def restore(state: dict) -> dict:
                 warnings.append(f"The selected ORF {key} was not found again with the stored parameters.")
     for module, module_params in params.items():
         session.params.setdefault(module, dict(module_params))
+    # Last: the replay may map variants onto the selected record's pipeline.
+    from . import modules_variant
+
+    warnings.extend(modules_variant.replay((state.get("variant_set") or {}).get("log")))
     return {
         # Taken after the declarations, so a declared type is part of the record infos.
         "records": [_record_info(index, record) for index, record in enumerate(session.records)],

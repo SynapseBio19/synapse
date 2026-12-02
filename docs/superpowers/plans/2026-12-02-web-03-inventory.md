@@ -112,3 +112,135 @@ Affected codons = `len(affected_codons)`, Frameshift, Frameshift position, Prema
 Per test: name and PASS / FAIL, then "<passed>/<total> tests passed." Source: the dict returned by
 `analyses.mutation.run_mutation_self_test()` (name -> bool, in the engine's order); the bridge returns
 `{"tests": [{name, passed}], "passed", "total"}`. Action: none.
+
+## Variant
+
+Terminal entry: `ui/variant_analysis_menu.py` `run_variant_analysis_ui` (line 162), reached from the mutation menu with
+`name = f"Variant Analysis - {header}"` (`ui/mutation_menu.py` line 708). The terminal keeps a working set between its twelve
+menu choices; the bridge (`web/engine/synapse_bridge/modules_variant.py`) keeps the same set in `session.variant_set`
+(`variants`, `metadata`, `samples`, `filtered`, `log`) and calls the engine in the terminal's order (lines 214-425). Three new
+`core.api` wrappers carry the engine calls the terminal makes without one: `analyze_variants` (module `variant`),
+`compare_variant_sets` (module `variant_comparison`), `export_variants` (`variants_to_vcf` / `variants_to_tsv`). Filtering
+already has `api.filter_variants`. Statistics and cohort are `calculate_variant_statistics` / `calculate_cohort_summary`
+called as the terminal calls them (public `analyses.variant_analysis` functions).
+
+Positions: a variant's `position` is the VCF's 1-based position on its contig; `end_position` is 1-based inclusive
+(`position + len(reference) - 1`). Both are shown as they are; the page only groups digits.
+
+### Differences from the terminal (intended)
+
+| Terminal | Web | Why |
+|---|---|---|
+| Reads a path, or pasted lines ended by an empty line (`_load_vcf_text_interactive`). | `variants_load(filename, text, split_multiallelic=True)`: the text is written to a temporary file and read by `parse_vcf_file(path, split_multiallelic=..., skipped=...)` (as `session._load` does for FASTA). A `.gz` name is the input error "Unzip the .vcf.gz file first; the web app reads uncompressed VCF text."; empty text is "No VCF text supplied." | The browser has no file path; a compressed file cannot be opened from text. |
+| Prompts for a contig (`_prompt_contig_reference`) with the loaded Synapse sequence. | `variants_normalize(contig)`: the selected record's `pipeline.context.sequence` (RNA records are already in the DNA alphabet there). `None` or empty means "Enter = none". The terminal's two NOTEs are returned in `notes`: no sequence ("No Synapse sequence loaded: variants are trimmed only (no REF check, no repeat shift).") and a contig not in the VCF ("Contig '<c>' is not in the VCF; no mapping used."). | The page has no prompt; the answers are the arguments. |
+| Choice 4 asks five questions, then `VariantFilter(...)`. | `variants_filter(criteria)`: a dict of `VariantFilter` fields (a list stands for each set field); an unknown key is an input error naming it; the call is `api.filter_variants`. | All fourteen fields are reachable; the terminal asks five. |
+| Choice 7 reads pasted lines and `parse_vcf`. | `variants_compare(filename, text)`: the same parse as the load (`.gz` refused, empty text "No second VCF set supplied."); neither set changes. | As the load. |
+| Choices 9 and 10 write `synapse_variants.vcf/.tsv` (or a typed name) to disk. | `variants_export(fmt)` returns `{filename: "synapse_variants.vcf" / ".tsv", text}`; the page saves it from the text. | Downloads are made in the page from engine text. |
+| Choices 6 and 11 print the report to the screen. | The analysis view is what every call returns; `variants_report()` returns the report text of `build_variant_report(result, max_variants=100)` as `{"total", "first"}` + `text_window` (field `report_text`). | Long text stays in the worker. |
+| `refresh_result()` runs after a load, an added variant, a normalization, and at choices 6 and 11; it stores `last_result.to_dict()` under "variant". | The analysis runs after a load, an added variant and a normalization, and again only when the session dropped the result (a record switch). The engine's `AnalysisResult` is stored in the pipeline of the selected record when there is one (the terminal: when it has a pipeline). Choices 6 and 11 return the current analysis; an unchanged set gives the same analysis. | Re-running on an unchanged set would only repeat the engine's in-place annotation (`validation_warnings`). |
+| After a record switch a new sequence has no mapped variants. | The workspace belongs to the session and survives a switch; the new pipeline's `mapped_variants` is empty until the set is normalized against it again. | As the terminal's new sequence. |
+
+### Added to the view (not an engine field)
+
+| Added value | Source | Why |
+|---|---|---|
+| `variants[*].text` (analysis, filter, comparison) | `format_variant(variant)`, the terminal's one line (`chrom:pos ref>alt [type] QUAL=q`) | The page shows the engine's own string. |
+| `failed[*].reasons` (filter) | `VariantFilterResult.reasons[variant.key]` | The terminal prints the reasons under each failed variant. |
+| `notes` (load, normalize) | the terminal's NOTE sentences, without the word NOTE | The page shows them as NOTE notices. |
+
+### Large fields replaced in the view
+
+Lists, as `{"total": n, "first": [≤ 500 items]}`, read through `page(result_id, <field>, offset, limit)` (served from
+`session.extras`): analysis `variants`, `cohort_summary.variant_prevalence` (as `[key, count]` pairs; the engine's key is
+`str((chromosome, position, reference, alternative))`), `cohort_summary.sample_summaries`; filter `passed`, `failed`;
+comparison `only_in_left`, `only_in_right`, `shared`. The report text as `{"total", "first": [≤ 500 characters]}` + `text_window`.
+
+### Own fields of each call (beside the analysis view's keys)
+
+`variants_load`: `loaded`, `reference_only`, `notes`. `variants_add`: `added`. `variants_normalize`: `reference_check`
+(`{checked, mismatched, not_checked}` of `check_reference_alleles`, or `null`), `with_reference`, `without_reference`,
+`mapped_contig`, `notes`. `variants_filter`: `filter` (a ResultView of `variant_filter`). `variants_statistics`: `statistics`.
+`variants_cohort`: `cohort`. `variants_compare`: `comparison` (a ResultView of `variant_comparison`). `variants_export`: `filename`,
+`text`. `variants_report`: `report` (`{result_id, text}`). `variants_analyze`: none. With no variants (a VCF without variants)
+the view's `result_id` and `data` are `null`; every call but load, add and self-test is the input error "No variants loaded."
+
+### Replay log
+
+`session_state()` adds `"variant_set": {"log": [...]}`: the calls that change the set (`variants_load` with its VCF text,
+`variants_add`, `variants_normalize`, `variants_filter`), each `{op, args}` with the original arguments, appended on success.
+Calls that only read the set (statistics, cohort, compare, export, report, self-test, analyze) are not logged: replaying them
+changes nothing and would store every VCF text of a comparison again. `restore` replays the log after the records, the
+selected record and the selected ORF; a step that fails stops the replay with WARNING "The variant set could not be fully
+restored (step N: <op>)." (N counts from 1).
+
+### 1 Load VCF
+
+| Value shown | Source | Base / unit | Action |
+|---|---|---|---|
+| "Loaded N variant(s)." | `len(variants)` after `parse_vcf_file` | count | `loaded` |
+| NOTE "N record(s) without an ALT allele ..." | `len(skipped)` of `parse_vcf_file(path, skipped=...)` | count | `reference_only`, `notes` |
+
+### 2 Add Variant Manually
+
+| Value shown | Source | Base / unit | Action |
+|---|---|---|---|
+| Added | `format_variant(variant)` | position 1-based (VCF) | `added` |
+
+Fields (`_prompt_variant`): chromosome/contig, position (whole number), reference allele, alternative allele, quality (empty =
+unknown); `filter_status="UNFILTERED"`.
+
+### 3 Normalize Variants
+
+| Value shown | Source | Base / unit | Action |
+|---|---|---|---|
+| "REF check against the loaded sequence: C checked, M mismatch(es), U not checked." | `check_reference_alleles(...)["checked" / "mismatched" / "not_checked"]` | count | `reference_check` |
+| "Normalized N variant(s): A with a reference sequence ..., B without one ..." | `len(working) - B`, `B` = count of REFERENCE_CONTIG_NOT_FOUND in `validation_flags` | count | `with_reference`, `without_reference` |
+| NOTE "The variants of <contig> are kept for this sequence ..." | `context.set_mapped_variants(contig, working)` | contig name | `mapped_contig`, `notes` |
+
+### 4 Filter Variants
+
+| Value shown | Source | Base / unit | Action |
+|---|---|---|---|
+| Passed, Failed | `len(passed)`, `len(failed)` of `VariantFilterResult` | count | `filter.data.passed.total`, `filter.data.failed.total` |
+| FILTER FAILURES: each failed variant, then its reasons | `format_variant(v)`, `reasons[v.key]` | text | `failed[*].text`, `failed[*].reasons` |
+
+### 5 Variant Statistics (`calculate_variant_statistics`)
+
+Total (`total_variants`), Unique, SNVs, MNVs, Insertions, Deletions, Indels, Missing QUAL, Mean QUAL (2 decimals), Mean AF and
+Median AF (5 decimals), Rare variants, Genes affected, Chromosomes (`chromosomes_affected`), Transitions, Transversions, Ti/Tv
+ratio (3 decimals; `inf` for infinity, `.` for none). Counts are counts; an absent value is `null` (the engine's `None`); infinity
+arrives as the text "Infinity" (`to_jsonable`). Action: `statistics`; the page only formats.
+
+### 6 Analyze Variants and 11 Full Variant Report (`build_variant_report(result, max_variants=100)`)
+
+Everything of the report, from `data` of the analysis: Analysis (`name`), Total / Unique variants, VARIANT TYPES (SNVs, MNVs,
+Insertions, Deletions, Indels, Complex, Symbolic), QUALITY (PASS = `passed_filters`, Failed filters, Not filtered = `unfiltered`,
+Missing QUAL, Mean / Median / Min / Max QUAL), ALLELE FREQUENCY (Mean, Median, Rare), ANNOTATION (Genes affected, Chromosomes),
+CONSEQUENCES (`consequence_counts`, by count then name), SUBSTITUTION SPECTRUM (Transitions, Transversions, Ti/Tv), VARIANTS (the
+first 100: number, `format_variant`, Gene, Consequence, Protein change; then "... N additional variants omitted."), COHORT
+(Samples, Shared, Private) when a cohort exists, NOTES. Source: `data.statistics`, `data.variants`, `data.cohort_summary`,
+`data.notes`. Action: the analysis view; the report's own text from `variants_report`.
+
+### 7 Compare Variant Sets (`api.compare_variant_sets`)
+
+| Value shown | Source | Base / unit | Action |
+|---|---|---|---|
+| Left variants, Right variants, Shared variants | `left_count`, `right_count`, `shared_count` | count of distinct (CHROM, POS, REF, ALT) | none |
+| Jaccard similarity (4 decimals) | `jaccard_similarity` | 0 to 1 | none |
+| Only in current set / only in second set | `only_in_left`, `only_in_right` (and `shared`) | `format_variant` lines | paged lists |
+
+### 8 Cohort / Sample Analysis (`calculate_cohort_summary`)
+
+Samples (`sample_count`), Shared variants, Private variants, then per sample: called (`called_variants`), het
+(`heterozygous_calls`), hom_alt (`homozygous_alt_calls`), missing (`missing_calls`), alt_alleles (`allele_count`).
+Action: `cohort`.
+
+### 9 Export VCF and 10 Export TSV
+
+Text of `variants_to_vcf(working, metadata=metadata, sample_names=samples)` and `variants_to_tsv(working)`; the file name is the
+terminal's default `synapse_variants.vcf` / `.tsv`. The export is of the working set, not of the filter view. Action: `filename`, `text`.
+
+### 12 Run Variant Self-Test (`run_variant_analysis_self_test`)
+
+Per test: name and PASS / FAIL, then "<passed>/<total> tests passed." Source: the dict `name -> bool`, in the engine's order; the
+bridge returns `{"tests": [{name, passed}], "passed", "total"}`. Action: none.

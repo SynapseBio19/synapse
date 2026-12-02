@@ -8,6 +8,7 @@ from . import modules_protein  # noqa: F401 - registers the Protein module funct
 from . import modules_restriction  # noqa: F401 - registers the Restriction & cloning functions
 from . import modules_primer  # noqa: F401 - registers the Primer functions
 from . import modules_mutation  # noqa: F401 - registers the Mutation functions
+from . import modules_variant  # noqa: F401 - registers the Variants functions
 from . import digests  # noqa: F401 - registers result_digest (browser identity test)
 from .dispatch import handle, register
 from .views import result_view

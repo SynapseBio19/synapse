@@ -1,0 +1,542 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The Variants bridge: the terminal's variant menu (ui/variant_analysis_menu.py), the engine's data.
+
+Every bridge function is compared with the `core.api` / engine call the terminal makes for the same input, in the
+terminal's order. Expected values come from direct engine calls, never from typed numbers.
+"""
+
+import hashlib
+import json
+import unittest
+from pathlib import Path
+
+from analyses import variant_analysis as V
+from analyses.variant_analysis import (build_variant_report, calculate_cohort_summary, calculate_variant_statistics,
+                                       check_reference_alleles, format_variant, normalize_variants,
+                                       run_variant_analysis_self_test, synchronize_variant_fields)
+from core import api
+from core.report import canonical_json, to_jsonable
+from synapse_bridge import session as session_module
+from synapse_bridge.dispatch import REGISTRY
+from tests.test_restriction_module import PUC19, call, error_of, start
+
+ROOT = Path(__file__).resolve().parents[3]
+VCF_FILE = ROOT / "analyses" / "test_variants.vcf"
+SHOWN = 500
+CONTIG = "pUC19"
+NO_VARIANTS = "No variants loaded."
+GZ = "Unzip the .vcf.gz file first; the web app reads uncompressed VCF text."
+NO_SEQUENCE = "No Synapse sequence loaded: variants are trimmed only (no REF check, no repeat shift)."
+VIEW_KEYS = ("result_id", "module", "parameters", "warnings", "limitations", "input_sha256", "input_description",
+             "synapse_version", "python_version", "created_at", "data")
+CALLS = ("variants_load", "variants_add", "variants_normalize", "variants_filter", "variants_statistics",
+         "variants_cohort", "variants_compare", "variants_export", "variants_report", "variants_self_test",
+         "variants_analyze")
+
+
+def vcf_text():
+    return VCF_FILE.read_text(encoding="utf-8")
+
+
+def engine_variants(text=None):
+    """The terminal's load: parse, then synchronize."""
+    parsed, metadata, samples = V.parse_vcf(vcf_text() if text is None else text)
+    return synchronize_variant_fields(parsed), metadata, samples
+
+
+def record_sequence():
+    return api.load_records(str(PUC19))[0].sequence
+
+
+def pileup_vcf():
+    """A VCF on the pUC19 contig whose REF alleles are read from the record itself (one of them is wrong), plus a
+    variant on a contig the record does not have."""
+    sequence = record_sequence()
+    wrong = "A" if sequence[19] != "A" else "C"
+    other = {"A": "C", "C": "G", "G": "T", "T": "A"}
+    rows = [
+        (CONTIG, 10, sequence[9], other[sequence[9]]),
+        (CONTIG, 20, wrong, other[wrong]),
+        (CONTIG, 30, sequence[29:32], sequence[29]),
+        ("other", 5, "A", "G"),
+    ]
+    lines = ["##fileformat=VCFv4.3", "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO"]
+    lines += [f"{c}\t{p}\t.\t{r}\t{a}\t50\tPASS\t." for c, p, r, a in rows]
+    return "\n".join(lines) + "\n"
+
+
+def items_of(variants):
+    return [{**to_jsonable(v), "text": format_variant(v)} for v in variants]
+
+
+def without_text(items):
+    return [{key: value for key, value in item.items() if key != "text"} for item in items]
+
+
+def shaped_analysis(result_data):
+    """The view's data as the bridge shapes it, minus the per-variant `text` the bridge adds."""
+    shown = to_jsonable(result_data)
+    shown["variants"] = {"total": len(shown["variants"]), "first": shown["variants"][:SHOWN]}
+    cohort = shown["cohort_summary"]
+    prevalence = [[key, count] for key, count in cohort["variant_prevalence"].items()]
+    cohort["variant_prevalence"] = {"total": len(prevalence), "first": prevalence[:SHOWN]}
+    cohort["sample_summaries"] = {"total": len(cohort["sample_summaries"]),
+                                  "first": cohort["sample_summaries"][:SHOWN]}
+    return shown
+
+
+def view_data(view):
+    shown = json.loads(json.dumps(view["data"]))
+    shown["variants"]["first"] = without_text(shown["variants"]["first"])
+    return shown
+
+
+def workspace_digest():
+    workspace = session_module.session.variant_set
+    payload = {"variants": to_jsonable(workspace["variants"]), "metadata": workspace["metadata"],
+               "samples": workspace["samples"], "filtered": to_jsonable(workspace["filtered"]),
+               "log": workspace["log"]}
+    return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+
+
+def begin(selected=False):
+    """An empty variant workspace, with pUC19 selected or no record at all."""
+    if selected:
+        start()
+    else:
+        session_module.reset()
+
+
+def loaded(selected=False, text=None):
+    begin(selected)
+    return call("variants_load", filename="test_variants.vcf", text=vcf_text() if text is None else text)
+
+
+class RegistrationTests(unittest.TestCase):
+    def test_functions_are_registered(self):
+        for name in CALLS:
+            self.assertIn(name, REGISTRY)
+
+    def test_every_call_but_load_add_and_self_test_needs_variants(self):
+        begin()
+        for name, args in (("variants_normalize", {"contig": None}), ("variants_filter", {"criteria": {}}),
+                           ("variants_statistics", {}), ("variants_cohort", {}),
+                           ("variants_compare", {"filename": "b.vcf", "text": vcf_text()}),
+                           ("variants_export", {"fmt": "vcf"}), ("variants_report", {}), ("variants_analyze", {})):
+            with self.subTest(call=name):
+                error = error_of(name, **args)
+                self.assertEqual((error["kind"], error["message"]), ("input", NO_VARIANTS))
+        self.assertTrue(call("variants_self_test")["total"])
+
+
+class LoadTests(unittest.TestCase):
+    def test_data_equals_the_engines_analysis(self):
+        view = loaded()
+        variants, metadata, samples = engine_variants()
+        expected = api.analyze_variants(variants, name="Variant Analysis")
+        json.dumps(view)
+        for key in VIEW_KEYS:
+            self.assertIn(key, view)
+        self.assertEqual(view["module"], "variant")
+        self.assertEqual(view["parameters"], to_jsonable(expected.parameters))
+        self.assertEqual(view_data(view), shaped_analysis(expected.data))
+        self.assertEqual(view["data"]["variants"]["first"], items_of(expected.data.variants)[:SHOWN])
+        self.assertEqual(view["loaded"], len(variants))
+        self.assertEqual(view["reference_only"], 0)
+        self.assertEqual(view["notes"], [])
+        workspace = session_module.session.variant_set
+        self.assertEqual(to_jsonable(workspace["variants"]), to_jsonable(variants))
+        self.assertEqual(workspace["metadata"], metadata)
+        self.assertEqual(workspace["samples"], samples)
+
+    def test_the_file_text_goes_through_parse_vcf_file(self):
+        view = loaded()
+        parsed, _, _ = V.parse_vcf_file(str(VCF_FILE))
+        self.assertEqual(view["loaded"], len(parsed))
+
+    def test_name_follows_the_selected_record(self):
+        view = loaded(selected=True)
+        header = session_module.session.pipeline.context.header
+        self.assertEqual(view["data"]["name"], f"Variant Analysis - {header}")
+        self.assertEqual(view["input_description"], f"Variant Analysis - {header}")
+        self.assertIn("variant", session_module.session.pipeline.results)
+
+    def test_split_multiallelic_is_passed_on(self):
+        text = "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nc1\t5\t.\tA\tG,T\t10\tPASS\t.\n"
+        split = loaded(text=text)
+        kept = call("variants_load", filename="m.vcf", text=text, split_multiallelic=False)
+        expected_split = V.parse_vcf(text, split_multiallelic=True)[0]
+        expected_kept = V.parse_vcf(text, split_multiallelic=False)[0]
+        self.assertEqual(split["loaded"], len(expected_split))
+        self.assertEqual(kept["loaded"], len(expected_kept))
+        self.assertNotEqual(len(expected_split), len(expected_kept))
+
+    def test_reference_only_records_give_the_terminals_note(self):
+        text = vcf_text() + "chr1\t500\t.\tA\t.\t.\t.\t.\n"
+        skipped = []
+        V.parse_vcf(text, skipped=skipped)
+        self.assertTrue(skipped)
+        view = loaded(text=text)
+        self.assertEqual(view["reference_only"], len(skipped))
+        self.assertEqual(view["notes"], [f"{len(skipped)} record(s) without an ALT allele (ALT '.', "
+                                         "reference-only sites) are not variants and were not loaded."])
+
+    def test_gz_names_are_refused_in_words(self):
+        begin()
+        error = error_of("variants_load", filename="calls.vcf.gz", text="x")
+        self.assertEqual((error["kind"], error["message"]), ("input", GZ))
+        self.assertEqual(session_module.session.variant_set["log"], [])
+
+    def test_empty_and_malformed_text_are_input_errors(self):
+        begin()
+        self.assertEqual(error_of("variants_load", filename="a.vcf", text="  \n")["message"], "No VCF text supplied.")
+        malformed = "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nc1\tx\t.\tA\tG\t1\tPASS\t.\n"
+        with self.assertRaises(ValueError) as caught:
+            V.parse_vcf(malformed)
+        error = error_of("variants_load", filename="a.vcf", text=malformed)
+        self.assertEqual((error["kind"], error["message"]), ("input", str(caught.exception)))
+        self.assertEqual(session_module.session.variant_set["variants"], [])
+
+    def test_a_load_replaces_the_set_and_the_filter(self):
+        loaded()
+        call("variants_filter", criteria={"minimum_quality": 90})
+        self.assertIsNotNone(session_module.session.variant_set["filtered"])
+        view = call("variants_load", filename="b.vcf", text=pileup_vcf())
+        self.assertEqual(view["loaded"], len(V.parse_vcf(pileup_vcf())[0]))
+        self.assertIsNone(session_module.session.variant_set["filtered"])
+        self.assertEqual([step["op"] for step in session_module.session.variant_set["log"]],
+                         ["variants_load", "variants_filter", "variants_load"])
+
+
+class AddTests(unittest.TestCase):
+    def test_add_equals_the_terminals_prompt_variant(self):
+        loaded()
+        view = call("variants_add", chromosome="chr3", position=77, reference="a", alternative="g", quality=12.5)
+        variants, _, _ = engine_variants()
+        variant = V.Variant(chromosome="chr3", position=77, reference="a", alternative="g", quality=12.5,
+                            filter_status="UNFILTERED")
+        variants = synchronize_variant_fields(variants + [variant])
+        expected = api.analyze_variants(variants, name="Variant Analysis")
+        self.assertEqual(view_data(view), shaped_analysis(expected.data))
+        self.assertEqual(view["added"], format_variant(variant))
+        self.assertEqual(view["data"]["variants"]["total"], len(variants))
+
+    def test_add_to_an_empty_set_and_unknown_quality(self):
+        begin()
+        view = call("variants_add", chromosome="c", position=1, reference="A", alternative="T")
+        self.assertEqual(view["data"]["variants"]["total"], 1)
+        self.assertIsNone(session_module.session.variant_set["variants"][0].quality)
+
+    def test_bad_fields_are_input_errors_and_change_nothing(self):
+        loaded()
+        before = workspace_digest()
+        for args in ({"chromosome": "c", "position": "7", "reference": "A", "alternative": "T"},
+                     {"chromosome": "c", "position": 7.5, "reference": "A", "alternative": "T"},
+                     {"chromosome": "c", "position": True, "reference": "A", "alternative": "T"},
+                     {"chromosome": "c", "position": 0, "reference": "A", "alternative": "T"},
+                     {"chromosome": "", "position": 3, "reference": "A", "alternative": "T"},
+                     {"chromosome": "c", "position": 3, "reference": "", "alternative": "T"},
+                     {"chromosome": "c", "position": 3, "reference": "A", "alternative": "T", "quality": "high"}):
+            with self.subTest(args=args):
+                self.assertEqual(error_of("variants_add", **args)["kind"], "input")
+        self.assertEqual(workspace_digest(), before)
+        self.assertEqual(error_of("variants_add", chromosome="c", position="7", reference="A",
+                                  alternative="T")["message"], "Position must be an integer.")
+
+
+class NormalizeTests(unittest.TestCase):
+    def test_none_trims_only_and_without_a_record_notes_it(self):
+        loaded()
+        view = call("variants_normalize", contig=None)
+        variants, _, _ = engine_variants()
+        expected = synchronize_variant_fields(normalize_variants(variants, contig_references={}))
+        self.assertEqual(to_jsonable(session_module.session.variant_set["variants"]), to_jsonable(expected))
+        self.assertIsNone(view["reference_check"])
+        self.assertIsNone(view["mapped_contig"])
+        self.assertEqual(view["notes"], [NO_SEQUENCE])
+        without = sum("REFERENCE_CONTIG_NOT_FOUND" in v.annotation.get("validation_flags", []) for v in expected)
+        self.assertEqual((view["with_reference"], view["without_reference"]), (len(expected) - without, without))
+
+    def test_none_with_a_record_trims_only_without_a_note(self):
+        loaded(selected=True)
+        view = call("variants_normalize", contig=None)
+        self.assertIsNone(view["reference_check"])
+        self.assertEqual(view["notes"], [])
+        self.assertIsNone(session_module.session.pipeline.context.mapped_variants)
+
+    def test_a_contig_not_in_the_vcf_is_noted_and_only_trims(self):
+        loaded(selected=True)
+        view = call("variants_normalize", contig="nowhere")
+        self.assertEqual(view["notes"], ["Contig 'nowhere' is not in the VCF; no mapping used."])
+        self.assertIsNone(view["reference_check"])
+        self.assertIsNone(view["mapped_contig"])
+        self.assertIsNone(session_module.session.pipeline.context.mapped_variants)
+
+    def test_a_contig_of_the_vcf_checks_ref_and_maps_the_variants(self):
+        loaded(selected=True, text=pileup_vcf())
+        view = call("variants_normalize", contig=CONTIG)
+        sequence = session_module.session.pipeline.context.sequence
+        variants, _, _ = engine_variants(pileup_vcf())
+        check = check_reference_alleles(variants, {CONTIG: sequence})
+        expected = synchronize_variant_fields(normalize_variants(variants, contig_references={CONTIG: sequence}))
+        self.assertEqual(view["reference_check"], {key: check[key] for key in ("checked", "mismatched", "not_checked")})
+        self.assertTrue(view["reference_check"]["mismatched"])
+        self.assertEqual(view["mapped_contig"], CONTIG)
+        self.assertEqual(to_jsonable(session_module.session.variant_set["variants"]), to_jsonable(expected))
+        without = sum("REFERENCE_CONTIG_NOT_FOUND" in v.annotation.get("validation_flags", []) for v in expected)
+        self.assertEqual((view["with_reference"], view["without_reference"]), (len(expected) - without, without))
+        self.assertTrue(without)
+        mapped = session_module.session.pipeline.context.mapped_variants
+        self.assertEqual(mapped["contig"], CONTIG)
+        self.assertEqual(to_jsonable(mapped["variants"]), to_jsonable([v for v in expected if v.chromosome == CONTIG]))
+        self.assertEqual(view["notes"], [f"The variants of {CONTIG} are kept for this sequence; later primer and "
+                                         "guide designs on it are checked against them."])
+        # The refreshed view is the analysis of the normalized set.
+        self.assertEqual(view_data(view), shaped_analysis(
+            api.analyze_variants(expected, name=f"Variant Analysis - {session_module.session.pipeline.context.header}").data))
+
+    def test_normalize_resets_the_filter(self):
+        loaded(selected=True)
+        call("variants_filter", criteria={})
+        call("variants_normalize", contig=None)
+        self.assertIsNone(session_module.session.variant_set["filtered"])
+
+    def test_a_record_switch_keeps_the_set_but_not_the_mapping(self):
+        loaded(selected=True, text=pileup_vcf())
+        call("variants_normalize", contig=CONTIG)
+        before = to_jsonable(session_module.session.variant_set["variants"])
+        call("select_record", index=0)
+        self.assertEqual(to_jsonable(session_module.session.variant_set["variants"]), before)
+        self.assertIsNone(session_module.session.pipeline.context.mapped_variants)
+        # The page still gets a view of the set (the results of the old record are gone).
+        view = call("variants_analyze")
+        self.assertEqual(view["data"]["variants"]["total"], len(before))
+
+
+class FilterTests(unittest.TestCase):
+    def test_filter_equals_the_engine_and_is_kept(self):
+        loaded()
+        criteria = {"minimum_quality": 90, "require_pass": True, "chromosomes": ["chr1", "chr2"]}
+        view = call("variants_filter", criteria=criteria)
+        variants, _, _ = engine_variants()
+        expected = api.filter_variants(variants, minimum_quality=90, require_pass=True, chromosomes={"chr1", "chr2"})
+        shown = view["filter"]
+        json.dumps(view)
+        self.assertEqual(shown["module"], "variant_filter")
+        self.assertEqual(shown["data"]["passed"]["total"], len(expected.data.passed))
+        self.assertEqual(shown["data"]["failed"]["total"], len(expected.data.failed))
+        self.assertEqual(without_text(shown["data"]["passed"]["first"]), to_jsonable(expected.data.passed))
+        failed = shown["data"]["failed"]["first"]
+        self.assertEqual([item["text"] for item in failed], [format_variant(v) for v in expected.data.failed])
+        self.assertEqual([item["reasons"] for item in failed],
+                         [expected.data.reasons.get(v.key, []) for v in expected.data.failed])
+        self.assertEqual(shown["warnings"], to_jsonable(expected.warnings))
+        self.assertEqual(to_jsonable(session_module.session.variant_set["filtered"]), to_jsonable(expected.data))
+        self.assertEqual(session_module.session.variant_set["log"][-1],
+                         {"op": "variants_filter", "args": {"criteria": criteria}})
+        # The lists page like any result list.
+        page = call("page", result_id=shown["result_id"], field="failed", offset=0, limit=2)
+        self.assertEqual(page["total"], len(expected.data.failed))
+        self.assertEqual(page["items"][0]["text"], format_variant(expected.data.failed[0]))
+
+    def test_an_empty_criteria_object_is_the_engines_default_filter(self):
+        loaded()
+        view = call("variants_filter", criteria={})
+        variants, _, _ = engine_variants()
+        self.assertEqual(view["filter"]["data"]["passed"]["total"], len(api.filter_variants(variants).data.passed))
+
+    def test_unknown_key_is_an_input_error_naming_it(self):
+        loaded()
+        error = error_of("variants_filter", criteria={"minimum_qualty": 5})
+        self.assertEqual(error["kind"], "input")
+        self.assertIn("minimum_qualty", error["message"])
+
+    def test_wrong_types_are_input_errors(self):
+        loaded()
+        for criteria in ({"minimum_quality": "high"}, {"require_pass": 1}, {"chromosomes": "chr1"},
+                         {"genes": [1]}, {"minimum_allele_count": 1.5}, [], "x"):
+            with self.subTest(criteria=criteria):
+                self.assertEqual(error_of("variants_filter", criteria=criteria)["kind"], "input")
+        self.assertIsNone(session_module.session.variant_set["filtered"])
+
+
+class AnalysisCallsTests(unittest.TestCase):
+    def test_statistics_equal_the_engines_for_the_working_set(self):
+        view = loaded()
+        shown = call("variants_statistics")
+        variants, _, _ = engine_variants()
+        self.assertEqual(shown["statistics"], to_jsonable(calculate_variant_statistics(variants)))
+        self.assertEqual(shown["result_id"], view["result_id"])
+        self.assertEqual(shown["data"], view["data"])
+
+    def test_cohort_equals_the_engines_for_the_working_set(self):
+        loaded()
+        shown = call("variants_cohort")
+        variants, _, _ = engine_variants()
+        expected = to_jsonable(calculate_cohort_summary(variants))
+        prevalence = [[key, count] for key, count in expected["variant_prevalence"].items()]
+        expected["variant_prevalence"] = {"total": len(prevalence), "first": prevalence[:SHOWN]}
+        expected["sample_summaries"] = {"total": len(expected["sample_summaries"]),
+                                        "first": expected["sample_summaries"][:SHOWN]}
+        self.assertEqual(shown["cohort"], expected)
+
+    def test_compare_equals_the_engine_and_leaves_the_set(self):
+        loaded()
+        before = workspace_digest()
+        right_text = pileup_vcf() + "chr1\t100\t.\tG\tA\t100.0\tPASS\tAF=0.1\n"
+        view = call("variants_compare", filename="second.vcf", text=right_text)
+        left, _, _ = engine_variants()
+        right = V.parse_vcf(right_text)[0]
+        expected = api.compare_variant_sets(left, right)
+        shown = view["comparison"]
+        json.dumps(view)
+        self.assertEqual(shown["module"], "variant_comparison")
+        for name in ("left_count", "right_count", "shared_count", "jaccard_similarity"):
+            self.assertEqual(shown["data"][name], getattr(expected.data, name))
+        for name in ("only_in_left", "only_in_right", "shared"):
+            listed = getattr(expected.data, name)
+            self.assertEqual(shown["data"][name]["total"], len(listed))
+            self.assertEqual(shown["data"][name]["first"], items_of(listed)[:SHOWN])
+        self.assertTrue(expected.data.shared_count)
+        self.assertEqual(workspace_digest(), before)
+        page = call("page", result_id=shown["result_id"], field="only_in_right", offset=0, limit=SHOWN)
+        self.assertEqual(page["items"], items_of(expected.data.only_in_right))
+
+    def test_compare_refusals(self):
+        loaded()
+        self.assertEqual(error_of("variants_compare", filename="s.vcf.gz", text="x")["message"], GZ)
+        self.assertEqual(error_of("variants_compare", filename="s.vcf", text="")["message"],
+                         "No second VCF set supplied.")
+
+    def test_export_texts_equal_the_engines(self):
+        loaded()
+        variants, metadata, samples = engine_variants()
+        vcf = call("variants_export", fmt="vcf")
+        self.assertEqual(vcf["filename"], "synapse_variants.vcf")
+        self.assertEqual(vcf["text"], api.export_variants(variants, "vcf", metadata=metadata, sample_names=samples))
+        tsv = call("variants_export", fmt="tsv")
+        self.assertEqual(tsv["filename"], "synapse_variants.tsv")
+        self.assertEqual(tsv["text"], api.export_variants(variants, "tsv"))
+        self.assertEqual(error_of("variants_export", fmt="json")["kind"], "input")
+
+    def test_export_follows_the_normalized_set_not_the_filter(self):
+        loaded(selected=True, text=pileup_vcf())
+        call("variants_normalize", contig=CONTIG)
+        call("variants_filter", criteria={"minimum_quality": 1000})
+        shown = call("variants_export", fmt="tsv")
+        self.assertEqual(shown["text"], api.export_variants(session_module.session.variant_set["variants"], "tsv"))
+
+    def test_report_is_the_engines_text_paged(self):
+        view = loaded()
+        shown = call("variants_report")
+        variants, _, _ = engine_variants()
+        text = build_variant_report(api.analyze_variants(variants, name="Variant Analysis").data, max_variants=100)
+        report = shown["report"]
+        self.assertEqual(report["text"], {"total": len(text), "first": text[:SHOWN]})
+        window = call("text_window", result_id=report["result_id"], field="report_text", start=0, length=len(text))
+        self.assertEqual(window["text"], text)
+        self.assertEqual(shown["data"], view["data"])
+
+    def test_report_lists_at_most_100_variants(self):
+        begin()
+        for position in range(1, 103):
+            call("variants_add", chromosome="c", position=position, reference="A", alternative="G")
+        report = call("variants_report")["report"]
+        text = call("text_window", result_id=report["result_id"], field="report_text", start=0, length=20000)["text"]
+        self.assertIn("... 2 additional variants omitted.", text)
+
+    def test_self_test_is_the_engines_in_its_order(self):
+        begin()
+        shown = call("variants_self_test")
+        tests = run_variant_analysis_self_test()
+        self.assertEqual(shown["tests"], [{"name": name, "passed": bool(passed)} for name, passed in tests.items()])
+        self.assertEqual((shown["passed"], shown["total"]), (sum(tests.values()), len(tests)))
+
+    def test_variants_page_with_per_item_text(self):
+        loaded()
+        view = call("variants_analyze")
+        analyzed = api.analyze_variants(engine_variants()[0], name="Variant Analysis").data.variants
+        page = call("page", result_id=view["result_id"], field="variants", offset=1, limit=2)
+        self.assertEqual(page["total"], len(analyzed))
+        self.assertEqual(page["items"], items_of(analyzed)[1:3])
+
+
+class PersistenceTests(unittest.TestCase):
+    def build(self):
+        loaded(selected=True, text=pileup_vcf())
+        call("variants_add", chromosome=CONTIG, position=40, reference="A", alternative="C", quality=9.5)
+        call("variants_normalize", contig=CONTIG)
+        call("variants_filter", criteria={"minimum_quality": 20})
+
+    def test_the_log_holds_the_state_changing_calls_with_their_arguments(self):
+        self.build()
+        call("variants_statistics")
+        call("variants_export", fmt="vcf")
+        log = call("session_state")["variant_set"]["log"]
+        json.dumps(log)
+        self.assertEqual([step["op"] for step in log],
+                         ["variants_load", "variants_add", "variants_normalize", "variants_filter"])
+        self.assertEqual(log[0]["args"], {"filename": "test_variants.vcf", "text": pileup_vcf(),
+                                          "split_multiallelic": True})
+        self.assertEqual(log[1]["args"], {"chromosome": CONTIG, "position": 40, "reference": "A",
+                                          "alternative": "C", "quality": 9.5})
+        self.assertEqual(log[2]["args"], {"contig": CONTIG})
+
+    def test_a_failing_call_is_not_logged(self):
+        begin()
+        error_of("variants_load", filename="x.vcf.gz", text="x")
+        error_of("variants_add", chromosome="c", position="z", reference="A", alternative="T")
+        self.assertEqual(call("session_state")["variant_set"], {"log": []})
+
+    def test_restore_gives_the_same_workspace(self):
+        self.build()
+        before = workspace_digest()
+        state = json.loads(json.dumps(call("session_state")))
+        restored = call("restore", state=state)
+        self.assertEqual(restored["warnings"], [])
+        self.assertEqual(workspace_digest(), before)
+        mapped = session_module.session.pipeline.context.mapped_variants
+        self.assertEqual(mapped["contig"], CONTIG)
+        self.assertEqual(call("session_state")["variant_set"], state["variant_set"])
+
+    def test_restore_without_variant_set_opens_an_older_file(self):
+        self.build()
+        state = call("session_state")
+        del state["variant_set"]
+        restored = call("restore", state=state)
+        self.assertEqual(restored["warnings"], [])
+        self.assertEqual(session_module.session.variant_set["variants"], [])
+        self.assertEqual(session_module.session.variant_set["log"], [])
+
+    def test_restore_of_a_session_without_variants_starts_an_empty_set(self):
+        self.build()
+        call("restore", state={"records": [], "selected_record": None, "selected_orf_key": None, "params": {},
+                               "declared": {}})
+        self.assertEqual(session_module.session.variant_set,
+                         {"variants": [], "metadata": [], "samples": [], "filtered": None, "log": []})
+
+    def test_a_failing_step_stops_the_replay_with_a_warning(self):
+        self.build()
+        state = json.loads(json.dumps(call("session_state")))
+        state["variant_set"]["log"][1]["args"]["position"] = "not a number"
+        restored = call("restore", state=state)
+        self.assertEqual(restored["warnings"], ["The variant set could not be fully restored (step 2: variants_add)."])
+        # The step before it was replayed, the ones after it were not.
+        self.assertEqual([step["op"] for step in session_module.session.variant_set["log"]], ["variants_load"])
+        self.assertEqual(len(session_module.session.variant_set["variants"]), len(V.parse_vcf(pileup_vcf())[0]))
+
+    def test_an_unknown_or_unsafe_op_in_the_log_is_a_failed_step(self):
+        self.build()
+        for step in ({"op": "load_text", "args": {"filename": "x", "text": "y"}}, {"op": "variants_export", "args": {}},
+                     {"args": {}}, "variants_load", {"op": "variants_load", "args": {"nope": 1}}):
+            with self.subTest(step=step):
+                state = json.loads(json.dumps(call("session_state")))
+                state["variant_set"]["log"] = [step]
+                restored = call("restore", state=state)
+                self.assertEqual(len(restored["warnings"]), 1)
+                self.assertIn("step 1", restored["warnings"][0])
+                self.assertEqual(session_module.session.variant_set["variants"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

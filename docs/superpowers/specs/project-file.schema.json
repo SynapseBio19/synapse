@@ -33,6 +33,24 @@
         "declared": {
           "type": "object",
           "description": "User-declared sequence types (DNA, RNA or PROTEIN) per 0-based record index (counting sequence records across all files in load order), as string keys."
+        },
+        "variant_set": {
+          "type": "object",
+          "description": "Optional (files written before the Variants workspace have none). The replay log of the variant workspace: the calls that change it (variants_load, variants_add, variants_normalize, variants_filter), in order, with their original arguments. The log holds the VCF texts, which stay on the computer like the sequence texts.",
+          "required": ["log"],
+          "properties": {
+            "log": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["op", "args"],
+                "properties": {
+                  "op": { "type": "string" },
+                  "args": { "type": "object" }
+                }
+              }
+            }
+          }
         }
       }
     },

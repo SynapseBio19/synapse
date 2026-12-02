@@ -28,6 +28,12 @@ describe("db", () => {
     expect(await db.loadSession()).toEqual(state(2));
   });
 
+  it("keeps the variant set's replay log of an autosaved session", async () => {
+    const withSet = { ...state(1), variant_set: { log: [{ op: "variants_add", args: { chromosome: "c" } }] } };
+    await db.saveSession(withSet);
+    expect(await db.loadSession()).toEqual(withSet);
+  });
+
   it("stamps version 1 and returns the plain state", async () => {
     await db.saveSession(state(1));
     const raw = await new Promise<any>((resolve) => {

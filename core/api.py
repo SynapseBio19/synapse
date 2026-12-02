@@ -739,6 +739,39 @@ def filter_variants(variants: Sequence[Any], criteria: Any = None, **filter_fiel
                    warnings=([] if passed else ["No variant passed the filter."]))
 
 
+def analyze_variants(variants: Sequence[Any], *, name: str = "Variant Analysis") -> AnalysisResult:
+    """The terminal's "Analyze Variants" (ui/variant_analysis_menu.py): ``analyses.variant_analysis.analyze_variants``
+    over parsed variants, with the same default name. Like the terminal, it fills the typed fields from INFO on the
+    variants it is given."""
+    from analyses import variant_analysis as V
+
+    data = V.analyze_variants(list(variants), name=name)
+    return _result("variant", data, "", name,
+                   parameters={"name": name, "input_variants": len(variants)})
+
+
+def compare_variant_sets(left: Sequence[Any], right: Sequence[Any]) -> AnalysisResult:
+    """The terminal's "Compare Variant Sets": two variant collections compared by (CHROM, POS, REF, ALT)."""
+    from analyses import variant_analysis as V
+
+    data = V.compare_variant_sets(list(left), list(right))
+    return _result("variant_comparison", data, "", "variant set comparison",
+                   parameters={"left_variants": len(left), "right_variants": len(right)})
+
+
+def export_variants(variants: Sequence[Any], fmt: str, *, metadata: Sequence[str] = (),
+                    sample_names: Sequence[str] = ()) -> str:
+    """The text of the terminal's "Export VCF" (``fmt="vcf"``, with the header ``metadata`` and ``sample_names``)
+    or "Export TSV" (``fmt="tsv"``). Any other format is a ``ValueError``."""
+    from analyses import variant_analysis as V
+
+    if fmt == "vcf":
+        return V.variants_to_vcf(list(variants), metadata=list(metadata), sample_names=list(sample_names))
+    if fmt == "tsv":
+        return V.variants_to_tsv(list(variants))
+    raise ValueError(f"Unknown variant export format: {fmt!r} (use 'vcf' or 'tsv').")
+
+
 def mutation_report(reference: str, variant: str, *, reference_name: str = "Reference",
                     variant_name: str = "Variant", include_alignment: bool = False,
                     sequence_type: Optional[str] = None) -> AnalysisResult:
@@ -859,4 +892,5 @@ __all__ = [
     "design_crispr_guides", "plan_cloning", "filter_variants", "mutation_report", "blast_search",
     "blast_resume", "literature_search", "cross_check_variants",
     "design_primers_for_restriction_site", "binding_features", "rna_secondary_structure", "analyze_primer",
+    "analyze_variants", "compare_variant_sets", "export_variants",
 ]

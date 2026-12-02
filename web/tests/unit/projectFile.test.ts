@@ -46,6 +46,37 @@ describe("project file", () => {
     expect(parsed.notices).toEqual([]);
   });
 
+  it("round-trips a session with a variant set and keeps older files (without one) valid", async () => {
+    const log = [
+      { op: "variants_load", args: { filename: "a.vcf", text: "##fileformat=VCFv4.3\n", split_multiallelic: true } },
+      { op: "variants_normalize", args: { contig: null } },
+    ];
+    const schema = JSON.parse(readFileSync("../docs/superpowers/specs/project-file.schema.json", "utf8"));
+    const withSet = await buildProjectFile({ ...state, variant_set: { log } }, meta);
+    expect(withSet.session.variant_set).toEqual({ log });
+    expect(validate(schema, withSet, schema)).toEqual([]);
+    const parsed = await parseProjectFile(JSON.stringify(withSet), "0.2.0.dev0");
+    expect(parsed.state).toEqual({ ...state, variant_set: { log } });
+    expect(parsed.notices).toEqual([]);
+    // A file written before the variant set existed has no such key and opens as it did.
+    const without = await buildProjectFile(state, meta);
+    expect("variant_set" in without.session).toBe(false);
+    const older = await parseProjectFile(JSON.stringify(without), "0.2.0.dev0");
+    expect("variant_set" in older.state).toBe(false);
+    expect(older.state).toEqual(state);
+  });
+
+  it("refuses a damaged variant set, naming the field", async () => {
+    const good = await buildProjectFile({ ...state, variant_set: { log: [] } }, meta);
+    for (const bad of [[], { log: "x" }, { log: [1] }, { log: [{ op: 7, args: {} }] }, { log: [{ op: "a", args: [] }] }]) {
+      const f = JSON.parse(JSON.stringify(good));
+      f.session.variant_set = bad;
+      const attempt = parseProjectFile(JSON.stringify(f));
+      await expect(attempt).rejects.toThrow("session.variant_set");
+      await expect(attempt).rejects.toThrow("damaged");
+    }
+  });
+
   it("hashes the UTF-8 text with SHA-256", async () => {
     expect(await sha256Hex("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });

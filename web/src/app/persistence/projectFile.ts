@@ -5,6 +5,12 @@ import type { NoticeItem } from "../modules";
 export const PROJECT_FORMAT = "synapse-project";
 export const SCHEMA_VERSION = 1;
 
+/** One state-changing Variants call with its original arguments (JSON-safe); the engine replays the log on restore. */
+export interface VariantStep {
+  op: string;
+  args: Record<string, unknown>;
+}
+
 /** What the engine bridge's session_state returns; the restore state of the session. */
 export interface SessionState {
   records: { filename: string; text: string }[];
@@ -13,6 +19,8 @@ export interface SessionState {
   params: Record<string, unknown>;
   /** User-declared sequence types per record index (string keys). */
   declared: Record<string, string>;
+  /** The Variants workspace as its replay log; absent in files written before it existed. */
+  variant_set?: { log: VariantStep[] };
 }
 
 export interface ResultMeta {
@@ -33,6 +41,7 @@ export interface ProjectFile {
     selected_orf_key: string | null;
     params: Record<string, unknown>;
     declared: Record<string, string>;
+    variant_set?: { log: VariantStep[] };
   };
   results: ResultMeta[];
 }
@@ -74,6 +83,7 @@ export async function buildProjectFile(state: SessionState, meta: ProjectMeta): 
       selected_orf_key: state.selected_orf_key,
       params: state.params,
       declared: state.declared,
+      ...(state.variant_set === undefined ? {} : { variant_set: state.variant_set }),
     },
     results: meta.results ?? [],
   };
@@ -155,6 +165,19 @@ export async function parseProjectFile(
       throw damaged("session.declared");
     }
   }
+  // Optional: files written before the Variants workspace have no variant_set.
+  let variantSet: SessionState["variant_set"];
+  if (session.variant_set !== undefined) {
+    const set = session.variant_set;
+    if (
+      !isObject(set) ||
+      !Array.isArray(set.log) ||
+      !set.log.every((step) => isObject(step) && typeof step.op === "string" && isObject(step.args))
+    ) {
+      throw damaged("session.variant_set");
+    }
+    variantSet = { log: set.log as VariantStep[] };
+  }
   return {
     state: {
       records,
@@ -162,6 +185,7 @@ export async function parseProjectFile(
       selected_orf_key: selectedOrf,
       params: session.params,
       declared: session.declared as Record<string, string>,
+      ...(variantSet === undefined ? {} : { variant_set: variantSet }),
     },
     notices,
   };

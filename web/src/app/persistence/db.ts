@@ -70,6 +70,8 @@ export async function loadSession(): Promise<SessionState | null> {
     selected_orf_key: stored.selected_orf_key ?? null,
     params: stored.params ?? {},
     declared: stored.declared ?? {},
+    // The Variants workspace's replay log; sessions saved before it existed have none.
+    ...(stored.variant_set === undefined ? {} : { variant_set: stored.variant_set }),
   };
 }
 

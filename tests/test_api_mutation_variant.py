@@ -9,6 +9,8 @@ import copy
 import unittest
 from pathlib import Path
 
+from analyses import variant_analysis as V
+
 from analyses.mutation import (
     CODING_FRAME_ASSUMPTION,
     annotate_mutations_with_coding_consequences,
@@ -92,6 +94,51 @@ class CodingConsequencesTests(unittest.TestCase):
         # With the variant CDS entered, the same call succeeds.
         result = api.coding_consequences(comparison, selected_orf=orf, variant_cds=INSERTION.sequence)
         self.assertEqual(result.module, "mutation_coding")
+
+
+VCF = Path(__file__).resolve().parents[1] / "analyses" / "test_variants.vcf"
+
+
+def vcf_variants():
+    return V.parse_vcf_file(str(VCF))
+
+
+class VariantWrapperTests(unittest.TestCase):
+    """core.api.analyze_variants / compare_variant_sets / export_variants over the terminal's own calls."""
+
+    def test_analyze_variants_equals_the_engine_call(self):
+        variants, _, _ = vcf_variants()
+        result = api.analyze_variants(variants, name="Variant Analysis - demo")
+        expected = V.analyze_variants(vcf_variants()[0], name="Variant Analysis - demo")
+        self.assertEqual(result.module, "variant")
+        self.assertEqual(to_jsonable(result.data), to_jsonable(expected))
+        self.assertEqual(result.data.name, "Variant Analysis - demo")
+        self.assertEqual(result.parameters, {"name": "Variant Analysis - demo", "input_variants": len(variants)})
+
+    def test_analyze_variants_default_name_is_the_terminals(self):
+        variants, _, _ = vcf_variants()
+        self.assertEqual(api.analyze_variants(variants).data.name, "Variant Analysis")
+
+    def test_compare_variant_sets_equals_the_engine_call(self):
+        left, _, _ = vcf_variants()
+        right = left[1:] + [V.Variant("chr9", 5, "A", "C")]
+        result = api.compare_variant_sets(left, right)
+        expected = V.compare_variant_sets(left, right)
+        self.assertEqual(result.module, "variant_comparison")
+        self.assertEqual(to_jsonable(result.data), to_jsonable(expected))
+        self.assertEqual(result.parameters, {"left_variants": len(left), "right_variants": len(right)})
+
+    def test_export_variants_equals_the_engine_exports(self):
+        variants, metadata, samples = vcf_variants()
+        self.assertEqual(api.export_variants(variants, "vcf", metadata=metadata, sample_names=samples),
+                         V.variants_to_vcf(variants, metadata=metadata, sample_names=samples))
+        self.assertEqual(api.export_variants(variants, "vcf"), V.variants_to_vcf(variants))
+        self.assertEqual(api.export_variants(variants, "tsv"), V.variants_to_tsv(variants))
+
+    def test_unknown_export_format_is_refused(self):
+        with self.assertRaises(ValueError) as caught:
+            api.export_variants([], "json")
+        self.assertIn("json", str(caught.exception))
 
 
 if __name__ == "__main__":
