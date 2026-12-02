@@ -429,3 +429,27 @@ def replay(log: Any) -> list[str]:
     if steps is None:
         return ["The variant set could not be fully restored (step 1: log)."]
     return []
+
+
+@register("variants_in_binding_sites")
+def variants_in_binding_sites(result_id: str, top_n: int = 5) -> Optional[dict]:
+    """The terminal's variant check after a primer or guide design (`ui/variant_check.py` `print_variant_check`): the
+    variants of the contig mapped onto the selected record that fall into the binding sites of the top `top_n` designs
+    of the result `result_id`. The designs run on the selected record's pipeline sequence, so a mapping exists for them
+    only while that record's pipeline holds one (`variants_for_sequence`); None when it does not."""
+    result = _session.session.results.get(result_id)
+    if result is None:
+        raise ValueError(f"No result with id {result_id}.")
+    if result.module not in ("primer", "crispr"):
+        raise ValueError("The binding-site check needs a primer or CRISPR design result.")
+    if not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
+        raise ValueError("The number of designs must be a whole number of at least 1.")
+    pipeline = _session.session.pipeline
+    lookup = getattr(getattr(pipeline, "context", None), "variants_for_sequence", None)
+    mapping = lookup(pipeline.context.sequence) if callable(lookup) else None
+    if mapping is None:
+        return None
+    findings = api.cross_check_variants(result, mapping["variants"], chromosome=mapping["contig"], top_n=top_n)
+    noun = "primer pairs" if result.module == "primer" else "guides"
+    return {"contig": mapping["contig"], "variants_on_contig": len(mapping["variants"]),
+            "designs_checked": f"top {top_n} {noun}", "findings": to_jsonable(findings)}

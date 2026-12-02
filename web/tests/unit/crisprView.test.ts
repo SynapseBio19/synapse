@@ -58,6 +58,7 @@ function attach(answers: Answers = {}) {
       if (answers[fn]) return answers[fn]!(counts[fn], args);
       if (fn === "crispr_systems") return structuredClone(fixture.systems);
       if (fn === "run_crispr") return view(`crispr-${counts[fn]}`, args.use_selected_orf ? "orf" : "design");
+      if (fn === "variants_in_binding_sites") return null; // no variants mapped onto the sequence
       if (fn === "page") return { items: [], total: 0 };
       if (fn === "session_state") return { records: 1, selected_orf_key: null, params: {} };
       return {};

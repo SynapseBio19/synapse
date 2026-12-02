@@ -677,5 +677,90 @@ class PersistenceTests(unittest.TestCase):
                 self.assertEqual(session_module.session.variant_set["variants"], [])
 
 
+def binding_vcf(contig, position):
+    """A VCF with one variant at `position` of `contig`; REF is read from the record, ALT is another base."""
+    ref = record_sequence()[position - 1]
+    alt = "A" if ref != "A" else "C"
+    header = "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+    return f"{header}{contig}\t{position}\t.\t{ref}\t{alt}\t50\tPASS\t.\n"
+
+
+class BindingSiteTests(unittest.TestCase):
+    CONTIG = "plasmid1"
+
+    def design(self):
+        view = call("run_primers", target_start=380, target_end=480)
+        return view["result_id"], session_module.session.results[view["result_id"]]
+
+    def map_variant(self, position):
+        call("variants_load", filename="binding.vcf", text=binding_vcf(self.CONTIG, position))
+        call("variants_normalize", contig=self.CONTIG)
+
+    def mapped_primer(self):
+        """pUC19, a design on target 380-480, and a variant in the first primer's 3' window (from the engine's feature)."""
+        start()
+        result_id, result = self.design()
+        position = api.binding_features("primer", result.data, top_n=5)[0]["critical"][0]
+        self.map_variant(position)
+        return result_id, result, position
+
+    def test_registered(self):
+        self.assertIn("variants_in_binding_sites", REGISTRY)
+
+    def test_no_mapping_is_none(self):
+        start()
+        result_id, _ = self.design()
+        self.assertIsNone(call("variants_in_binding_sites", result_id=result_id))
+
+    def test_primer_findings_equal_the_engines(self):
+        result_id, result, position = self.mapped_primer()
+        reply = call("variants_in_binding_sites", result_id=result_id)
+        mapping = session_module.session.pipeline.context.mapped_variants
+        expected = api.cross_check_variants(result, mapping["variants"], chromosome=self.CONTIG, top_n=5)
+        self.assertEqual(reply, {"contig": self.CONTIG, "variants_on_contig": len(mapping["variants"]),
+                                 "designs_checked": "top 5 primer pairs", "findings": to_jsonable(expected)})
+        self.assertTrue(any(f["position"] == position and f["severity"] == "HIGH" for f in reply["findings"]))
+
+    def test_a_variant_outside_every_site_gives_no_findings(self):
+        start()
+        result_id, result = self.design()
+        features = api.binding_features("primer", result.data, top_n=5)
+        self.map_variant(max(f["end"] for f in features) + 20)
+        self.assertEqual(call("variants_in_binding_sites", result_id=result_id)["findings"], [])
+
+    def test_top_n_is_passed_on(self):
+        result_id, result, _ = self.mapped_primer()
+        reply = call("variants_in_binding_sites", result_id=result_id, top_n=1)
+        mapping = session_module.session.pipeline.context.mapped_variants
+        self.assertEqual(reply["designs_checked"], "top 1 primer pairs")
+        self.assertEqual(reply["findings"], to_jsonable(
+            api.cross_check_variants(result, mapping["variants"], chromosome=self.CONTIG, top_n=1)))
+
+    def test_guides_are_checked_as_guides(self):
+        start()
+        view = call("run_crispr")
+        result = session_module.session.results[view["result_id"]]
+        self.map_variant(api.binding_features("crispr", result.data, top_n=5)[0]["critical"][0])
+        reply = call("variants_in_binding_sites", result_id=view["result_id"])
+        mapping = session_module.session.pipeline.context.mapped_variants
+        self.assertEqual(reply["designs_checked"], "top 5 guides")
+        self.assertEqual(reply["findings"], to_jsonable(
+            api.cross_check_variants(result, mapping["variants"], chromosome=self.CONTIG, top_n=5)))
+        self.assertTrue(reply["findings"])
+
+    def test_after_a_record_switch_there_is_no_check(self):
+        result_id, _, _ = self.mapped_primer()
+        call("select_record", index=0)
+        # The result of the old record is gone; a design on the new pipeline has no mapping.
+        self.assertIn("No result", error_of("variants_in_binding_sites", result_id=result_id)["message"])
+        fresh, _ = self.design()
+        self.assertIsNone(call("variants_in_binding_sites", result_id=fresh))
+
+    def test_a_result_that_is_no_design_is_refused(self):
+        start()
+        view = call("analyze_primer", sequence="AGCGGATAACAATTTCACACAGGA")
+        self.assertIn("primer or CRISPR", error_of("variants_in_binding_sites", result_id=view["result_id"])["message"])
+
+
 if __name__ == "__main__":
     unittest.main()

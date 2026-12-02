@@ -146,6 +146,14 @@ export interface PrimerFeature {
   critical_label: string;
 }
 
+/** The variants in the binding sites of a design (bridge `variants_in_binding_sites`): the engine's findings. */
+export interface BindingCheck {
+  contig: string;
+  variants_on_contig: number;
+  designs_checked: string;
+  findings: { feature: string; position: number; reference: string; alternative: string; severity: string; region: string }[];
+}
+
 /** The engine's self-test of a module (bridge `mutation_self_test`): each check in its order, and the totals. */
 export interface SelfTestData {
   tests: { name: string; passed: boolean }[];
@@ -715,6 +723,19 @@ export class Session {
     if (!client) return null;
     try {
       return (await this.call<{ features: PrimerFeature[] }>(client, "primer_binding_sites", { result_id: resultId, top_n: topN })).features;
+    } catch (error) {
+      // The engine may have dropped the result because the page is switching records: that is not worth a notice.
+      if ((error as { kind?: string } | undefined)?.kind !== "input") this.report(error);
+      return null;
+    }
+  }
+
+  /** The variants in the binding sites of a primer or guide design the engine holds; null without a mapping or on an error. */
+  async variantsInBindingSites(resultId: string): Promise<BindingCheck | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<BindingCheck | null>(client, "variants_in_binding_sites", { result_id: resultId });
     } catch (error) {
       // The engine may have dropped the result because the page is switching records: that is not worth a notice.
       if ((error as { kind?: string } | undefined)?.kind !== "input") this.report(error);

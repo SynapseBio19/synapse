@@ -1,0 +1,75 @@
+{
+ "primer": {
+  "contig": "plasmid1",
+  "variants_on_contig": 1,
+  "designs_checked": "top 5 primer pairs",
+  "findings": [
+   {
+    "feature": "pair 1 forward primer",
+    "kind": "primer",
+    "feature_start": 380,
+    "feature_end": 398,
+    "chromosome": "plasmid1",
+    "position": 394,
+    "reference": "G",
+    "alternative": "A",
+    "region": "3' end",
+    "severity": "HIGH"
+   },
+   {
+    "feature": "pair 2 forward primer",
+    "kind": "primer",
+    "feature_start": 380,
+    "feature_end": 397,
+    "chromosome": "plasmid1",
+    "position": 394,
+    "reference": "G",
+    "alternative": "A",
+    "region": "3' end",
+    "severity": "HIGH"
+   },
+   {
+    "feature": "pair 3 forward primer",
+    "kind": "primer",
+    "feature_start": 382,
+    "feature_end": 399,
+    "chromosome": "plasmid1",
+    "position": 394,
+    "reference": "G",
+    "alternative": "A",
+    "region": "binding site",
+    "severity": "MODERATE"
+   },
+   {
+    "feature": "pair 4 forward primer",
+    "kind": "primer",
+    "feature_start": 383,
+    "feature_end": 400,
+    "chromosome": "plasmid1",
+    "position": 394,
+    "reference": "G",
+    "alternative": "A",
+    "region": "binding site",
+    "severity": "MODERATE"
+   },
+   {
+    "feature": "pair 5 forward primer",
+    "kind": "primer",
+    "feature_start": 381,
+    "feature_end": 398,
+    "chromosome": "plasmid1",
+    "position": 394,
+    "reference": "G",
+    "alternative": "A",
+    "region": "3' end",
+    "severity": "HIGH"
+   }
+  ]
+ },
+ "none": {
+  "contig": "plasmid1",
+  "variants_on_contig": 1,
+  "designs_checked": "top 5 primer pairs",
+  "findings": []
+ }
+}

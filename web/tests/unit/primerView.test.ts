@@ -59,6 +59,7 @@ function attach(answers: Answers = {}) {
       if (fn === "enzymes") return ENZYMES;
       if (fn === "primer_config_defaults") return structuredClone(DEFAULTS);
       if (fn === "primer_sites") return structuredClone(fixture.sites);
+      if (fn === "variants_in_binding_sites") return null; // no variants mapped onto the sequence
       if (fn === "primer_binding_sites") return structuredClone(fixture.binding);
       if (fn in kinds) return view(kinds[fn][0], `${kinds[fn][0]}-${counts[fn]}`, kinds[fn][1]);
       if (fn === "page") return { items: [], total: 0 };

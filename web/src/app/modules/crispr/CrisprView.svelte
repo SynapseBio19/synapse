@@ -11,6 +11,7 @@
   import { session, type CrisprSystem, type RunStatus } from "../../state/session.svelte";
   import { positionText, REGION_CHOICES, SCORE_NOTE, TERMINAL_ONLY } from "./crisprFormat";
   import { CRISPR_TABS, crisprState as st, syncCrisprRecord, type CrisprTab } from "./crisprState.svelte";
+  import BindingSiteVariants from "../shared/BindingSiteVariants.svelte";
   import GuideTable from "./GuideTable.svelte";
   import LimitedBanner from "./LimitedBanner.svelte";
 
@@ -152,7 +153,7 @@
     {:else if view && data}
       <p class="note">{SCORE_NOTE} Ranking method: {data.analysis_metadata.ranking_method}.</p>
       <GuideTable {view} />
-      <!-- Below the table: the sections that read this result (variants in binding sites). -->
+      <BindingSiteVariants resultId={view.result_id} />
     {:else if frameStatus === "idle"}
       <p class="muted">Run Target Discovery first.</p>
     {/if}

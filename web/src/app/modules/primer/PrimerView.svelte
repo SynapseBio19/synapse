@@ -10,6 +10,7 @@
   import { formatInt } from "../../format/numbers";
   import { isNucleotide, session, type PrimerDefaults, type RunStatus } from "../../state/session.svelte";
   import type { EnzymeDatabase } from "../restriction/restrictionFormat";
+  import BindingSiteVariants from "../shared/BindingSiteVariants.svelte";
   import Conditions from "./Conditions.svelte";
   import DesignReport from "./DesignReport.svelte";
   import { conditionsConfig, parseTarget, regionText, siteLine, targetText, tmText } from "./primerFormat";
@@ -238,8 +239,10 @@
     {:else if view && data}
       {#if id === "design"}
         <DesignReport {view} report={data} notes={data.thermodynamic_notes} />
+        <BindingSiteVariants resultId={view.result_id} />
       {:else if id === "site"}
         <SitePrimers {view} />
+        <BindingSiteVariants resultId={view.result_id} />
       {:else}
         <SinglePrimer {view} />
       {/if}
