@@ -137,7 +137,7 @@ Positions: a variant's `position` is the VCF's 1-based position on its contig; `
 | Choice 7 reads pasted lines and `parse_vcf`. | `variants_compare(filename, text)`: the same parse as the load (`.gz` refused, empty text "No second VCF set supplied."); neither set changes. | As the load. |
 | Choices 9 and 10 write `synapse_variants.vcf/.tsv` (or a typed name) to disk. | `variants_export(fmt)` returns `{filename: "synapse_variants.vcf" / ".tsv", text}`; the page saves it from the text. | Downloads are made in the page from engine text. |
 | Choices 6 and 11 print the report to the screen. | The analysis view is what every call returns; `variants_report()` returns the report text of `build_variant_report(result, max_variants=100)` as `{"total", "first"}` + `text_window` (field `report_text`). | Long text stays in the worker. |
-| `refresh_result()` runs after a load, an added variant, a normalization, and at choices 6 and 11; it stores `last_result.to_dict()` under "variant". | The analysis runs after a load, an added variant and a normalization, and again only when the session dropped the result (a record switch). The engine's `AnalysisResult` is stored in the pipeline of the selected record when there is one (the terminal: when it has a pipeline). Choices 6 and 11 return the current analysis; an unchanged set gives the same analysis. | Re-running on an unchanged set would only repeat the engine's in-place annotation (`validation_warnings`). |
+| `refresh_result()` runs after a load, an added variant, a normalization, and at choices 6 and 11; it stores `last_result.to_dict()` under "variant". | The analysis runs after a load, an added variant and a normalization, and not again for an unchanged set: when a record switch dropped the result, the same result is registered again (new result id, not stored in the new pipeline). The engine's `AnalysisResult` is stored in the pipeline of the selected record when there is one (the terminal: when it has a pipeline). Choices 6 and 11 return the current analysis; an unchanged set gives the same analysis. | Re-running on an unchanged set would only repeat the engine's in-place annotation (`validation_warnings`). |
 | After a record switch a new sequence has no mapped variants. | The workspace belongs to the session and survives a switch; the new pipeline's `mapped_variants` is empty until the set is normalized against it again. | As the terminal's new sequence. |
 
 ### Added to the view (not an engine field)
@@ -172,6 +172,13 @@ Calls that only read the set (statistics, cohort, compare, export, report, self-
 changes nothing and would store every VCF text of a comparison again. `restore` replays the log after the records, the
 selected record and the selected ORF; a step that fails stops the replay with WARNING "The variant set could not be fully
 restored (step N: <op>)." (N counts from 1).
+
+The normalize step logs the record it ran against: `{"contig": ..., "record": <selected record index, or null>}`. The live call
+uses the selected record's pipeline sequence. A replay uses the logged record's sequence (as `_select_record` builds it: RNA
+read as DNA) for the REF check and the normalization, and calls `set_mapped_variants` only when that record is the selected one
+(live, a later record switch drops the mapping with the old pipeline, so the replay reproduces the live state). A logged index
+that no longer exists makes the step fail with the WARNING above; an older log without `record` replays against the selected
+record.
 
 ### 1 Load VCF
 

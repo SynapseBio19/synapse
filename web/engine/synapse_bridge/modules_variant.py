@@ -115,17 +115,18 @@ def _commit(variants: list, *, metadata: Optional[list] = None, samples: Optiona
         workspace["samples"] = samples
     workspace["filtered"] = None
     _current.clear()
-    return _publish(result)
+    return _publish(result, variants)
 
 
-def _publish(result: Optional[AnalysisResult]) -> Optional[dict]:
+def _publish(result: Optional[AnalysisResult], variants: list, store: bool = True) -> Optional[dict]:
     if result is None:
         return None
-    if _session.session.pipeline is not None:
+    if store and _session.session.pipeline is not None:
         _session._store(result)  # the terminal stores its refreshed result in the pipeline, when there is one
     result_id = _session._keep_result("variant", result)
     view = _analysis_view(result, result_id)
-    _current.update(result_id=result_id, result=result, view=view)
+    # `variants` is the working list the result analyzed: the result is current only for exactly that list.
+    _current.update(result_id=result_id, result=result, view=view, variants=variants)
     return view
 
 
@@ -134,9 +135,14 @@ def _view() -> Optional[dict]:
     variants = _workspace()["variants"]
     if not variants:
         return None
-    if _current and _session.session.results.get(_current["result_id"]) is _current["result"]:
-        return _current["view"]
-    return _publish(api.analyze_variants(variants, name=_name()))
+    if _current and _current["variants"] is variants:
+        if _session.session.results.get(_current["result_id"]) is _current["result"]:
+            return _current["view"]
+        # A record switch dropped the result from the session: register the same result again (a new result id)
+        # instead of analyzing again, which would grow the variants' `validation_warnings` in place once more. It is
+        # not stored in the new pipeline, as the terminal's new sequence has no stored result.
+        return _publish(_current["result"], variants, store=False)
+    return _publish(api.analyze_variants(variants, name=_name()), variants)
 
 
 def _parse(filename: Any, text: Any, split_multiallelic: bool, empty: str) -> tuple[list, list, list, list]:
@@ -200,11 +206,23 @@ def variants_add(chromosome: str, position: int, reference: str, alternative: st
     return _with(view, added=V.format_variant(variant))
 
 
-def _contig_map(contig: Optional[str], variants: list, notes: list[str]) -> dict:
-    """The terminal's `_prompt_contig_reference` with the answer given: the contig of the VCF mapped onto the selected
-    record's pipeline sequence, or nothing (with the terminal's NOTE where it prints one)."""
-    pipeline = _session.session.pipeline
-    sequence = pipeline.context.sequence if pipeline is not None else ""
+_SELECTED = object()  # `record` not given: the selected record (every live call, and a log written before `record`)
+
+
+def _record_sequence(record: Any) -> str:
+    """The sequence of record `record` as `_select_record` gives it to the pipeline (RNA read as DNA); "" for None."""
+    if record is None:
+        return ""
+    records = _session.session.records
+    if not isinstance(record, int) or isinstance(record, bool) or not 0 <= record < len(records):
+        raise ValueError(f"No record with index {record}.")
+    sequence = records[record].sequence
+    return sequence.replace("U", "T") if records[record].alphabet == "RNA" else sequence
+
+
+def _contig_map(contig: Optional[str], variants: list, notes: list[str], sequence: str) -> dict:
+    """The terminal's `_prompt_contig_reference` with the answer given: the contig of the VCF mapped onto the record's
+    sequence, or nothing (with the terminal's NOTE where it prints one)."""
     if not sequence:
         notes.append(NO_SEQUENCE)
         return {}
@@ -217,28 +235,37 @@ def _contig_map(contig: Optional[str], variants: list, notes: list[str]) -> dict
 
 
 @register("variants_normalize")
-def variants_normalize(contig: Optional[str] = None) -> dict:
+def variants_normalize(contig: Optional[str] = None, record: Any = _SELECTED) -> dict:
     """Normalize Variants (choice 3): REF check and left-alignment against the selected record's pipeline sequence for
-    the chosen contig of the VCF; without one the variants are only trimmed."""
+    the chosen contig of the VCF; without one the variants are only trimmed.
+
+    The log keeps the record the step ran against (`record`, its index or None). A replay passes it back: the step then
+    uses that record's sequence and maps the variants onto the pipeline only when it is the selected record, so the
+    replayed state equals the live one after a later record switch (which drops the mapping with the old pipeline)."""
     variants = _require_variants()
     if contig is not None and not isinstance(contig, str):
         raise ValueError("contig must be text or empty.")
+    selected = _session.session.selected_index
+    if record is _SELECTED:
+        record = selected
+    pipeline = _session.session.pipeline
+    live = record == selected and pipeline is not None
+    sequence = pipeline.context.sequence if live else _record_sequence(record)
     notes: list[str] = []
-    contig_map = _contig_map(contig, variants, notes)
+    contig_map = _contig_map(contig, variants, notes, sequence)
     reference_check = None
     if contig_map:
         check = V.check_reference_alleles(variants, contig_map)
         reference_check = {key: check[key] for key in ("checked", "mismatched", "not_checked")}
     working = V.synchronize_variant_fields(V.normalize_variants(variants, contig_references=contig_map or {}))
     mapped = None
-    pipeline = _session.session.pipeline
-    if contig_map and pipeline is not None and hasattr(pipeline.context, "set_mapped_variants"):
+    if contig_map and live and hasattr(pipeline.context, "set_mapped_variants"):
         mapped = next(iter(contig_map))
         pipeline.context.set_mapped_variants(mapped, working)
         notes.append(f"The variants of {mapped} are kept for this sequence; later primer and guide designs on it are "
                      "checked against them.")
     view = _commit(working)
-    _log("variants_normalize", {"contig": contig})
+    _log("variants_normalize", {"contig": contig, "record": record})
     without = sum("REFERENCE_CONTIG_NOT_FOUND" in v.annotation.get("validation_flags", []) for v in working)
     return _with(view, reference_check=reference_check, with_reference=len(working) - without,
                  without_reference=without, mapped_contig=mapped, notes=notes)

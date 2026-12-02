@@ -480,7 +480,7 @@ class PersistenceTests(unittest.TestCase):
                                           "split_multiallelic": True})
         self.assertEqual(log[1]["args"], {"chromosome": CONTIG, "position": 40, "reference": "A",
                                           "alternative": "C", "quality": 9.5})
-        self.assertEqual(log[2]["args"], {"contig": CONTIG})
+        self.assertEqual(log[2]["args"], {"contig": CONTIG, "record": 0})
 
     def test_a_failing_call_is_not_logged(self):
         begin()
@@ -514,6 +514,80 @@ class PersistenceTests(unittest.TestCase):
                                "declared": {}})
         self.assertEqual(session_module.session.variant_set,
                          {"variants": [], "metadata": [], "samples": [], "filtered": None, "log": []})
+
+    def two_records(self):
+        """pUC19 (record 0, the contig's reference) and a second record; the set normalized against record 0."""
+        loaded(selected=True, text=pileup_vcf())
+        call("load_text", filename="b.fasta", text=">b\nACGTACGTACGTACGTAAAACCCCGGGGTTTT\n")
+        call("variants_normalize", contig=CONTIG)
+
+    def test_normalize_logs_the_record_it_ran_against(self):
+        self.two_records()
+        self.assertEqual(session_module.session.variant_set["log"][-1],
+                         {"op": "variants_normalize", "args": {"contig": CONTIG, "record": 0}})
+        begin()
+        loaded(text=pileup_vcf())
+        call("variants_normalize", contig=None)
+        self.assertEqual(session_module.session.variant_set["log"][-1]["args"], {"contig": None, "record": None})
+
+    def test_restore_after_a_record_switch_has_the_live_state_and_no_mapping_on_the_new_record(self):
+        self.two_records()
+        call("select_record", index=1)
+        live = workspace_digest()
+        state = json.loads(json.dumps(call("session_state")))
+        self.assertEqual(state["selected_record"], 1)
+        self.assertEqual(call("restore", state=state)["warnings"], [])
+        self.assertEqual(workspace_digest(), live)
+        self.assertIsNone(session_module.session.pipeline.context.mapped_variants)
+
+    def test_restore_with_the_normalized_record_selected_maps_the_variants_on_it(self):
+        self.two_records()
+        state = json.loads(json.dumps(call("session_state")))
+        self.assertEqual(state["selected_record"], 0)
+        live = workspace_digest()
+        self.assertEqual(call("restore", state=state)["warnings"], [])
+        self.assertEqual(workspace_digest(), live)
+        self.assertEqual(session_module.session.pipeline.context.mapped_variants["contig"], CONTIG)
+
+    def test_a_logged_record_that_no_longer_exists_is_a_failed_step(self):
+        self.two_records()
+        state = json.loads(json.dumps(call("session_state")))
+        state["variant_set"]["log"][-1]["args"]["record"] = 9
+        warnings = call("restore", state=state)["warnings"]
+        self.assertEqual(warnings, ["The variant set could not be fully restored (step 2: variants_normalize)."])
+
+    def test_an_older_log_without_record_replays_against_the_selected_record(self):
+        self.two_records()
+        state = json.loads(json.dumps(call("session_state")))
+        del state["variant_set"]["log"][-1]["args"]["record"]
+        self.assertEqual(call("restore", state=state)["warnings"], [])
+        self.assertEqual(session_module.session.pipeline.context.mapped_variants["contig"], CONTIG)
+        self.assertEqual(session_module.session.variant_set["log"][-1]["args"], {"contig": CONTIG, "record": 0})
+
+    def test_a_record_switch_does_not_analyze_again(self):
+        begin(True)
+        call("load_text", filename="b.fasta", text=">b\nACGTACGTAC\n")
+        call("variants_load", filename="a.vcf", text=pileup_vcf())
+        call("variants_add", chromosome="c", position=3, reference="A", alternative="G", quality=-1)
+        before = workspace_digest()
+        warnings = [v.annotation.get("validation_warnings") for v in session_module.session.variant_set["variants"]]
+        self.assertTrue(any(warnings))
+        first = call("variants_analyze")
+        call("select_record", index=1)
+        view = call("variants_analyze")
+        self.assertNotEqual(view["result_id"], first["result_id"])
+        self.assertEqual(view["data"]["variants"], first["data"]["variants"])
+        after = [v.annotation.get("validation_warnings") for v in session_module.session.variant_set["variants"]]
+        self.assertEqual(after, warnings)
+        self.assertEqual(workspace_digest(), before)
+        # Not stored in the new record's pipeline; the page still pages the re-registered result.
+        self.assertNotIn("variant", session_module.session.pipeline.results)
+        page = call("page", result_id=view["result_id"], field="variants", offset=0, limit=2)
+        self.assertEqual(page["items"], view["data"]["variants"]["first"][:2])
+        # A live workspace and its replay agree, validation warnings included (the digest hashes them).
+        state = json.loads(json.dumps(call("session_state")))
+        call("restore", state=state)
+        self.assertEqual(workspace_digest(), before)
 
     def test_a_failing_step_stops_the_replay_with_a_warning(self):
         self.build()
