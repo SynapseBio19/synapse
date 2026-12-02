@@ -2,6 +2,7 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { ratioText } from "../../src/app/modules/mutation/mutationFormat";
 import { nativeMutation } from "./native";
 
 // The expected values are the engine's, computed natively from the same FASTA (tests/e2e/native.ts): data/examples/dna.fasta,
@@ -66,7 +67,7 @@ test("the Coding tab shows the engine's missense count, proteins and frame warni
 
   await main.getByRole("tab", { name: "Mutation Statistics" }).click();
   await expect(main.locator("#panel-statistics dt")).toHaveCount(16);
-  await expect(main.locator("#panel-statistics dt", { hasText: /^Ti\/Tv ratio$/ }).locator("+ dd")).toHaveText("0.000");
+  await expect(main.locator("#panel-statistics dt", { hasText: /^Ti\/Tv ratio$/ }).locator("+ dd")).toHaveText(ratioText(native.ratio));
 
   await main.getByRole("tab", { name: "Coding Consequence Analysis" }).click();
   await main.getByRole("button", { name: "Run coding analysis" }).click();

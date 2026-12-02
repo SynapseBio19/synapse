@@ -89,7 +89,7 @@ coding = api.coding_consequences(comparison)
 tests = run_mutation_self_test()
 print(json.dumps({
     "total": len(data.mutations), "identity": data.identity_percent, "similarity": data.sequence_similarity_percent,
-    "variant_name": data.variant_name, "aligned_variant": data.aligned_variant,
+    "ratio": data.statistics.transition_transversion_ratio, "variant_name": data.variant_name, "aligned_variant": data.aligned_variant,
     "mutations": [{"id": m.mutation_id, "type": m.mutation_type, "position": m.position, "effect": m.effect,
                    "c": mutation_hgvs_c(m, ungapped), "p": mutation_hgvs_p(m)} for m in data.mutations],
     "coding": {"missense": coding.data["coding"].missense_count, "nonsense": coding.data["coding"].nonsense_count,

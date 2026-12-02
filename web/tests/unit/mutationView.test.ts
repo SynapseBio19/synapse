@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { formatFixed } from "../../src/app/format/numbers";
 import { resetMutationState } from "../../src/app/modules/mutation/mutationState.svelte";
 import { perKb, ratioText, signedBp } from "../../src/app/modules/mutation/mutationFormat";
 import MutationVariantView from "../../src/app/modules/mutation/MutationVariantView.svelte";
@@ -177,8 +178,8 @@ describe("Mutation & variants", () => {
     expect(calls.find((c) => c.fn === "run_mutation")!.args).toEqual({ reference_index: 0, variant_index: 2 });
     const data = FIXTURE.missense.compare.data as any;
     expect(screen.getByText("Total mutations").nextElementSibling?.textContent).toBe(String(data.mutations.total));
-    expect(screen.getByText("Alignment identity").nextElementSibling?.textContent).toBe("98.99 %");
-    expect(screen.getByText("Sequence similarity").nextElementSibling?.textContent).toBe("98.99 %");
+    expect(screen.getByText("Alignment identity").nextElementSibling?.textContent).toBe(`${formatFixed(data.identity_percent, 2)} %`);
+    expect(screen.getByText("Sequence similarity").nextElementSibling?.textContent).toBe(`${formatFixed(data.sequence_similarity_percent, 2)} %`);
     const table = screen.getByRole("table", { name: "Mutations" });
     const row = within(table).getAllByRole("row")[1];
     const mutation = data.mutations.first[0];

@@ -503,14 +503,14 @@ export class Session {
     return this.ensure("primer_single", () => this.run("primer_single", params), params);
   }
 
-  /** The report of the current comparison (bridge `mutation_report`); the engine's refusal comes back as null without a notice. */
+  /** The report of the current comparison (bridge `mutation_report`); null after an error, which is shown as a notice. */
   async mutationReport(): Promise<{ result_id: string; text: { total: number; first: string } } | null> {
     const client = this.requireClient();
     if (!client) return null;
     try {
       return await this.call<{ result_id: string; text: { total: number; first: string } }>(client, "mutation_report");
     } catch (error) {
-      if ((error as { kind?: string } | undefined)?.kind !== "input") this.report(error);
+      this.report(error);
       return null;
     }
   }
