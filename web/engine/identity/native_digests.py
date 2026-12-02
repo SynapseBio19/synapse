@@ -12,6 +12,7 @@ way it fails in the browser (no such module): both sides compute the "unavailabl
 """
 
 import contextlib
+import hashlib
 import importlib.abc
 import inspect
 import json
@@ -28,7 +29,9 @@ from analyses import primer as P  # noqa: E402
 from analyses.rna import orf_genetic_code  # noqa: E402
 from core import api  # noqa: E402
 from core.pipeline import create_pipeline  # noqa: E402
-from synapse_bridge.digests import digest_of  # noqa: E402
+from analyses import variant_analysis as V  # noqa: E402
+from core.report import build_analysis_report  # noqa: E402
+from synapse_bridge.digests import digest_of, report_digest  # noqa: E402
 
 MOTIF = "GAATTC"
 ENZYMES = ["EcoRI", "HindIII"]
@@ -131,6 +134,65 @@ def digests(puc19_path, pair_path):
     forward = pairs.data.ranked_pairs[0].pair.forward.sequence
     out["primer_single"] = digest_of(api.analyze_primer(forward, config=P.ThermodynamicConfig()))
     out["_forward_primer"] = forward
+    return out
+
+
+def _sha256(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _parse_vcf(path):
+    """The terminal's load: `parse_vcf_file` with a `skipped` list, as the bridge's `_parse` calls it."""
+    return V.parse_vcf_file(path, split_multiallelic=True, skipped=[])
+
+
+def digests_more(dna_path, variants_path, second_path, puc19_path):
+    """The mutation, variant, CRISPR and report cases, in the order the browser session runs them.
+
+    Mutation compares records 1 and 3 of dna.fasta (the 1st and 3rd, indexes 0 and 2); the variant analysis is named
+    as the bridge names it, after the selected record's pipeline header.
+    """
+    out = {}
+    dna = load(dna_path)
+    reference, variant = dna[0], dna[2]
+    pipeline = pipeline_of(dna[0])
+    comparison = api.compare_sequences(reference, variant, reference_name=reference.description or reference.identifier,
+                                       variant_name=variant.description or variant.identifier)
+    out["mutation"] = digest_of(comparison)
+    out["coding"] = digest_of(api.coding_consequences(comparison, reference_cds=None, variant_cds=None,
+                                                      selected_orf=pipeline.context.selected_orf))
+
+    variants, metadata, samples = _parse_vcf(variants_path)
+    variants = V.synchronize_variant_fields(variants)
+    analysis = api.analyze_variants(variants, name=f"Variant Analysis - {pipeline.context.header}")
+    pipeline.store_result(analysis)  # the pipeline stamps the input hash on a stored result, as the bridge stores it
+    out["variants_analysis"] = digest_of(analysis)
+    right, _metadata, _samples = _parse_vcf(second_path)
+    out["variants_comparison"] = digest_of(api.compare_variant_sets(variants, right))
+    for fmt in ("vcf", "tsv"):
+        out[f"export_{fmt}"] = _sha256(api.export_variants(variants, fmt, metadata=metadata, sample_names=samples))
+
+    record = load(puc19_path)[0]
+    out["crispr_spcas9"] = digest_of(api.design_crispr_guides(record, system="SpCas9", selected_orf=None))
+
+    # The tutorial of the Reports tests (docs: step 6 with target 380-480), stored in the order the bridge stores it.
+    pipeline = pipeline_of(record)
+    store = pipeline.store_result
+    store(api.sequence_overview(record, profile_window=100, profile_step=1))
+    orfs = api.find_orfs(record, genetic_code=11)
+    store(orfs)
+    raw = orfs.data["orfs"][0]
+    raw["search_parameters"] = dict(orfs.data.get("parameters", {}))
+    pipeline.set_selected_orf(raw)
+    dna_orf, _label = pipeline.get_rna_source_dna()
+    store(api.analyze_rna(dna_orf, profile_window=100, profile_step=1, genetic_code=orf_genetic_code(raw),
+                          sequence_type="DNA"))
+    pipeline.context.protein_source = "Selected ORF"  # the terminal's protein menu sets it before it stores
+    store(api.analyze_protein_from_cds(raw, sequence_type="DNA"))
+    store(api.restriction_digest(record, ENZYMES, topology=None, include_possible=False))
+    first, last = P.target_interval(record.length, *TARGET)
+    store(api.design_primers(record, first, last, config=P.ProfessionalPrimerConfig()))
+    out["session_report"] = report_digest(build_analysis_report(pipeline))
     return out
 
 

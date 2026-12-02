@@ -163,6 +163,22 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(error_of("result_json", result_id=result_id), {"kind": "input", "message": TOO_LARGE})
 
 
+class ReportDigestTests(unittest.TestCase):
+    def test_digest_ignores_the_run_and_equals_the_native_one(self):
+        from synapse_bridge.digests import report_digest
+        run_tutorial()
+        text = call("session_report", fmt="json")["text"]
+        native = as_json(build_analysis_report(native_pipeline()))
+        self.assertEqual(call("report_text_digest", text=text), report_digest(native))
+        changed = copy.deepcopy(native)
+        changed["generated_at"] = "2000-01-01T00:00:00"
+        changed["software"]["platform"] = "elsewhere"
+        changed["analyses"][0]["python_version"] = "0.0"
+        self.assertEqual(report_digest(changed), report_digest(native))
+        changed["analyses"][0]["module"] = "other"
+        self.assertNotEqual(report_digest(changed), report_digest(native))
+
+
 class ResultJsonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -24,6 +24,22 @@ print(json.dumps(module["digests"](sys.argv[1], sys.argv[2])))
   );
 }
 
+const DNA_PATH = fileURLToPath(new URL("../../../data/examples/dna.fasta", import.meta.url));
+const VARIANTS_PATH = fileURLToPath(new URL("../../../analyses/test_variants.vcf", import.meta.url));
+const SECOND_VCF_PATH = fileURLToPath(new URL("../../../analyses/test_export.vcf", import.meta.url));
+
+// The digests of the mutation, variant, CRISPR, export and report cases (native_digests.digests_more).
+function nativeMoreDigests(): Record<string, string> {
+  return nativeEngine(
+    `
+import json, runpy, sys
+module = runpy.run_path("web/engine/identity/native_digests.py")
+print(json.dumps(module["digests_more"](*sys.argv[1:5])))
+`,
+    DNA_PATH, VARIANTS_PATH, SECOND_VCF_PATH, PUC19_PATH,
+  );
+}
+
 const tempDirs: string[] = [];
 test.afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -96,6 +112,74 @@ test("every new module's result in the browser has the digest of the native resu
   expect(Object.keys(browser).filter((key) => !key.startsWith("_")).sort()).toEqual([...cases].sort());
   for (const key of cases) {
     // Soft: one failing case does not hide the others.
+    expect.soft(browser[key], `digest of ${key}`).toBe(native[key]);
+  }
+});
+
+test("mutation, variants, CRISPR, exports and the session report in the browser equal the native ones", async ({ page }) => {
+  test.setTimeout(420_000);
+  const native = nativeMoreDigests();
+  const texts = {
+    dna: readFileSync(DNA_PATH, "utf-8"),
+    variants: readFileSync(VARIANTS_PATH, "utf-8"),
+    second: readFileSync(SECOND_VCF_PATH, "utf-8"),
+    puc19: readFileSync(PUC19_PATH, "utf-8"),
+  };
+
+  await page.goto("/app?test=1");
+  await expect(page.locator('[data-testid="engine-status"]')).toHaveText("ready", { timeout: 60_000 });
+
+  const browser = await page.evaluate(async (texts) => {
+    const engine = (window as any).__engine;
+    const out: Record<string, string> = {};
+    const sha256 = async (text: string) => {
+      const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+      return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    };
+    const run = async (key: string, fn: string, args: object = {}) => {
+      const view = await engine.call(fn, args);
+      out[key] = await engine.call("result_digest", { result_id: view.result_id });
+      return view;
+    };
+    // dna.fasta: records 0..13; the 1st and 3rd are compared, the first is the selected record.
+    await engine.call("load_text", { filename: "dna.fasta", text: texts.dna });
+    await engine.call("select_record", { index: 0 });
+    await run("mutation", "run_mutation", { reference_index: 0, variant_index: 2 });
+    await run("coding", "run_coding");
+
+    const analysis = await engine.call("variants_load", { filename: "test_variants.vcf", text: texts.variants });
+    out.variants_analysis = await engine.call("result_digest", { result_id: analysis.result_id });
+    const compared = await engine.call("variants_compare", { filename: "test_export.vcf", text: texts.second });
+    out.variants_comparison = await engine.call("result_digest", { result_id: compared.comparison.result_id });
+    for (const fmt of ["vcf", "tsv"]) {
+      const exported = await engine.call("variants_export", { fmt });
+      out[`export_${fmt}`] = await sha256(exported.text);
+    }
+
+    // pUC19 is the record after dna.fasta's 14.
+    const loaded = await engine.call("load_text", { filename: "pUC19.fasta", text: texts.puc19 });
+    const puc = loaded.records[loaded.records.length - 1].index;
+    await engine.call("select_record", { index: puc });
+    await run("crispr_spcas9", "run_crispr", { system: "SpCas9" });
+
+    // The Reports tests' tutorial on a fresh pipeline (selecting the record again drops the results).
+    await engine.call("select_record", { index: puc });
+    await engine.call("run_overview");
+    const orfs = await engine.call("run_orfs", { genetic_code: 11 });
+    await engine.call("select_orf", { key: orfs.data.orfs[0].key });
+    await engine.call("run_rna");
+    await engine.call("run_protein");
+    await engine.call("run_digest", { enzymes: ["EcoRI", "HindIII"] });
+    await engine.call("run_primers", { target_start: 380, target_end: 480 });
+    const report = await engine.call("session_report", { fmt: "json" });
+    out.session_report = await engine.call("report_text_digest", { text: report.text });
+    return out;
+  }, texts);
+
+  const cases = Object.keys(native);
+  expect(cases.length).toBe(8);
+  expect(Object.keys(browser).sort()).toEqual([...cases].sort());
+  for (const key of cases) {
     expect.soft(browser[key], `digest of ${key}`).toBe(native[key]);
   }
 });
