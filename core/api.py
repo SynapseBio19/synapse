@@ -431,6 +431,55 @@ def compare_sequences(reference: str, variant: str, *, reference_name: str = "Re
                    warnings=warnings, limitations=[CODING_FRAME_ASSUMPTION])
 
 
+def coding_consequences(comparison: AnalysisResult, *, reference_cds: Optional[str] = None,
+                        variant_cds: Optional[str] = None,
+                        selected_orf: Optional[Dict[str, Any]] = None) -> AnalysisResult:
+    """Coding consequences of a `compare_sequences` result (the terminal's "Coding Consequence Analysis").
+
+    Works on a deep copy of `comparison.data`; the comparison itself is not changed. With *selected_orf* the CDS
+    comes from that ORF (a variant of another length needs *variant_cds*); a CDS that is missing defaults to the
+    ungapped aligned sequence. Position 1 of the CDS is taken as the first base of codon 1.
+    """
+    import copy
+
+    from analyses.mutation import (
+        CODING_FRAME_ASSUMPTION,
+        annotate_mutations_with_coding_consequences,
+        assess_coding_frame,
+        calculate_mutation_statistics,
+        orf_reference_cds,
+    )
+
+    compared = copy.deepcopy(comparison.data)
+    orf_reference = orf_variant = None
+    cds_source = None
+    if selected_orf:
+        orf_reference, orf_variant, cds_source = orf_reference_cds(
+            selected_orf, compared.aligned_reference.replace("-", ""), compared.aligned_variant.replace("-", ""))
+        if orf_variant is None and not variant_cds:
+            raise ValueError("Variant length differs from the reference: enter the variant CDS explicitly "
+                             "(ORF coordinates do not carry over).")
+    ref_cds = orf_reference or reference_cds or compared.aligned_reference.replace("-", "")
+    var_cds = orf_variant or variant_cds or compared.aligned_variant.replace("-", "")
+    coding = annotate_mutations_with_coding_consequences(compared.mutations, ref_cds, var_cds)
+    frame_warnings = assess_coding_frame(ref_cds)
+    coding.notes.append(CODING_FRAME_ASSUMPTION)
+    coding.notes.extend(f"Reference CDS: {warning}" for warning in frame_warnings)
+    compared.coding_analysis = coding
+    compared.statistics = calculate_mutation_statistics(compared.mutations, reference_length=compared.reference_length)
+    data = {"comparison": compared, "coding": coding, "cds_source": cds_source, "frame_warnings": frame_warnings}
+    result = AnalysisResult(
+        module="mutation_coding",
+        data=data,
+        parameters={**comparison.parameters, "cds_source": cds_source},
+        input_sequence_sha256=comparison.input_sequence_sha256,
+        input_description=comparison.input_description,
+        warnings=[f"Coding frame assumption: {warning}" for warning in frame_warnings],
+        limitations=list(comparison.limitations),
+    )
+    return result
+
+
 def analyze_vcf(path: str, *, contig_references: Optional[Dict[str, str]] = None,
                 split_multiallelic: bool = True, contig_matching: str = "exact") -> AnalysisResult:
     """Parse, normalize (when references are given) and summarize a VCF file.

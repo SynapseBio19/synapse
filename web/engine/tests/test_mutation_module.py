@@ -1,0 +1,265 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The Mutation bridge: the terminal's mutation menu (compare, coding consequences, report, self-test), the engine's data.
+
+Every bridge function is compared with the `core.api` result it wraps and with what the terminal's menu computes for the
+same records (data/examples/dna.fasta: record 1 is the reference, record 3 the missense variant).
+"""
+
+import contextlib
+import io
+import json
+import unittest
+from pathlib import Path
+
+from analyses.mutation import build_mutation_report, calculate_mutation_statistics, run_mutation_self_test
+from core import api
+from core.report import to_jsonable
+from ui.mutation_menu import print_mutation_report
+from synapse_bridge import session as session_module
+from synapse_bridge.dispatch import REGISTRY
+from tests.test_restriction_module import call, error_of, load, shaped, start
+
+ROOT = Path(__file__).resolve().parents[3]
+DNA_FASTA = ROOT / "data" / "examples" / "dna.fasta"
+SHOWN = 500
+PAGED = ["mutations"]
+TEXTS = ["aligned_reference", "aligned_variant"]
+NEW = 14  # the first record added to the 14 of dna.fasta
+RUN_FIELDS = ("reference_record", "variant_record")
+
+
+def begin():
+    start(DNA_FASTA.read_text(encoding="utf-8"), "dna.fasta")
+    records = session_module.session.records
+    assert len(records) == NEW
+    return records
+
+
+def without(data, names):
+    return {key: value for key, value in data.items() if key not in names}
+
+
+def native(records, reference, variant):
+    return api.compare_sequences(
+        records[reference], records[variant],
+        reference_name=records[reference].description or records[reference].identifier,
+        variant_name=records[variant].description or records[variant].identifier)
+
+
+class RunMutationTests(unittest.TestCase):
+    def test_functions_are_registered(self):
+        for name in ("run_mutation", "run_coding", "mutation_report", "mutation_self_test"):
+            self.assertIn(name, REGISTRY)
+
+    def test_data_equals_the_engines_comparison(self):
+        records = begin()
+        view = call("run_mutation", reference_index=0, variant_index=2)
+        expected = native(records, 0, 2)
+        json.dumps(view)
+        self.assertEqual(view["module"], "mutation")
+        self.assertEqual(view["parameters"], to_jsonable(expected.parameters))
+        self.assertEqual(view["warnings"], to_jsonable(expected.warnings))
+        self.assertEqual(view["limitations"], to_jsonable(expected.limitations))
+        self.assertEqual(view["input_sha256"], expected.input_sequence_sha256)
+        self.assertEqual(without(view["data"], RUN_FIELDS),
+                         shaped(to_jsonable(expected.data), lists=PAGED, texts=TEXTS))
+        self.assertEqual(view["data"]["mutations"]["total"], 1)
+
+    def test_statistics_need_no_recomputation(self):
+        # The terminal recomputes the statistics after the comparison (ui/mutation_menu.py); the engine's own are equal.
+        records = begin()
+        data = native(records, 0, 2).data
+        self.assertEqual(data.statistics,
+                         calculate_mutation_statistics(data.mutations, reference_length=data.reference_length))
+        call("run_mutation", reference_index=0, variant_index=2)
+        stored = session_module.session.pipeline.results["mutation"][-1]
+        self.assertEqual(stored.data.statistics, data.statistics)
+
+    def test_both_record_hashes_are_in_the_view(self):
+        records = begin()
+        data = call("run_mutation", reference_index=0, variant_index=2)["data"]
+        self.assertEqual(data["reference_record"],
+                         {"index": 0, "identifier": records[0].identifier, "length": 99,
+                          "sha256": records[0].sequence_sha256})
+        self.assertEqual(data["variant_record"]["sha256"], records[2].sequence_sha256)
+        self.assertEqual(data["variant_record"]["index"], 2)
+
+    def test_records_may_come_from_any_file(self):
+        records = begin()
+        load("other.fasta", ">other\n" + records[2].sequence + "\n")
+        data = call("run_mutation", reference_index=0, variant_index=NEW)["data"]
+        self.assertEqual(data["variant_record"]["identifier"], "other")
+        self.assertEqual(data["mutations"]["total"], 1)
+
+    def test_identical_records_have_no_mutations(self):
+        begin()
+        data = call("run_mutation", reference_index=0, variant_index=0)["data"]
+        self.assertEqual(data["statistics"]["total_mutations"], 0)
+        self.assertEqual(data["mutations"], {"total": 0, "first": []})
+
+    def test_mutations_and_alignment_rows_are_paged(self):
+        records = begin()
+        view = call("run_mutation", reference_index=0, variant_index=4)
+        result_id = view["result_id"]
+        expected = to_jsonable(native(records, 0, 4).data)
+        window = call("page", result_id=result_id, field="mutations", offset=0, limit=SHOWN)
+        self.assertEqual(window["items"], expected["mutations"])
+        self.assertEqual(window["total"], view["data"]["mutations"]["total"])
+        text = call("text_window", result_id=result_id, field="aligned_reference", start=0, length=20_000)
+        self.assertEqual(text["text"], expected["aligned_reference"])
+        self.assertEqual(view["data"]["aligned_variant"]["first"], expected["aligned_variant"][:SHOWN])
+
+    def test_a_pasted_record_with_an_iupac_symbol_equals_the_engine(self):
+        records = begin()
+        pasted = records[0].sequence[:10] + "R" + records[0].sequence[11:]
+        load("pasted.fasta", f">pasted\n{pasted}\n")
+        names = {"reference_name": records[0].description or records[0].identifier, "variant_name": "pasted"}
+        try:
+            expected = api.compare_sequences(records[0], records[NEW], **names)
+        except ValueError as engine_error:
+            # The engine cannot tell this sequence's type: its own sentence is the error (declaring DNA lets it run).
+            self.assertEqual(error_of("run_mutation", reference_index=0, variant_index=NEW),
+                             {"kind": "input", "message": str(engine_error)})
+            call("declare_type", index=NEW, declared="DNA")
+            expected = api.compare_sequences(records[0], records[NEW], **names)
+        view = call("run_mutation", reference_index=0, variant_index=NEW)
+        self.assertEqual(without(view["data"], RUN_FIELDS),
+                         shaped(to_jsonable(expected.data), lists=PAGED, texts=TEXTS))
+        self.assertEqual(view["warnings"], to_jsonable(expected.warnings))
+
+    def test_a_protein_record_is_the_engines_input_error(self):
+        records = begin()
+        load("protein.fasta", ">protein\nMKVLAAGIVGLLLAQPSTW\n")
+        with self.assertRaises(ValueError) as caught:
+            api.compare_sequences(records[0], records[NEW])
+        message = str(caught.exception)
+        self.assertEqual(error_of("run_mutation", reference_index=0, variant_index=NEW),
+                         {"kind": "input", "message": message})
+        self.assertIn("PROTEIN", message)
+
+    def test_bad_indexes_are_input_errors(self):
+        begin()
+        self.assertEqual(error_of("run_mutation", reference_index=0, variant_index=99)["kind"], "input")
+        self.assertEqual(error_of("run_mutation", reference_index=-1, variant_index=0)["kind"], "input")
+        self.assertEqual(error_of("run_mutation", reference_index=True, variant_index=0)["kind"], "input")
+
+    def test_the_result_is_stored_in_the_pipeline_as_an_analysis_result(self):
+        begin()
+        call("run_mutation", reference_index=0, variant_index=2)
+        call("run_mutation", reference_index=0, variant_index=1)
+        stored = session_module.session.pipeline.results["mutation"]
+        self.assertEqual(len(stored), 1)  # only the newest of a module is kept
+        self.assertEqual(stored[0].module, "mutation")
+
+
+class RunCodingTests(unittest.TestCase):
+    def test_needs_a_comparison_first(self):
+        begin()
+        self.assertEqual(error_of("run_coding"), {"kind": "input", "message": "Run a sequence comparison first."})
+        call("run_mutation", reference_index=0, variant_index=2)
+        call("select_record", index=0)  # selecting a record drops the results
+        self.assertEqual(error_of("run_coding")["message"], "Run a sequence comparison first.")
+
+    def test_equals_the_wrapper(self):
+        records = begin()
+        call("run_mutation", reference_index=0, variant_index=2)
+        view = call("run_coding")
+        expected = api.coding_consequences(native(records, 0, 2))
+        json.dumps(view)
+        self.assertEqual(view["module"], "mutation_coding")
+        self.assertEqual(view["warnings"], to_jsonable(expected.warnings))
+        self.assertEqual(view["limitations"], to_jsonable(expected.limitations))
+        data = view["data"]
+        self.assertEqual(data["coding"], to_jsonable(expected.data["coding"]))
+        self.assertIsNone(data["cds_source"])
+        self.assertEqual(data["frame_warnings"], expected.data["frame_warnings"])
+        self.assertEqual(without(data["comparison"], RUN_FIELDS),
+                         shaped(to_jsonable(expected.data["comparison"]), lists=PAGED, texts=TEXTS))
+        stored = session_module.session.pipeline.results["mutation_coding"]
+        self.assertEqual(len(stored), 1)
+
+    def test_entered_cds_are_used(self):
+        records = begin()
+        call("run_mutation", reference_index=0, variant_index=2)
+        reference, variant = records[0].sequence[:-3], records[2].sequence[:-3]
+        view = call("run_coding", reference_cds=reference, variant_cds=variant)
+        expected = api.coding_consequences(native(records, 0, 2), reference_cds=reference, variant_cds=variant)
+        self.assertEqual(view["data"]["coding"], to_jsonable(expected.data["coding"]))
+
+    def test_the_selected_orf_is_used_only_for_the_selected_reference(self):
+        records = begin()
+        orfs = call("run_orfs")["data"]["orfs"]
+        call("select_orf", key=orfs[0]["key"])
+        raw = session_module.session.pipeline.context.selected_orf
+        call("run_mutation", reference_index=0, variant_index=2)
+        view = call("run_coding")
+        expected = api.coding_consequences(native(records, 0, 2), selected_orf=raw)
+        self.assertEqual(view["data"]["cds_source"], expected.data["cds_source"])
+        self.assertIsNotNone(view["data"]["cds_source"])
+        self.assertEqual(view["data"]["coding"], to_jsonable(expected.data["coding"]))
+        # Not asked for: the aligned sequences are the CDS.
+        self.assertIsNone(call("run_coding", use_selected_orf=False)["data"]["cds_source"])
+        # A reference that is not the selected record: the ORF is not used.
+        call("run_mutation", reference_index=1, variant_index=2)
+        self.assertIsNone(call("run_coding")["data"]["cds_source"])
+
+    def test_orf_with_a_variant_of_another_length_asks_for_the_variant_cds(self):
+        begin()
+        call("select_orf", key=call("run_orfs")["data"]["orfs"][0]["key"])
+        call("run_mutation", reference_index=0, variant_index=7)
+        message = ("Variant length differs from the reference: enter the variant CDS explicitly "
+                   "(ORF coordinates do not carry over).")
+        self.assertEqual(error_of("run_coding"), {"kind": "input", "message": message})
+        self.assertIsNotNone(call("run_coding", use_selected_orf=False))
+
+
+class ReportTests(unittest.TestCase):
+    def test_needs_a_comparison_first(self):
+        begin()
+        self.assertEqual(error_of("mutation_report")["message"], "Run a sequence comparison first.")
+
+    def test_text_equals_the_engines_report_with_the_alignment(self):
+        records = begin()
+        call("run_mutation", reference_index=0, variant_index=8)
+        reply = call("mutation_report")
+        expected = build_mutation_report(native(records, 0, 8).data, include_alignment=True)
+        self.assertEqual(reply["text"]["total"], len(expected))
+        self.assertEqual(reply["text"]["first"], expected[:SHOWN])
+        rest = call("text_window", result_id=reply["result_id"], field="report_text", start=0, length=20_000)
+        self.assertEqual(rest["text"], expected[:20_000])
+        self.assertIn("GLOBAL ALIGNMENT", expected)
+
+    def test_is_the_text_the_terminal_prints(self):
+        # print_mutation_report(result, include_alignment=True) prints build_mutation_report(...) and a line break.
+        records = begin()
+        data = native(records, 0, 8).data
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            print_mutation_report(data, include_alignment=True)
+        self.assertEqual(printed.getvalue(), build_mutation_report(data, include_alignment=True) + "\n")
+
+    def test_after_a_coding_run_the_report_has_the_coding_analysis(self):
+        # The terminal's choice 3 changes the result choice 4 prints.
+        records = begin()
+        call("run_mutation", reference_index=0, variant_index=2)
+        call("run_coding")
+        coded = api.coding_consequences(native(records, 0, 2)).data["comparison"]
+        expected = build_mutation_report(coded, include_alignment=True)
+        reply = call("mutation_report")
+        self.assertIn("CODING ANALYSIS", expected)
+        self.assertEqual(reply["text"]["first"], expected[:SHOWN])
+        self.assertEqual(reply["text"]["total"], len(expected))
+
+
+class SelfTestTests(unittest.TestCase):
+    def test_equals_the_engines_self_test(self):
+        begin()
+        reply = call("mutation_self_test")
+        tests = run_mutation_self_test()
+        self.assertEqual(reply["tests"], [{"name": name, "passed": bool(passed)} for name, passed in tests.items()])
+        self.assertEqual(reply["passed"], sum(tests.values()))
+        self.assertEqual(reply["total"], len(tests))
+
+
+if __name__ == "__main__":
+    unittest.main()
