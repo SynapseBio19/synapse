@@ -101,3 +101,46 @@ print(json.dumps({
     fasta, String(variantIndex),
   );
 }
+
+/**
+ * The native variant results of a VCF file: the terminal's statistics lines (`ui/variant_analysis_menu.py`, choice 5, its
+ * format strings), a filter (`api.filter_variants`), the exported VCF and TSV texts (`api.export_variants`) and the
+ * engine's variant self-test totals. The load is the terminal's: `parse_vcf_file`, then `synchronize_variant_fields`.
+ */
+export function nativeVariants(vcf: string, filter: { minimum_quality: number; require_pass: boolean }) {
+  return nativeEngine(
+    `
+import json, math, sys
+from analyses import variant_analysis as V
+from core import api
+parsed, metadata, samples = V.parse_vcf_file(sys.argv[1])
+variants = V.synchronize_variant_fields(parsed)
+stats = V.calculate_variant_statistics(variants)
+ratio = stats.transition_transversion_ratio
+mean_quality = "." if stats.mean_quality is None else f"{stats.mean_quality:.2f}"
+mean_af = "." if stats.mean_allele_frequency is None else f"{stats.mean_allele_frequency:.5f}"
+median_af = "." if stats.median_allele_frequency is None else f"{stats.median_allele_frequency:.5f}"
+ti_tv = "inf" if ratio == math.inf else "." if ratio is None else f"{ratio:.3f}"
+lines = [["Total", f"{stats.total_variants}"], ["Unique", f"{stats.unique_variants}"], ["SNVs", f"{stats.snvs}"],
+         ["MNVs", f"{stats.mnvs}"], ["Insertions", f"{stats.insertions}"], ["Deletions", f"{stats.deletions}"],
+         ["Indels", f"{stats.indels}"], ["Missing QUAL", f"{stats.missing_quality}"], ["Mean QUAL", mean_quality],
+         ["Mean AF", mean_af], ["Median AF", median_af], ["Rare variants", f"{stats.rare_variants}"],
+         ["Genes affected", f"{stats.genes_affected}"], ["Chromosomes", f"{stats.chromosomes_affected}"],
+         ["Transitions", f"{stats.transition_count}"], ["Transversions", f"{stats.transversion_count}"],
+         ["Ti/Tv ratio", ti_tv]]
+criteria = V.VariantFilter(minimum_quality=float(sys.argv[2]), require_pass=sys.argv[3] == "true")
+filtered = V.filter_variants(variants, criteria)
+tests = V.run_variant_analysis_self_test()
+print(json.dumps({
+    "count": len(variants), "statistics": lines,
+    "filter": {"passed": len(filtered.passed), "failed": len(filtered.failed),
+               "failed_texts": [V.format_variant(v) for v in filtered.failed],
+               "reasons": [filtered.reasons.get(v.key, []) for v in filtered.failed]},
+    "vcf": api.export_variants(variants, "vcf", metadata=metadata, sample_names=samples),
+    "tsv": api.export_variants(variants, "tsv"),
+    "self_test": {"passed": sum(1 for ok in tests.values() if ok), "total": len(tests)},
+}))
+`,
+    vcf, String(filter.minimum_quality), String(filter.require_pass),
+  );
+}

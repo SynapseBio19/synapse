@@ -20,7 +20,7 @@
   async function copy() {
     copyFailed = false;
     try {
-      await navigator.clipboard.writeText(view.input_sha256);
+      await navigator.clipboard.writeText(view.input_sha256 ?? "");
       copied = true;
       setTimeout(() => (copied = false), 2000);
     } catch {
@@ -66,10 +66,14 @@
     <dt>Input</dt><dd>{view.input_description}</dd>
     <dt>Input SHA-256</dt>
     <dd>
-      <code class="mono" data-testid="sha-prefix">{view.input_sha256.slice(0, 16)}</code>…
-      <button type="button" class="btn" onclick={copy} title={view.input_sha256}>Copy full SHA-256</button>
-      {#if copied}<span class="ok" role="status">Copied</span>{/if}
-      {#if copyFailed}<span class="bad" role="status">Copying is not available in this browser.</span>{/if}
+      {#if view.input_sha256}
+        <code class="mono" data-testid="sha-prefix">{view.input_sha256.slice(0, 16)}</code>…
+        <button type="button" class="btn" onclick={copy} title={view.input_sha256}>Copy full SHA-256</button>
+        {#if copied}<span class="ok" role="status">Copied</span>{/if}
+        {#if copyFailed}<span class="bad" role="status">Copying is not available in this browser.</span>{/if}
+      {:else}
+        <span class="muted">None: the input is a set of variants, not a sequence.</span>
+      {/if}
     </dd>
     <dt>Synapse version</dt><dd>{view.synapse_version}</dd>
     <dt>Python version</dt><dd>{view.python_version}</dd>

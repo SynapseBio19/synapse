@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-  // The Mutation & variants module: the terminal's first menu (Mutation Analysis / Variant Analysis), then the
-  // mutation menu as tabs: Compare Sequences, Mutation Statistics, Coding Consequence Analysis, Mutation Report and the
+  // The Mutation & variants module: the terminal's first menu (Mutation Analysis / Variant Analysis); Variant Analysis
+  // is VariantWorkspace. The mutation menu as tabs: Compare Sequences, Mutation Statistics, Coding Consequence Analysis, Mutation Report and the
   // self-test. The comparison is of two loaded records (any file); a result is shown only for the exact two records
   // (and the coding settings) it ran with. Every value comes from the engine's result.
   import { untrack } from "svelte";
@@ -18,6 +18,7 @@
   import MutationStatistics from "./MutationStatistics.svelte";
   import { loadReport, mutationState as st, reportText, runSelfTest, startCoding, startMutation, type MutationTab } from "./mutationState.svelte";
   import SelfTest from "./SelfTest.svelte";
+  import VariantWorkspace from "./VariantWorkspace.svelte";
 
   // The terminal's menu entries, in its order.
   const TABS: { id: MutationTab; label: string }[] = [
@@ -96,7 +97,7 @@
 </div>
 
 {#if st.side === "variant"}
-  <p class="muted">Available in a coming version of the web app</p>
+  <VariantWorkspace />
 {:else if usableRecords.length === 0}
   <p class="muted">Load a DNA or RNA sequence to compare it with another.</p>
 {:else}

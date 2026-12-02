@@ -5,6 +5,7 @@ Every bridge function is compared with the `core.api` / engine call the terminal
 terminal's order. Expected values come from direct engine calls, never from typed numbers.
 """
 
+import dataclasses
 import hashlib
 import json
 import unittest
@@ -31,7 +32,7 @@ VIEW_KEYS = ("result_id", "module", "parameters", "warnings", "limitations", "in
              "synapse_version", "python_version", "created_at", "data")
 CALLS = ("variants_load", "variants_add", "variants_normalize", "variants_filter", "variants_statistics",
          "variants_cohort", "variants_compare", "variants_export", "variants_report", "variants_self_test",
-         "variants_analyze")
+         "variants_analyze", "variants_state")
 
 
 def vcf_text():
@@ -459,6 +460,70 @@ class AnalysisCallsTests(unittest.TestCase):
         page = call("page", result_id=view["result_id"], field="variants", offset=1, limit=2)
         self.assertEqual(page["total"], len(analyzed))
         self.assertEqual(page["items"], items_of(analyzed)[1:3])
+
+
+class StateTests(unittest.TestCase):
+    """`variants_state`: what the page needs to find the working set again (a reload, a cancel, a record switch)."""
+
+    def test_an_empty_set_has_no_view_no_filter_and_no_contigs(self):
+        begin()
+        state = call("variants_state")
+        self.assertIsNone(state["result_id"])
+        self.assertIsNone(state["data"])
+        self.assertIsNone(state["filter"])
+        self.assertIsNone(state["criteria"])
+        self.assertEqual((state["contigs"], state["mapped_contig"]), ([], None))
+        # The filter form starts from the engine's own defaults, sets as lists.
+        self.assertEqual(state["filter_defaults"], to_jsonable(V.VariantFilter()))
+        self.assertEqual(set(state["filter_defaults"]), {f.name for f in dataclasses.fields(V.VariantFilter)})
+
+    def test_the_state_carries_the_analysis_contigs_and_nothing_is_logged(self):
+        loaded()
+        log = list(session_module.session.variant_set["log"])
+        state = call("variants_state")
+        variants, _, _ = engine_variants()
+        self.assertEqual(state["contigs"], sorted({v.chromosome for v in variants}))
+        self.assertEqual(state["data"]["variants"]["total"], len(variants))
+        self.assertIsNone(state["filter"])
+        self.assertEqual(call("variants_state")["result_id"], state["result_id"])
+        self.assertEqual(session_module.session.variant_set["log"], log)
+
+    def test_the_filter_view_is_served_again_from_the_logged_criteria(self):
+        loaded()
+        criteria = {"minimum_quality": 90, "require_pass": True}
+        first = call("variants_filter", criteria=criteria)["filter"]
+        log = list(session_module.session.variant_set["log"])
+        state = call("variants_state")
+        self.assertEqual(state["criteria"], criteria)
+        self.assertEqual(state["filter"]["data"]["passed"]["total"], first["data"]["passed"]["total"])
+        self.assertEqual(state["filter"]["data"]["failed"]["total"], first["data"]["failed"]["total"])
+        page = call("page", result_id=state["filter"]["result_id"], field="failed", offset=0, limit=5)
+        self.assertEqual(page["total"], first["data"]["failed"]["total"])
+        self.assertEqual(session_module.session.variant_set["log"], log)
+
+    def test_a_set_change_drops_the_filter_view(self):
+        loaded()
+        call("variants_filter", criteria={"minimum_quality": 90})
+        call("variants_add", chromosome="chr1", position=5, reference="A", alternative="C")
+        state = call("variants_state")
+        self.assertIsNone(state["filter"])
+        self.assertIsNone(state["criteria"])
+
+    def test_a_restored_session_serves_the_filter_view_and_the_mapped_contig(self):
+        PersistenceTests().build()
+        state = json.loads(json.dumps(call("session_state")))
+        self.assertEqual(call("restore", state=state)["warnings"], [])
+        again = call("variants_state")
+        self.assertEqual(again["mapped_contig"], CONTIG)
+        self.assertEqual(again["criteria"], {"minimum_quality": 20})
+        self.assertIsNotNone(again["filter"])
+
+    def test_a_record_switch_drops_the_mapped_contig(self):
+        PersistenceTests().build()
+        call("load_text", filename="b.fasta", text=">b\nACGTACGTAC\n")
+        self.assertEqual(call("variants_state")["mapped_contig"], CONTIG)
+        call("select_record", index=1)
+        self.assertIsNone(call("variants_state")["mapped_contig"])
 
 
 class PersistenceTests(unittest.TestCase):

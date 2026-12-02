@@ -147,7 +147,7 @@ describe("Self-test list", () => {
 });
 
 describe("Mutation & variants", () => {
-  it("opens on Mutation Analysis with the terminal's five tabs; Variant Analysis is a placeholder", async () => {
+  it("opens on Mutation Analysis with the terminal's five tabs; Variant Analysis shows the variant menu", async () => {
     attach();
     render(MutationVariantView);
     const mutation = await screen.findByRole("button", { name: "Mutation Analysis" });
@@ -157,8 +157,8 @@ describe("Mutation & variants", () => {
       "Compare Sequences", "Mutation Statistics", "Coding Consequence Analysis", "Mutation Report", "Self-Test",
     ]);
     await fireEvent.click(variant);
-    expect(screen.getByText("Available in a coming version of the web app")).toBeTruthy();
-    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(screen.queryByText("Available in a coming version of the web app")).toBeNull();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)[0]).toBe("Load VCF");
   });
 
   it("lists every record: protein is disabled with the reason, the reference is the selected record", async () => {

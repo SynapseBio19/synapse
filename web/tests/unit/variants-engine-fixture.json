@@ -1,0 +1,3784 @@
+{
+ "texts": {
+  "plain": "##fileformat=VCFv4.3\n##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nchr1\t100\t.\tG\tA\t100.0\tPASS\tAF=0.1\nchr1\t200\t.\tA\tAT\t80.0\tPASS\tAF=0.2\nchr1\t300\t.\tAT\tA\t60.0\tPASS\tAF=0.3\nchr2\t150\t.\tA\tG\t95.0\t.\t.\n",
+  "sparse": "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nchrS\t10\t.\tA\tAT\t.\t.\t.\n",
+  "mixed": "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nchr1\t100\t.\tG\tA\t100.0\tPASS\tAF=0.1\nchr1\t120\t.\tA\tC\t41.5\tPASS\tAF=0.0123\nchr1\t130\t.\tC\tT\t77.25\tq10\tAF=0.5\nchr3\t5\t.\tT\tG\t12\tPASS\tAF=0.00456\n",
+  "cohort": "##fileformat=VCFv4.3\n##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Genotype\">\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\tS2\nchr1\t10\t.\tA\tG\t50\tPASS\t.\tGT\t0/1\t1/1\nchr1\t20\t.\tC\tT\t60\tPASS\t.\tGT\t0/0\t0/1\nchr2\t30\t.\tG\tC\t70\tPASS\t.\tGT\t./.\t1/1\n"
+ },
+ "empty_state": {
+  "result_id": null,
+  "module": "variant",
+  "parameters": {},
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": null,
+  "synapse_version": null,
+  "python_version": null,
+  "created_at": null,
+  "data": null,
+  "filter": null,
+  "criteria": null,
+  "contigs": [],
+  "mapped_contig": null,
+  "filter_defaults": {
+   "minimum_quality": null,
+   "maximum_quality": null,
+   "allowed_filter_statuses": null,
+   "variant_types": null,
+   "chromosomes": null,
+   "genes": null,
+   "consequences": null,
+   "minimum_allele_frequency": null,
+   "maximum_allele_frequency": null,
+   "minimum_allele_count": null,
+   "maximum_allele_count": null,
+   "require_pass": false,
+   "include_unknown_quality": false,
+   "include_unknown_frequency": false
+  }
+ },
+ "load": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "loaded": 4,
+  "reference_only": 0,
+  "notes": []
+ },
+ "state": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "filter": null,
+  "criteria": null,
+  "contigs": [
+   "chr1",
+   "chr2"
+  ],
+  "mapped_contig": null,
+  "filter_defaults": {
+   "minimum_quality": null,
+   "maximum_quality": null,
+   "allowed_filter_statuses": null,
+   "variant_types": null,
+   "chromosomes": null,
+   "genes": null,
+   "consequences": null,
+   "minimum_allele_frequency": null,
+   "maximum_allele_frequency": null,
+   "minimum_allele_count": null,
+   "maximum_allele_count": null,
+   "require_pass": false,
+   "include_unknown_quality": false,
+   "include_unknown_frequency": false
+  }
+ },
+ "statistics": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "statistics": {
+   "total_variants": 4,
+   "unique_variants": 4,
+   "snvs": 2,
+   "mnvs": 0,
+   "insertions": 1,
+   "deletions": 1,
+   "indels": 2,
+   "complex": 0,
+   "symbolic": 0,
+   "unknown": 0,
+   "passed_filters": 3,
+   "failed_filters": 0,
+   "unfiltered": 1,
+   "missing_quality": 0,
+   "mean_quality": 83.75,
+   "median_quality": 87.5,
+   "min_quality": 60.0,
+   "max_quality": 100.0,
+   "mean_allele_frequency": 0.2,
+   "median_allele_frequency": 0.2,
+   "rare_variants": 0,
+   "genes_affected": 0,
+   "chromosomes_affected": 2,
+   "consequence_counts": {},
+   "transition_count": 2,
+   "transversion_count": 0,
+   "transition_transversion_ratio": "Infinity"
+  }
+ },
+ "terminal": {
+  "statistics": {
+   "plain": [
+    [
+     "Total",
+     "4"
+    ],
+    [
+     "Unique",
+     "4"
+    ],
+    [
+     "SNVs",
+     "2"
+    ],
+    [
+     "MNVs",
+     "0"
+    ],
+    [
+     "Insertions",
+     "1"
+    ],
+    [
+     "Deletions",
+     "1"
+    ],
+    [
+     "Indels",
+     "2"
+    ],
+    [
+     "Missing QUAL",
+     "0"
+    ],
+    [
+     "Mean QUAL",
+     "83.75"
+    ],
+    [
+     "Mean AF",
+     "0.20000"
+    ],
+    [
+     "Median AF",
+     "0.20000"
+    ],
+    [
+     "Rare variants",
+     "0"
+    ],
+    [
+     "Genes affected",
+     "0"
+    ],
+    [
+     "Chromosomes",
+     "2"
+    ],
+    [
+     "Transitions",
+     "2"
+    ],
+    [
+     "Transversions",
+     "0"
+    ],
+    [
+     "Ti/Tv ratio",
+     "inf"
+    ]
+   ],
+   "sparse": [
+    [
+     "Total",
+     "1"
+    ],
+    [
+     "Unique",
+     "1"
+    ],
+    [
+     "SNVs",
+     "0"
+    ],
+    [
+     "MNVs",
+     "0"
+    ],
+    [
+     "Insertions",
+     "1"
+    ],
+    [
+     "Deletions",
+     "0"
+    ],
+    [
+     "Indels",
+     "1"
+    ],
+    [
+     "Missing QUAL",
+     "1"
+    ],
+    [
+     "Mean QUAL",
+     "."
+    ],
+    [
+     "Mean AF",
+     "."
+    ],
+    [
+     "Median AF",
+     "."
+    ],
+    [
+     "Rare variants",
+     "0"
+    ],
+    [
+     "Genes affected",
+     "0"
+    ],
+    [
+     "Chromosomes",
+     "1"
+    ],
+    [
+     "Transitions",
+     "0"
+    ],
+    [
+     "Transversions",
+     "0"
+    ],
+    [
+     "Ti/Tv ratio",
+     "."
+    ]
+   ],
+   "mixed": [
+    [
+     "Total",
+     "4"
+    ],
+    [
+     "Unique",
+     "4"
+    ],
+    [
+     "SNVs",
+     "4"
+    ],
+    [
+     "MNVs",
+     "0"
+    ],
+    [
+     "Insertions",
+     "0"
+    ],
+    [
+     "Deletions",
+     "0"
+    ],
+    [
+     "Indels",
+     "0"
+    ],
+    [
+     "Missing QUAL",
+     "0"
+    ],
+    [
+     "Mean QUAL",
+     "57.69"
+    ],
+    [
+     "Mean AF",
+     "0.15421"
+    ],
+    [
+     "Median AF",
+     "0.05615"
+    ],
+    [
+     "Rare variants",
+     "1"
+    ],
+    [
+     "Genes affected",
+     "0"
+    ],
+    [
+     "Chromosomes",
+     "2"
+    ],
+    [
+     "Transitions",
+     "2"
+    ],
+    [
+     "Transversions",
+     "2"
+    ],
+    [
+     "Ti/Tv ratio",
+     "1.000"
+    ]
+   ]
+  },
+  "comparison": {
+   "fields": [
+    [
+     "Left variants",
+     "4"
+    ],
+    [
+     "Right variants",
+     "4"
+    ],
+    [
+     "Shared variants",
+     "1"
+    ],
+    [
+     "Jaccard similarity",
+     "0.1429"
+    ]
+   ],
+   "only_in_left": [
+    "chr1:200 A>AT [INSERTION] QUAL=80.00",
+    "chr1:300 AT>A [DELETION] QUAL=60.00",
+    "chr2:150 A>G [SNV] QUAL=95.00"
+   ],
+   "only_in_right": [
+    "chr1:120 A>C [SNV] QUAL=41.50",
+    "chr1:130 C>T [SNV] QUAL=77.25",
+    "chr3:5 T>G [SNV] QUAL=12.00"
+   ]
+  },
+  "cohort": {
+   "fields": [
+    [
+     "Samples",
+     "2"
+    ],
+    [
+     "Shared variants",
+     "1"
+    ],
+    [
+     "Private variants",
+     "2"
+    ]
+   ],
+   "samples": [
+    "S1: called=1, het=1, hom_alt=0, missing=1, alt_alleles=1",
+    "S2: called=3, het=1, hom_alt=2, missing=0, alt_alleles=5"
+   ]
+  }
+ },
+ "filter": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "filter": {
+   "result_id": "variant_filter-2",
+   "module": "variant_filter",
+   "parameters": {
+    "criteria": {
+     "minimum_quality": 90,
+     "maximum_quality": null,
+     "allowed_filter_statuses": null,
+     "variant_types": null,
+     "chromosomes": null,
+     "genes": null,
+     "consequences": null,
+     "minimum_allele_frequency": null,
+     "maximum_allele_frequency": null,
+     "minimum_allele_count": null,
+     "maximum_allele_count": null,
+     "require_pass": true,
+     "include_unknown_quality": false,
+     "include_unknown_frequency": false
+    },
+    "input_variants": 4
+   },
+   "warnings": [],
+   "limitations": [],
+   "input_sha256": null,
+   "input_description": "variant filter",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T02:07:40+00:00",
+   "data": {
+    "passed": {
+     "total": 1,
+     "first": [
+      {
+       "chromosome": "chr1",
+       "position": 100,
+       "reference": "G",
+       "alternative": "A",
+       "variant_id": null,
+       "quality": 100.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.1
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 100,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.1,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:100 G>A [SNV] QUAL=100.00"
+      }
+     ]
+    },
+    "failed": {
+     "total": 3,
+     "first": [
+      {
+       "chromosome": "chr1",
+       "position": 200,
+       "reference": "A",
+       "alternative": "AT",
+       "variant_id": null,
+       "quality": 80.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.2
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "INSERTION",
+       "end_position": 200,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.2,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:200 A>AT [INSERTION] QUAL=80.00",
+       "reasons": [
+        "Quality below minimum."
+       ]
+      },
+      {
+       "chromosome": "chr1",
+       "position": 300,
+       "reference": "AT",
+       "alternative": "A",
+       "variant_id": null,
+       "quality": 60.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.3
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "DELETION",
+       "end_position": 301,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.3,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:300 AT>A [DELETION] QUAL=60.00",
+       "reasons": [
+        "Quality below minimum."
+       ]
+      },
+      {
+       "chromosome": "chr2",
+       "position": 150,
+       "reference": "A",
+       "alternative": "G",
+       "variant_id": null,
+       "quality": 95.0,
+       "filter_status": "UNFILTERED",
+       "info": {},
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 150,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": null,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr2:150 A>G [SNV] QUAL=95.00",
+       "reasons": [
+        "FILTER is not PASS."
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ "state_filtered": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "filter": {
+   "result_id": "variant_filter-3",
+   "module": "variant_filter",
+   "parameters": {
+    "criteria": {
+     "minimum_quality": 90,
+     "maximum_quality": null,
+     "allowed_filter_statuses": null,
+     "variant_types": null,
+     "chromosomes": null,
+     "genes": null,
+     "consequences": null,
+     "minimum_allele_frequency": null,
+     "maximum_allele_frequency": null,
+     "minimum_allele_count": null,
+     "maximum_allele_count": null,
+     "require_pass": true,
+     "include_unknown_quality": false,
+     "include_unknown_frequency": false
+    },
+    "input_variants": 4
+   },
+   "warnings": [],
+   "limitations": [],
+   "input_sha256": null,
+   "input_description": "variant filter",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T02:07:40+00:00",
+   "data": {
+    "passed": {
+     "total": 1,
+     "first": [
+      {
+       "chromosome": "chr1",
+       "position": 100,
+       "reference": "G",
+       "alternative": "A",
+       "variant_id": null,
+       "quality": 100.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.1
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 100,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.1,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:100 G>A [SNV] QUAL=100.00"
+      }
+     ]
+    },
+    "failed": {
+     "total": 3,
+     "first": [
+      {
+       "chromosome": "chr1",
+       "position": 200,
+       "reference": "A",
+       "alternative": "AT",
+       "variant_id": null,
+       "quality": 80.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.2
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "INSERTION",
+       "end_position": 200,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.2,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:200 A>AT [INSERTION] QUAL=80.00",
+       "reasons": [
+        "Quality below minimum."
+       ]
+      },
+      {
+       "chromosome": "chr1",
+       "position": 300,
+       "reference": "AT",
+       "alternative": "A",
+       "variant_id": null,
+       "quality": 60.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.3
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "DELETION",
+       "end_position": 301,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.3,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:300 AT>A [DELETION] QUAL=60.00",
+       "reasons": [
+        "Quality below minimum."
+       ]
+      },
+      {
+       "chromosome": "chr2",
+       "position": 150,
+       "reference": "A",
+       "alternative": "G",
+       "variant_id": null,
+       "quality": 95.0,
+       "filter_status": "UNFILTERED",
+       "info": {},
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 150,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": null,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr2:150 A>G [SNV] QUAL=95.00",
+       "reasons": [
+        "FILTER is not PASS."
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "criteria": {
+   "minimum_quality": 90,
+   "require_pass": true
+  },
+  "contigs": [
+   "chr1",
+   "chr2"
+  ],
+  "mapped_contig": null,
+  "filter_defaults": {
+   "minimum_quality": null,
+   "maximum_quality": null,
+   "allowed_filter_statuses": null,
+   "variant_types": null,
+   "chromosomes": null,
+   "genes": null,
+   "consequences": null,
+   "minimum_allele_frequency": null,
+   "maximum_allele_frequency": null,
+   "minimum_allele_count": null,
+   "maximum_allele_count": null,
+   "require_pass": false,
+   "include_unknown_quality": false,
+   "include_unknown_frequency": false
+  }
+ },
+ "compare": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "comparison": {
+   "result_id": "variant_comparison-4",
+   "module": "variant_comparison",
+   "parameters": {
+    "left_variants": 4,
+    "right_variants": 4
+   },
+   "warnings": [],
+   "limitations": [],
+   "input_sha256": null,
+   "input_description": "variant set comparison",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T02:07:40+00:00",
+   "data": {
+    "left_count": 4,
+    "right_count": 4,
+    "shared_count": 1,
+    "jaccard_similarity": 0.14285714285714285,
+    "only_in_left": {
+     "total": 3,
+     "first": [
+      {
+       "chromosome": "chr1",
+       "position": 200,
+       "reference": "A",
+       "alternative": "AT",
+       "variant_id": null,
+       "quality": 80.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.2
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "INSERTION",
+       "end_position": 200,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.2,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+      },
+      {
+       "chromosome": "chr1",
+       "position": 300,
+       "reference": "AT",
+       "alternative": "A",
+       "variant_id": null,
+       "quality": 60.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.3
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "DELETION",
+       "end_position": 301,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.3,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+      },
+      {
+       "chromosome": "chr2",
+       "position": 150,
+       "reference": "A",
+       "alternative": "G",
+       "variant_id": null,
+       "quality": 95.0,
+       "filter_status": "UNFILTERED",
+       "info": {},
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 150,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": null,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr2:150 A>G [SNV] QUAL=95.00"
+      }
+     ]
+    },
+    "only_in_right": {
+     "total": 3,
+     "first": [
+      {
+       "chromosome": "chr1",
+       "position": 120,
+       "reference": "A",
+       "alternative": "C",
+       "variant_id": null,
+       "quality": 41.5,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.0123
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 120,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": null,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:120 A>C [SNV] QUAL=41.50"
+      },
+      {
+       "chromosome": "chr1",
+       "position": 130,
+       "reference": "C",
+       "alternative": "T",
+       "variant_id": null,
+       "quality": 77.25,
+       "filter_status": "Q10",
+       "info": {
+        "AF": 0.5
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 130,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": null,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:130 C>T [SNV] QUAL=77.25"
+      },
+      {
+       "chromosome": "chr3",
+       "position": 5,
+       "reference": "T",
+       "alternative": "G",
+       "variant_id": null,
+       "quality": 12.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.00456
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 5,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": null,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr3:5 T>G [SNV] QUAL=12.00"
+      }
+     ]
+    },
+    "shared": {
+     "total": 1,
+     "first": [
+      {
+       "chromosome": "chr1",
+       "position": 100,
+       "reference": "G",
+       "alternative": "A",
+       "variant_id": null,
+       "quality": 100.0,
+       "filter_status": "PASS",
+       "info": {
+        "AF": 0.1
+       },
+       "format_keys": [],
+       "sample_data": {},
+       "variant_type": "SNV",
+       "end_position": 100,
+       "gene": null,
+       "transcript": null,
+       "region": null,
+       "consequence": null,
+       "protein_change": null,
+       "coding_change": null,
+       "allele_frequency": 0.1,
+       "allele_count": null,
+       "allele_number": null,
+       "normalized": false,
+       "normalization_notes": [],
+       "annotation": {},
+       "text": "chr1:100 G>A [SNV] QUAL=100.00"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "analyze": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  }
+ },
+ "export_vcf": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "filename": "synapse_variants.vcf",
+  "text": "##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nchr1\t100\t.\tG\tA\t100.0\tPASS\tAF=0.1\nchr1\t200\t.\tA\tAT\t80.0\tPASS\tAF=0.2\nchr1\t300\t.\tAT\tA\t60.0\tPASS\tAF=0.3\nchr2\t150\t.\tA\tG\t95.0\t.\t.\n"
+ },
+ "export_tsv": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 2,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 0,
+    "mean_quality": 83.75,
+    "median_quality": 87.5,
+    "min_quality": 60.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 0,
+    "transition_transversion_ratio": "Infinity"
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "filename": "synapse_variants.tsv",
+  "text": "CHROM\tPOS\tID\tREF\tALT\tTYPE\tQUAL\tFILTER\tGENE\tTRANSCRIPT\tREGION\tCONSEQUENCE\tCODING_CHANGE\tPROTEIN_CHANGE\tAF\tAC\tAN\nchr1\t100\t.\tG\tA\tSNV\t100.0\tPASS\t.\t.\t.\t.\t.\t.\t0.1\t.\t.\nchr1\t200\t.\tA\tAT\tINSERTION\t80.0\tPASS\t.\t.\t.\t.\t.\t.\t0.2\t.\t.\nchr1\t300\t.\tAT\tA\tDELETION\t60.0\tPASS\t.\t.\t.\t.\t.\t.\t0.3\t.\t.\nchr2\t150\t.\tA\tG\tSNV\t95.0\tUNFILTERED\t.\t.\t.\t.\t.\t.\t.\t.\t.\n"
+ },
+ "report": "======================================================================\nSYNAPSE VARIANT ANALYSIS\n======================================================================\nAnalysis:              Variant Analysis\nTotal variants:        4\nUnique variants:       4\n\nVARIANT TYPES\n----------------------------------------------------------------------\nSNVs:                  2\nMNVs:                  0\nInsertions:            1\nDeletions:             1\nIndels:                2\nComplex:               0\nSymbolic:              0\n\nQUALITY\n----------------------------------------------------------------------\nPASS:                  3\nFailed filters:        0\nNot filtered (.):      1\nMissing QUAL:          0\nMean QUAL:             83.75\nMedian QUAL:           87.50\nMin QUAL:              60.00\nMax QUAL:              100.00\n\nALLELE FREQUENCY\n----------------------------------------------------------------------\nMean AF:               0.20000\nMedian AF:             0.20000\nRare variants:         0\n\nANNOTATION\n----------------------------------------------------------------------\nGenes affected:        0\nChromosomes:           2\n\nSUBSTITUTION SPECTRUM\n----------------------------------------------------------------------\nTransitions:           2\nTransversions:         0\nTi/Tv ratio:           inf\n\nVARIANTS\n----------------------------------------------------------------------\n   1. chr1:100 G>A [SNV] QUAL=100.00\n   2. chr1:200 A>AT [INSERTION] QUAL=80.00\n   3. chr1:300 AT>A [DELETION] QUAL=60.00\n   4. chr2:150 A>G [SNV] QUAL=95.00\n\nCOHORT\n----------------------------------------------------------------------\nSamples:               0\nShared variants:       0\nPrivate variants:      0\n======================================================================",
+ "add": {
+  "result_id": "variant-6",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 5
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 5,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 77,
+      "reference": "C",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 12.5,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 77,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:77 C>G [SNV] QUAL=12.50"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 5,
+    "unique_variants": 5,
+    "snvs": 3,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 2,
+    "missing_quality": 0,
+    "mean_quality": 69.5,
+    "median_quality": 80.0,
+    "min_quality": 12.5,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 1,
+    "transition_transversion_ratio": 2.0
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 5,
+    "unique_variant_count": 5,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "added": "chr2:77 C>G [SNV] QUAL=12.50"
+ },
+ "normalize": {
+  "result_id": "variant-7",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 5
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 5,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": true,
+      "normalization_notes": [
+       "Common bases trimmed.",
+       "No reference sequence for contig 'chr1': REF not checked and not left-aligned (only common bases trimmed)."
+      ],
+      "annotation": {
+       "validation_flags": [
+        "REFERENCE_CONTIG_NOT_FOUND"
+       ]
+      },
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 200,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": 80.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.2
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 200,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.2,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": true,
+      "normalization_notes": [
+       "Common bases trimmed.",
+       "No reference sequence for contig 'chr1': REF not checked and not left-aligned (only common bases trimmed)."
+      ],
+      "annotation": {
+       "validation_flags": [
+        "REFERENCE_CONTIG_NOT_FOUND"
+       ]
+      },
+      "text": "chr1:200 A>AT [INSERTION] QUAL=80.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 300,
+      "reference": "AT",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.3
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "DELETION",
+      "end_position": 301,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.3,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": true,
+      "normalization_notes": [
+       "Common bases trimmed.",
+       "No reference sequence for contig 'chr1': REF not checked and not left-aligned (only common bases trimmed)."
+      ],
+      "annotation": {
+       "validation_flags": [
+        "REFERENCE_CONTIG_NOT_FOUND"
+       ]
+      },
+      "text": "chr1:300 AT>A [DELETION] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 150,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 95.0,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 150,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": true,
+      "normalization_notes": [
+       "Common bases trimmed.",
+       "No reference sequence for contig 'chr2': REF not checked and not left-aligned (only common bases trimmed)."
+      ],
+      "annotation": {
+       "validation_flags": [
+        "REFERENCE_CONTIG_NOT_FOUND"
+       ]
+      },
+      "text": "chr2:150 A>G [SNV] QUAL=95.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 77,
+      "reference": "C",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 12.5,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 77,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": true,
+      "normalization_notes": [
+       "Common bases trimmed.",
+       "No reference sequence for contig 'chr2': REF not checked and not left-aligned (only common bases trimmed)."
+      ],
+      "annotation": {
+       "validation_flags": [
+        "REFERENCE_CONTIG_NOT_FOUND"
+       ]
+      },
+      "text": "chr2:77 C>G [SNV] QUAL=12.50"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 5,
+    "unique_variants": 5,
+    "snvs": 3,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 1,
+    "indels": 2,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 2,
+    "missing_quality": 0,
+    "mean_quality": 69.5,
+    "median_quality": 80.0,
+    "min_quality": 12.5,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.2,
+    "median_allele_frequency": 0.2,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 1,
+    "transition_transversion_ratio": 2.0
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 5,
+    "unique_variant_count": 5,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "reference_check": null,
+  "with_reference": 0,
+  "without_reference": 5,
+  "mapped_contig": null,
+  "notes": [
+   "No Synapse sequence loaded: variants are trimmed only (no REF check, no repeat shift)."
+  ]
+ },
+ "self_test": {
+  "tests": [
+   {
+    "name": "snv_classification",
+    "passed": true
+   },
+   {
+    "name": "mnv_classification",
+    "passed": true
+   },
+   {
+    "name": "insertion_classification",
+    "passed": true
+   },
+   {
+    "name": "deletion_classification",
+    "passed": true
+   },
+   {
+    "name": "info_parser",
+    "passed": true
+   },
+   {
+    "name": "genotype_parser",
+    "passed": true
+   },
+   {
+    "name": "vcf_parser",
+    "passed": true
+   },
+   {
+    "name": "multiallelic_split",
+    "passed": true
+   },
+   {
+    "name": "normalization",
+    "passed": true
+   },
+   {
+    "name": "filtering",
+    "passed": true
+   },
+   {
+    "name": "statistics",
+    "passed": true
+   },
+   {
+    "name": "set_comparison",
+    "passed": true
+   },
+   {
+    "name": "annotation",
+    "passed": true
+   },
+   {
+    "name": "cohort_analysis",
+    "passed": true
+   },
+   {
+    "name": "prioritization",
+    "passed": true
+   },
+   {
+    "name": "interval_analysis",
+    "passed": true
+   },
+   {
+    "name": "vcf_roundtrip",
+    "passed": true
+   },
+   {
+    "name": "tsv_export",
+    "passed": true
+   },
+   {
+    "name": "evidence_container",
+    "passed": true
+   },
+   {
+    "name": "high_level_workflow",
+    "passed": true
+   },
+   {
+    "name": "json_export",
+    "passed": true
+   },
+   {
+    "name": "validation",
+    "passed": true
+   },
+   {
+    "name": "af_integration",
+    "passed": true
+   },
+   {
+    "name": "missing_value_filtering",
+    "passed": true
+   },
+   {
+    "name": "multiallelic_allele_specific",
+    "passed": true
+   },
+   {
+    "name": "normalization_preserves_annotation",
+    "passed": true
+   },
+   {
+    "name": "af_roundtrip",
+    "passed": true
+   }
+  ],
+  "passed": 27,
+  "total": 27
+ },
+ "statistics_sparse": {
+  "result_id": "variant-1",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 1
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 1,
+    "first": [
+     {
+      "chromosome": "chrS",
+      "position": 10,
+      "reference": "A",
+      "alternative": "AT",
+      "variant_id": null,
+      "quality": null,
+      "filter_status": "UNFILTERED",
+      "info": {},
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "INSERTION",
+      "end_position": 10,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chrS:10 A>AT [INSERTION] QUAL=."
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 1,
+    "unique_variants": 1,
+    "snvs": 0,
+    "mnvs": 0,
+    "insertions": 1,
+    "deletions": 0,
+    "indels": 1,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 0,
+    "failed_filters": 0,
+    "unfiltered": 1,
+    "missing_quality": 1,
+    "mean_quality": null,
+    "median_quality": null,
+    "min_quality": null,
+    "max_quality": null,
+    "mean_allele_frequency": null,
+    "median_allele_frequency": null,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 1,
+    "consequence_counts": {},
+    "transition_count": 0,
+    "transversion_count": 0,
+    "transition_transversion_ratio": null
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 1,
+    "unique_variant_count": 1,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "statistics": {
+   "total_variants": 1,
+   "unique_variants": 1,
+   "snvs": 0,
+   "mnvs": 0,
+   "insertions": 1,
+   "deletions": 0,
+   "indels": 1,
+   "complex": 0,
+   "symbolic": 0,
+   "unknown": 0,
+   "passed_filters": 0,
+   "failed_filters": 0,
+   "unfiltered": 1,
+   "missing_quality": 1,
+   "mean_quality": null,
+   "median_quality": null,
+   "min_quality": null,
+   "max_quality": null,
+   "mean_allele_frequency": null,
+   "median_allele_frequency": null,
+   "rare_variants": 0,
+   "genes_affected": 0,
+   "chromosomes_affected": 1,
+   "consequence_counts": {},
+   "transition_count": 0,
+   "transversion_count": 0,
+   "transition_transversion_ratio": null
+  }
+ },
+ "statistics_mixed": {
+  "result_id": "variant-2",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 4
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 4,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 100,
+      "reference": "G",
+      "alternative": "A",
+      "variant_id": null,
+      "quality": 100.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.1
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 100,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.1,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:100 G>A [SNV] QUAL=100.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 120,
+      "reference": "A",
+      "alternative": "C",
+      "variant_id": null,
+      "quality": 41.5,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.0123
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 120,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.0123,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:120 A>C [SNV] QUAL=41.50"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 130,
+      "reference": "C",
+      "alternative": "T",
+      "variant_id": null,
+      "quality": 77.25,
+      "filter_status": "Q10",
+      "info": {
+       "AF": 0.5
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 130,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.5,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {
+       "validation_warnings": [
+        "Unknown FILTER status: Q10."
+       ]
+      },
+      "text": "chr1:130 C>T [SNV] QUAL=77.25"
+     },
+     {
+      "chromosome": "chr3",
+      "position": 5,
+      "reference": "T",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 12.0,
+      "filter_status": "PASS",
+      "info": {
+       "AF": 0.00456
+      },
+      "format_keys": [],
+      "sample_data": {},
+      "variant_type": "SNV",
+      "end_position": 5,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": 0.00456,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr3:5 T>G [SNV] QUAL=12.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 4,
+    "unique_variants": 4,
+    "snvs": 4,
+    "mnvs": 0,
+    "insertions": 0,
+    "deletions": 0,
+    "indels": 0,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 1,
+    "unfiltered": 0,
+    "missing_quality": 0,
+    "mean_quality": 57.6875,
+    "median_quality": 59.375,
+    "min_quality": 12.0,
+    "max_quality": 100.0,
+    "mean_allele_frequency": 0.154215,
+    "median_allele_frequency": 0.056150000000000005,
+    "rare_variants": 1,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 2,
+    "transition_transversion_ratio": 1.0
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 0,
+    "variant_count": 4,
+    "unique_variant_count": 4,
+    "shared_variant_count": 0,
+    "private_variant_count": 0,
+    "variant_prevalence": {
+     "total": 0,
+     "first": []
+    },
+    "sample_summaries": {
+     "total": 0,
+     "first": []
+    }
+   },
+   "notes": []
+  },
+  "statistics": {
+   "total_variants": 4,
+   "unique_variants": 4,
+   "snvs": 4,
+   "mnvs": 0,
+   "insertions": 0,
+   "deletions": 0,
+   "indels": 0,
+   "complex": 0,
+   "symbolic": 0,
+   "unknown": 0,
+   "passed_filters": 3,
+   "failed_filters": 1,
+   "unfiltered": 0,
+   "missing_quality": 0,
+   "mean_quality": 57.6875,
+   "median_quality": 59.375,
+   "min_quality": 12.0,
+   "max_quality": 100.0,
+   "mean_allele_frequency": 0.154215,
+   "median_allele_frequency": 0.056150000000000005,
+   "rare_variants": 1,
+   "genes_affected": 0,
+   "chromosomes_affected": 2,
+   "consequence_counts": {},
+   "transition_count": 2,
+   "transversion_count": 2,
+   "transition_transversion_ratio": 1.0
+  }
+ },
+ "cohort": {
+  "result_id": "variant-3",
+  "module": "variant",
+  "parameters": {
+   "name": "Variant Analysis",
+   "input_variants": 3
+  },
+  "warnings": [],
+  "limitations": [],
+  "input_sha256": null,
+  "input_description": "Variant Analysis",
+  "synapse_version": "0.2.0.dev0",
+  "python_version": "3.14.6",
+  "created_at": "2026-12-02T02:07:40+00:00",
+  "data": {
+   "name": "Variant Analysis",
+   "variants": {
+    "total": 3,
+    "first": [
+     {
+      "chromosome": "chr1",
+      "position": 10,
+      "reference": "A",
+      "alternative": "G",
+      "variant_id": null,
+      "quality": 50.0,
+      "filter_status": "PASS",
+      "info": {},
+      "format_keys": [
+       "GT"
+      ],
+      "sample_data": {
+       "S1": {
+        "GT": "0/1"
+       },
+       "S2": {
+        "GT": "1/1"
+       }
+      },
+      "variant_type": "SNV",
+      "end_position": 10,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:10 A>G [SNV] QUAL=50.00"
+     },
+     {
+      "chromosome": "chr1",
+      "position": 20,
+      "reference": "C",
+      "alternative": "T",
+      "variant_id": null,
+      "quality": 60.0,
+      "filter_status": "PASS",
+      "info": {},
+      "format_keys": [
+       "GT"
+      ],
+      "sample_data": {
+       "S1": {
+        "GT": "0/0"
+       },
+       "S2": {
+        "GT": "0/1"
+       }
+      },
+      "variant_type": "SNV",
+      "end_position": 20,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr1:20 C>T [SNV] QUAL=60.00"
+     },
+     {
+      "chromosome": "chr2",
+      "position": 30,
+      "reference": "G",
+      "alternative": "C",
+      "variant_id": null,
+      "quality": 70.0,
+      "filter_status": "PASS",
+      "info": {},
+      "format_keys": [
+       "GT"
+      ],
+      "sample_data": {
+       "S1": {
+        "GT": "./."
+       },
+       "S2": {
+        "GT": "1/1"
+       }
+      },
+      "variant_type": "SNV",
+      "end_position": 30,
+      "gene": null,
+      "transcript": null,
+      "region": null,
+      "consequence": null,
+      "protein_change": null,
+      "coding_change": null,
+      "allele_frequency": null,
+      "allele_count": null,
+      "allele_number": null,
+      "normalized": false,
+      "normalization_notes": [],
+      "annotation": {},
+      "text": "chr2:30 G>C [SNV] QUAL=70.00"
+     }
+    ]
+   },
+   "statistics": {
+    "total_variants": 3,
+    "unique_variants": 3,
+    "snvs": 3,
+    "mnvs": 0,
+    "insertions": 0,
+    "deletions": 0,
+    "indels": 0,
+    "complex": 0,
+    "symbolic": 0,
+    "unknown": 0,
+    "passed_filters": 3,
+    "failed_filters": 0,
+    "unfiltered": 0,
+    "missing_quality": 0,
+    "mean_quality": 60.0,
+    "median_quality": 60.0,
+    "min_quality": 50.0,
+    "max_quality": 70.0,
+    "mean_allele_frequency": null,
+    "median_allele_frequency": null,
+    "rare_variants": 0,
+    "genes_affected": 0,
+    "chromosomes_affected": 2,
+    "consequence_counts": {},
+    "transition_count": 2,
+    "transversion_count": 1,
+    "transition_transversion_ratio": 2.0
+   },
+   "filter_result": null,
+   "cohort_summary": {
+    "sample_count": 2,
+    "variant_count": 3,
+    "unique_variant_count": 3,
+    "shared_variant_count": 1,
+    "private_variant_count": 2,
+    "variant_prevalence": {
+     "total": 3,
+     "first": [
+      [
+       "('chr1', 10, 'A', 'G')",
+       2
+      ],
+      [
+       "('chr1', 20, 'C', 'T')",
+       1
+      ],
+      [
+       "('chr2', 30, 'G', 'C')",
+       1
+      ]
+     ]
+    },
+    "sample_summaries": {
+     "total": 2,
+     "first": [
+      {
+       "sample": "S1",
+       "total_variant_records": 3,
+       "called_variants": 1,
+       "heterozygous_calls": 1,
+       "homozygous_alt_calls": 0,
+       "homozygous_ref_calls": 1,
+       "missing_calls": 1,
+       "allele_count": 1
+      },
+      {
+       "sample": "S2",
+       "total_variant_records": 3,
+       "called_variants": 3,
+       "heterozygous_calls": 1,
+       "homozygous_alt_calls": 2,
+       "homozygous_ref_calls": 0,
+       "missing_calls": 0,
+       "allele_count": 5
+      }
+     ]
+    }
+   },
+   "notes": []
+  },
+  "cohort": {
+   "sample_count": 2,
+   "variant_count": 3,
+   "unique_variant_count": 3,
+   "shared_variant_count": 1,
+   "private_variant_count": 2,
+   "variant_prevalence": {
+    "total": 3,
+    "first": [
+     [
+      "('chr1', 10, 'A', 'G')",
+      2
+     ],
+     [
+      "('chr1', 20, 'C', 'T')",
+      1
+     ],
+     [
+      "('chr2', 30, 'G', 'C')",
+      1
+     ]
+    ]
+   },
+   "sample_summaries": {
+    "total": 2,
+    "first": [
+     {
+      "sample": "S1",
+      "total_variant_records": 3,
+      "called_variants": 1,
+      "heterozygous_calls": 1,
+      "homozygous_alt_calls": 0,
+      "homozygous_ref_calls": 1,
+      "missing_calls": 1,
+      "allele_count": 1
+     },
+     {
+      "sample": "S2",
+      "total_variant_records": 3,
+      "called_variants": 3,
+      "heterozygous_calls": 1,
+      "homozygous_alt_calls": 2,
+      "homozygous_ref_calls": 0,
+      "missing_calls": 0,
+      "allele_count": 5
+     }
+    ]
+   }
+  }
+ }
+}

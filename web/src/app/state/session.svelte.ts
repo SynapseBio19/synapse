@@ -43,7 +43,8 @@ export interface ResultView {
   parameters: Record<string, unknown>;
   warnings: string[];
   limitations: string[];
-  input_sha256: string;
+  /** Null for a result that reads no sequence (the variant analysis). */
+  input_sha256: string | null;
   input_description: string;
   synapse_version: string;
   python_version: string;
@@ -524,6 +525,24 @@ export class Session {
     } catch (error) {
       this.report(error);
       return { result: null, cancelled: (error as { kind?: string } | undefined)?.kind === "cancelled" };
+    }
+  }
+
+  /**
+   * One call of the Variants bridge. A call that changes the variant set (`changes`) is followed by the new session
+   * state for the restore path, so a cancel or the autosave never loses it. `cancelled` is true when the user
+   * cancelled it; `value` is null for a failure (shown as a notice) and for a cancel.
+   */
+  async variantsCall<T>(fn: string, args: object = {}, changes = false): Promise<{ value: T | null; cancelled: boolean }> {
+    const client = this.requireClient();
+    if (!client) return { value: null, cancelled: false };
+    try {
+      const value = await this.call<T>(client, fn, args);
+      if (changes) await this.syncRestoreState();
+      return { value, cancelled: false };
+    } catch (error) {
+      this.report(error);
+      return { value: null, cancelled: (error as { kind?: string } | undefined)?.kind === "cancelled" };
     }
   }
 

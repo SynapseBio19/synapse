@@ -113,9 +113,10 @@ test("a record of undetermined type: the engine's ERROR stays and the page point
   await axe(page);
 });
 
-test("Variant Analysis is a placeholder", async ({ page }) => {
+test("Variant Analysis shows the variant menu, no placeholder", async ({ page }) => {
   test.setTimeout(240_000);
   const { main } = await openMutation(page);
   await main.getByRole("button", { name: "Variant Analysis" }).click();
-  await expect(main.getByText("Available in a coming version of the web app")).toBeVisible();
+  await expect(main.getByRole("tab", { name: "Load VCF" })).toBeVisible();
+  await expect(main.getByText("Available in a coming version of the web app")).toHaveCount(0);
 });

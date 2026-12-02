@@ -161,7 +161,12 @@ comparison `only_in_left`, `only_in_right`, `shared`. The report text as `{"tota
 (`{checked, mismatched, not_checked}` of `check_reference_alleles`, or `null`), `with_reference`, `without_reference`,
 `mapped_contig`, `notes`. `variants_filter`: `filter` (a ResultView of `variant_filter`). `variants_statistics`: `statistics`.
 `variants_cohort`: `cohort`. `variants_compare`: `comparison` (a ResultView of `variant_comparison`). `variants_export`: `filename`,
-`text`. `variants_report`: `report` (`{result_id, text}`). `variants_analyze`: none. With no variants (a VCF without variants)
+`text`. `variants_report`: `report` (`{result_id, text}`). `variants_analyze`: none. `variants_state` (added with the views, Task 4; reads, logs nothing, analyzes nothing new): `filter` (a ResultView of
+`variant_filter` served again from the logged criteria of the filter that made the view, or `null`), `criteria` (those criteria, or
+`null`), `contigs` (the VCF's contigs, sorted as the terminal lists them), `mapped_contig` (the contig `set_mapped_variants` holds for
+the selected record, or `null`), `filter_defaults` (`VariantFilter()` as JSON: the filter form's start values). The page calls it when
+it opens the module, after every call that changes the set, and after a cancel, a restore or a record switch, so the ids it holds are
+the engine's current ones. With no variants (a VCF without variants)
 the view's `result_id` and `data` are `null`; every call but load, add and self-test is the input error "No variants loaded."
 
 ### Replay log

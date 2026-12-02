@@ -291,20 +291,51 @@ def _criteria(criteria: Any) -> dict:
     return {key: set(value) if key in SET_FIELDS and value is not None else value for key, value in criteria.items()}
 
 
-@register("variants_filter")
-def variants_filter(criteria: dict) -> dict:
-    """Filter Variants (choice 4): `VariantFilter` fields; the filter view is kept, the set itself is not changed."""
+def _filter_view(criteria: dict) -> dict:
+    """The filter of the working set as a ResultView; the filter view is kept (the set itself is not changed)."""
     variants = _require_variants()
-    fields = _criteria(criteria)
-    result = api.filter_variants(variants, **fields)
+    result = api.filter_variants(variants, **_criteria(criteria))
     _workspace()["filtered"] = result.data
     result_id = _session._keep_result("variant_filter", result)
     passed = [_item(v) for v in result.data.passed]
     failed = [_item(v, reasons=list(result.data.reasons.get(v.key, []))) for v in result.data.failed]
     _session.session.extras[result_id] = {"passed": passed, "failed": failed}
-    shown = {"passed": _first(passed), "failed": _first(failed)}
+    return result_view(result, result_id, {"passed": _first(passed), "failed": _first(failed)})
+
+
+@register("variants_filter")
+def variants_filter(criteria: dict) -> dict:
+    """Filter Variants (choice 4): `VariantFilter` fields; the filter view is kept, the set itself is not changed."""
+    _require_variants()
+    shown = _filter_view(criteria)
     _log("variants_filter", {"criteria": dict(criteria)})
-    return _with(_view(), filter=result_view(result, result_id, shown))
+    return _with(_view(), filter=shown)
+
+
+@register("variants_state")
+def variants_state() -> dict:
+    """The working set as the page finds it again after a reload, a cancel or a record switch: the analysis, the filter
+    view (served again from the logged criteria of the filter that made it), the VCF's contigs as the terminal lists
+    them (sorted), the contig mapped onto the selected record and the engine's default `VariantFilter` fields (the
+    filter form's start values). Nothing is logged and nothing is analyzed again."""
+    workspace = _workspace()
+    view = _view()
+    criteria = None
+    shown = None
+    if workspace["variants"] and workspace["filtered"] is not None:
+        # Only filters follow the step that made the view (a load, an added variant or a normalization drops it).
+        criteria = next((step["args"]["criteria"] for step in reversed(workspace["log"])
+                         if step["op"] == "variants_filter"), None)
+        if criteria is not None:
+            shown = _filter_view(criteria)
+    pipeline = _session.session.pipeline
+    mapping = None
+    if pipeline is not None and hasattr(pipeline.context, "variants_for_sequence"):
+        mapping = pipeline.context.variants_for_sequence(pipeline.context.sequence)
+    return _with(view, filter=shown, criteria=None if criteria is None else dict(criteria),
+                 contigs=sorted({v.chromosome for v in workspace["variants"]}),
+                 mapped_contig=mapping["contig"] if mapping else None,
+                 filter_defaults=to_jsonable(V.VariantFilter()))
 
 
 @register("variants_analyze")
