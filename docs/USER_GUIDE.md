@@ -413,6 +413,11 @@ alignment and trimming, as bcftools norm does), filters, computes
 statistics such as the transition/transversion ratio, compares variant
 sets and exports VCF or TSV.
 
+*Web app:* the web version has this module: mutation analysis (with the
+coding-consequence view and the self-test) and variant analysis (load, add,
+normalize, filter, statistics, analyze, compare, cohort, export, report and
+self-test).
+
 ### CRISPR Guide Design (8)
 
 Guide candidates for SpCas9, SpCas9-NG, SaCas9 and Cas12a, with modeled
@@ -420,6 +425,9 @@ cut sites, base- and prime-editing candidates and an off-target search in
 the sequences you supply (README.md). Limitations: no CFD score, no
 genome-wide off-target search; the module is marked partially
 implemented. Validate guides experimentally.
+
+*Web app:* the web version shows this module as Limited (user interface
+only; the CRISPR code is the same as in the terminal version).
 
 ### BLAST Search (9)
 
@@ -463,6 +471,9 @@ Every analysis result carries:
 To repeat an analysis, load the same file (same checksum) and use the
 parameters from the report. The JSON report can be read by other
 programs; the Markdown report is for lab notebooks.
+
+*Web app:* the web version has the session status and the report export
+(JSON and Markdown) in the module Reports & export.
 
 ## 8. Using Synapse from Python
 

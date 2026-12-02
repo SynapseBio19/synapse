@@ -1,65 +1,77 @@
-# Phase 11 continuation: state after web plan 2 of 5 (analysis modules)
+# Phase 11 continuation: state after web plan 3 of 5 (mutation and variants, CRISPR (Limited), reports and export, help)
 
-**Date:** 2026-12-01. **Branch:** `web/02-modules`, from `main` at `16761ac`
-(plan 1 is on GitHub). The branch is **not merged and not pushed**; that is
-the owner's decision. `git log main..web/02-modules` shows the commits. Resume
-from here.
+**Date:** 2026-12-02. **Branch:** `web/03-mutation-reports`, from `main` at
+`268d740` (plans 1 and 2 are on GitHub; plan 2 was merged into `main`). The
+branch is **not merged and not pushed**; that is the owner's decision.
+`git log main..web/03-mutation-reports` shows the commits. Resume from here.
 
 ## What has and has not happened
 
-- **Plan 1 (foundation, overview, ORF) is on GitHub.** GitHub Actions run
-  46077216933 on commit `a54dbca` completed with conclusion "success" (all
-  jobs, including job `web` with the identity step) on 2026-11-27 (see "Plan
-  1 record" at the end).
-- **Plan 2 is done on the branch:** the Sequence tab (virtualized viewer,
-  ruler, IUPAC motif search), RNA, Protein, Restriction & cloning and Primer
-  design modules in the browser, five thin `core.api` wrappers, six values
-  moved out of `ui/` into UI-free functions, a test that the browser's
-  results equal the native results (16 cases), and a genome-scale test.
+- **Plans 1 and 2 are on GitHub** (foundation, overview, ORF; Sequence tab, RNA,
+  Protein, Restriction & cloning, Primer design). Plan 1's CI run
+  46077216933 on `a54dbca` concluded "success" on 2026-11-27 (see "Plan 1
+  record" at the end). The state of plan 2 and its measurements are condensed
+  under "Plan 2 record".
+- **Plan 3 is done on the branch:** Mutation & variants (mutation comparison,
+  statistics, coding consequences, report and self-test; variant load, add,
+  normalize, filter, statistics, analyze, compare, cohort, export, report and
+  self-test), CRISPR shown as Limited (target discovery with SpCas9,
+  SpCas9-NG, SaCas9 and Cas12a; user interface only, the CRISPR code is
+  untouched), Reports & export (session status, JSON and Markdown report,
+  per-result JSON), Help (the user guide inside the app), a binding-site
+  check of primer pairs, site primers and CRISPR guides against the loaded
+  variants, four thin `core.api` wrappers, a test that the browser's results
+  equal the native results (8 more cases) and three more genome-scale steps.
+  No scientific result and no default changed; golden-master and
+  characterization snapshots are unchanged.
 - **Every browser test was run in Microsoft Edge** (`PW_CHANNEL=msedge`). No test has
-  run in Firefox or Safari. The new genome-scale spec has **not** run on
-  GitHub.
-- **The restriction overview analysis with the 22 Type II enzymes did not
-  finish within 10 minutes in the browser** when plan 2 was built (finding 6).
-  **Resolved 2026-12-01** on branch `perf/restriction-overview`: it finishes in
-  37 s on the 4.6-Mb genome and 9 s on the generated 1-Mb sequence in Edge
-  (see "Genome-scale measurements").
-- **Not built:** mutation and variants, reports and export, help, BLAST and
-  literature from the browser, the public website, deployment. CRISPR and
-  the AI Experiment Planner stay excluded (owner decision). ViennaRNA is not
-  shipped; the structure tab says so. Version 0.3.0 is not tagged.
+  run in Firefox or Safari. Nothing of plan 3 has run on GitHub (nothing is
+  pushed; CI has not seen the branch). Plan 3 is not merged.
+- **The genome-scale spec found two things the owner must see** (see
+  "Genome-scale measurements" and "Findings for the owner"): CRISPR target
+  discovery on the 4.6-Mb genome did not finish within 10 minutes in the
+  browser (alone, not within 25 minutes; natively 116 s), and the complete
+  JSON session report on the generated 1-Mb input ended with a `MemoryError`
+  that restarted the engine (it succeeded on the genome). No size limit was
+  added.
+- **Not built:** BLAST and literature from the browser (plan 4), the public
+  website, deployment (plan 5). The AI Experiment Planner is "Coming soon".
+  ViennaRNA is not shipped; the structure tab says so. Version 0.3.0 is not
+  tagged. CRISPR is shown as Limited (UI only; CRISPR code untouched): it has
+  no CFD score and no genome-wide off-target search, and the page says so
+  above its tables.
 
-## Finished tasks of plan 2 (commits `ea638df..3615b3b`, plus Task 13)
+## Finished tasks of plan 3 (commits `7f55e0b..` the Task 10 commit)
+
+The plan was committed as `7f55e0b`. Each task was reviewed by a separate
+reviewer; findings were fixed in rounds before a task was accepted.
 
 | Task | Content | Last commit | Fix rounds |
 |---|---|---|---|
-| 1 | Generic paging (`page`), result trimming, module frame | `ea638df` | 0 |
-| 2 | `core.api.find_motif` (IUPAC motif search) | `0c14140` | 0 |
-| 3 | Sequence tab: viewer, motif search, selection | `04325e4` | 1 |
-| 4 | RNA: inventory and bridge | `6880370` | 2 |
-| 5 | RNA: six views | `101d633` | 2 |
-| 6 | Protein module | `40a690c` | 1 |
-| 7 | Restriction and cloning: inventory, wrappers, bridge | `4b55495` | 1 |
-| 8 | Restriction views | `3951b73` | 1 |
-| 9 | Cloning planner view | `0099cb7` | 1 |
-| 10 | Primer: wrapper, inventory, bridge | `d5e53d8` | 0 |
-| 11 | Primer views | `5fad9a1` | 0 |
-| 12 | Browser results equal native results | `3615b3b` | 0 |
-| 13 | Genome-scale spec, documentation, this file | the commit after `3615b3b` | 0 |
+| 1 | Mutation: `coding_consequences` wrapper, inventory, bridge | `3a2ac54` | 0 |
+| 2 | Mutation views (comparison, statistics, coding consequences, report, self-test) | `4c8a996` | 2 |
+| 3 | Variants: wrappers, inventory, bridge workspace with replay log | `3ae248d` | 1 |
+| 4 | Variant views (load, normalize, filter, statistics, compare, cohort, export) | `c8f33d8` | 2 (the second only stored two new files with LF) |
+| 5 | CRISPR (Limited): bridge and views | `96d5524` | 0 |
+| 6 | Binding-site check of primer pairs, site primers and CRISPR guides | `643d3e5` | 1 |
+| 7 | Reports and export | `c49c6a1` | 0 |
+| 8 | Help | `5526e53` | 0 |
+| 9 | Browser results of the new modules equal native results | `b881f7a` | 0 |
+| 10 | Genome-scale steps, documentation, this file | the commit after `b881f7a` | 0 |
 
-Each task was reviewed by a separate reviewer; findings were fixed in rounds
-before a task was accepted. Task 7 was first stopped by an API safety stop
-(nothing written) and dispatched again with the owner's go-ahead.
+Commit `c49c6a1` names Sonnet 5.5 in its trailer where the others name Opus
+5.5 (no history rewrite).
 
-## Test results (final runs of 2026-12-01, on the code of the Task 13 commit)
+## Test results (final runs of 2026-12-02, on the code of the Task 10 commit)
 
 | Command | Result |
 |---|---|
-| `python -m unittest discover -s tests -t .` | Ran 777 tests, OK (skipped=5) |
-| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 174 tests, OK |
-| `npm run check` (in `web/`) | 78 files, 0 errors, 0 warnings, 4 hints |
-| `npm run test:unit` | 28 test files passed, 333 tests passed |
-| `npx playwright test` (Edge) | 62 passed (12.8 min, of which the genome-scale spec 12.4 min) |
+| `python -m unittest discover -s tests -t .` | Ran 791 tests, OK (skipped=5) |
+| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 293 tests, OK |
+| `ruff check .` and `scripts/ci/pyright_gate.py` | all checks passed; pyright: 11 errors, all in the allow-listed `analyses/crispr.py` |
+| `npm run check` (in `web/`) | 99 files, 0 errors, 0 warnings, 4 hints |
+| `npm run test:unit` | 33 test files passed, 402 tests passed |
+| `npx playwright test` (Edge) | 78 passed (16.2 min, of which the genome-scale spec 15.6 min; the genome input was the cached genome) |
 | `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
 
 The 4 listed differences are the same BLAST environment checks as in plan 1.
@@ -67,57 +79,141 @@ The 4 listed differences are the same BLAST environment checks as in plan 1.
 ## Genome-scale measurements
 
 Spec: `web/tests/e2e/genome-scale.spec.ts`. Only a ceiling of 10 minutes per
-step is asserted; the times are printed in the test output. The spec says
-which input it used: locally the cached genome
-`.cache/benchmarks/NC_000913.3.fasta` (4,641,652 bp) when present, else a
-seeded generated 1-Mb sequence (CI; `GENOME_SCALE_INPUT=generated` forces it).
-Since 2026-12-01 the restriction overview analysis must finish within the
-ceiling with either input (the spec fails otherwise) and its time is printed;
-before, it was cancelled at 600 s (cached genome) or after 20 s (generated).
+step is asserted; the times are printed in the test output. The input is the
+cached genome `.cache/benchmarks/NC_000913.3.fasta` (4,641,652 bp) when
+present, else a seeded generated 1-Mb sequence (CI; `GENOME_SCALE_INPUT=generated`
+forces it). Plan 3 added three steps on the same input: CRISPR SpCas9 target
+discovery; a generated seeded VCF of 100,000 records (4.2 to 4.3 MB; SNVs and
+two-base deletions at ascending positions inside the sequence) loaded and then
+its statistics; the complete session report (JSON) after all other steps. A
+step that does not finish within 600 s is cancelled and recorded (printed as
+"REPORT TO THE OWNER" and attached to the test as an annotation) and does not
+fail the test; so is a step that ends with the engine's "stopped and was
+restarted" ERROR; the test then checks that the engine is ready and the viewer
+works. No size limit was added.
 
 **Machine:** Windows 11, Intel Core Ultra 7 255HX, 16 GB RAM, Microsoft Edge
-158.0.4370.45 (Playwright channel `msedge`), Node 26.13.0.
+(Playwright channel `msedge`), Node 26.13.0. The machine was not otherwise
+idle; the runs differ by up to a factor of three in the same step (compare the
+two genome columns), so read the figures as orders of magnitude.
 
-Wall-clock seconds, one run each (the two genome runs are the dedicated run
-and the run inside the full suite; one run of the 1-Mb input):
+Wall-clock seconds, one run each:
 
-| Step | 4.6-Mb genome, dedicated run | 4.6-Mb genome, in the full suite | Generated 1 Mb |
+| Step | 4.6-Mb genome, dedicated run | 4.6-Mb genome, earlier run (see note) | Generated 1 Mb |
 |---|---|---|---|
-| Load and sequence overview | 31.0 | 41.4 | 7.1 |
-| Viewer: scroll to the end and back | 0.2 | 0.2 | 0.6 |
-| Motif search GAATTC, both strands (1,292 hits; 480 at 1 Mb) | 0.4 | 0.9 | 0.2 |
-| RNA run, cancelled 2 s after its start; engine ready again (includes the 2-s wait) | 3.9 | 4.0 | 4.0 |
-| RNA run ("Run again") and the first two hairpin pages (3,684,544 candidates; 725,141 at 1 Mb) | 82.1 | 78.1 | 18.0 |
-| Digest with the 22 Type II enzymes | 7.1 | 7.1 | 2.3 |
-| Restriction overview analysis, 22 enzymes (before 2026-12-01) | **did not finish within 600 s** | **did not finish within 600 s** | **did not finish within 600 s** |
-| Restriction overview analysis, 22 enzymes (after 2026-12-01) | **36.9** (single run, spec as modified) | not run | **9.2** |
-| After the steps: the app shows the viewer again | 0.1 | 0.2 | 0.1 |
+| Load and sequence overview | 107.4 | 30.6 | 20.9 |
+| Viewer: scroll to the end and back | 0.6 | 0.3 | 0.5 |
+| Motif search GAATTC (1,292 hits; 480 at 1 Mb) | 1.8 | 0.4 | 0.4 |
+| RNA run cancelled; engine ready again (includes the 2-s wait) | 9.1 | 3.9 | 7.1 |
+| RNA run and the first two hairpin pages (3,684,544 candidates; 725,141 at 1 Mb) | 166.4 | 86.5 | 55.7 |
+| Digest with the 22 Type II enzymes | 10.5 | 6.0 | 3.9 |
+| Restriction overview analysis, 22 enzymes | 20.5 | 12.2 | 8.3 |
+| CRISPR SpCas9 target discovery | **did not finish within 600 s** (cancelled at 604.6) | (step had a faulty locator, not valid) | **61.3** (125,085 candidates) |
+| VCF of 100,000 records: load | 5.0 | 4.3 | 9.5 |
+| VCF of 100,000 records: statistics (17 fields) | 1.1 | 1.1 | 1.2 |
+| Session report (JSON) | 12.5 (85.12 MB, 7 top-level keys) | 10.7 (85.12 MB) | **`MemoryError`; engine restarted** after 208.2 s |
+| After the steps: the app shows the viewer again | 0.1 | 0.1 | 0.1 |
 
-The restriction overview analysis was started by its own button (ruling R17),
-waited for 600 s, then cancelled; the NOTE "Cancelled. Run the analysis again
-when you are ready." appeared, the engine status returned to "ready" and the
-viewer worked afterwards. How long it would take to finish is not known; the
-native run of the same call took longer than 600 s on the 4.6-Mb genome too.
-The cancel during the RNA run left the app usable and the next RNA run
-finished. The generated 1-Mb column is from one run with the first version
-of the spec, which waited the full 600 s for the restriction analysis; the
-spec's CI mode (short path) was run once afterwards and passed in 1.3 min.
+Note: the "earlier run" was made with an earlier version of the spec whose
+CRISPR step looked for the result text with a faulty locator and therefore
+waited the full 600 s although the engine had finished; its other steps are
+valid and are shown because they were measured on a less loaded machine. Its
+CRISPR step is not used. The generated input was run three times with
+versions of the spec (the first two with the faulty locator): the session
+report ended with the `MemoryError` each time, after 76 s, 83 s and 208 s;
+on the genome the report finished in 10.7 and 12.5 s. The cause is not
+known (the report then holds 725,141 hairpin candidates of the generated
+sequence in one JSON text; the genome's report with 3.7 million hairpins fit).
+The app stayed usable each time: the notice "The engine stopped and was
+restarted: ... MemoryError ...", the engine returned to "ready", the viewer
+worked.
 
-**Re-measured 2026-12-01** (branch `perf/restriction-overview`, same machine
-and Edge, one run each): with the spec as modified, the restriction overview
-analysis finished in 36.9 s on the 4.6-Mb genome and in 9.2 s on the generated
-1-Mb sequence. The genome run took place while other work was running on the
-machine (its other steps were slower than in the table above: load 118 s, RNA
-run 252 s, digest 18 s), so 36.9 s is an upper estimate; the native run takes
-25 s.
+Inside the full suite the genome run gave the same outcome as the dedicated run: load 121.5 s, CRISPR did not finish within 600 s (605.2 s), the JSON report 12.8 s (85.12 MB).
+
+**CRISPR diagnosis (a temporary spec, deleted, not committed).** CRISPR alone
+in a fresh session with nothing else loaded: 100,000 bp 6.2 s, 1,000,000 bp
+58.7 s, and the 4.6-Mb genome **not finished after 1,524.7 s** (the wait
+was stopped there; the run was not cancelled in the UI). Natively, the bridge
+function `run_crispr` takes 1.3 s (100 kb), 20.6 s (1 Mb) and 115.7 s
+(4.6 Mb, 542,072 candidates; `api.design_crispr_guides` alone 11.3 s at 1
+Mb). So the browser is about 3 times slower than native at 1 Mb and more than
+13 times at 4.6 Mb; the cause (memory pressure in the 32-bit Pyodide heap,
+or the conversion of the candidates for the page) was not investigated.
+Cancelling the step during the 600-s wait worked: the engine returned to
+"ready" and the later steps ran.
+
+**Plan 2 measurements** (4.6-Mb genome, same machine, 2026-12-01) were in the
+same order: load 31 s, RNA run 78 to 82 s, digest 7 s; the restriction overview
+analysis with 22 enzymes took 36.9 s after the 2026-12-01 speed-up (it had not
+finished within 600 s before).
+
+## Rulings of plan 3 that changed behavior or interfaces
+
+The code is right where it differs from the plan text
+`docs/superpowers/plans/2026-12-02-web-03-mutation-crispr-reports-help.md`.
+Positions of the new modules and the per-field bases are in
+`docs/superpowers/plans/2026-12-02-web-03-inventory.md`.
+
+- **R0, branch.** Work on `web/03-mutation-reports` in the main checkout (no
+  worktree), as plans 1 and 2 did.
+- **R1, models.** Implementers and task reviewers on Sonnet, the final review
+  on Opus (Sonnet if stopped); costs: somewhat shallower per-task review.
+- **R2, self-test view.** `SelfTest.svelte` is generic (`{tests, passed,
+  total}`) and is reused by the variant self-test.
+- **R3, test target.** The binding-site test designs primers on pUC19 with
+  target 380 to 480 (plan 2 R20: 396 to 447 gives 0 pairs).
+- **R4, HGVS texts.** The c. and p. strings come from the bridge
+  (`mutation_hgvs_c`, `mutation_hgvs_p`, `hgvs_c_allele` as `reporting.py`
+  computes them), not parsed from report text in TypeScript.
+- **R5, test expectations.** Typed expected numbers in e2e tests (Ti/Tv,
+  identity) were replaced by engine-derived ones; errors of `mutation_report`
+  are shown.
+- **R6, replay log.** Only operations that change the variant set (load, add,
+  normalize, filter) are logged and replayed; read-only calls are not (they
+  would bloat the autosave with compared VCF texts). A normalize step is logged
+  with its record index and replayed against that record's sequence; the
+  mapping is used only while that record is selected.
+- **R7, validation warnings.** `analyze_variants` appends `validation_warnings`
+  to the result in place (engine behavior; finding 7). The web re-runs the
+  analysis only after set-changing operations; "Analyze Variants" shows the
+  last analysis, not a fresh run with duplicated warnings.
+- **R8, fixed decimals.** One shared `pyFixed` (exact, half-even, like
+  Python) in `format/numbers.ts` for the mutation, variant and CRISPR views,
+  tested against Python-generated strings; the shared `formatFixed` (Intl) of
+  the older modules is unchanged (finding 8).
+- **R9, ORF-restricted CRISPR.** ORF-restricted CRISPR results get no
+  binding-site check (`None`), as the terminal passes the ORF sequence there
+  and finds no mapping.
+
+Accepted deviations that changed behavior or interfaces:
+
+- An IUPAC-R pasted record is refused by the engine until its type is declared
+  DNA; the Mutation view shows the existing Declare control next to that error.
+- Coding Run again re-runs the comparison; the self-tests run on a button.
+- The Variant workspace has a new bridge call `variants_state` (restores the
+  filter view without logging a duplicate step); `MethodLimits` handles an
+  `input_sha256` of null; any `.gz` VCF is refused; `db.ts` `loadSession`
+  keeps the variant log so the autosave does not lose it; the project-file
+  schema has the variant set.
+- The web CRISPR runs the engine's default design configuration (the terminal
+  asks for GC limits); the entries "mutation targets" and "local reference
+  sequences" are terminal only.
+- The e2e identity test strips the per-entry `python_version` too (Pyodide
+  3.14.2 against native 3.14.6); `native.ts` `maxBuffer` is 256 MiB; the
+  session report's `rna_source` stays empty as in the terminal.
+- Help renders the user guide at build time without syntax highlighting (the
+  highlighter's colors failed the axe contrast check); Help is reachable
+  without a record; its table of contents omits the guide's own "Contents"
+  heading; `guideLinks.ts` maps the guide's links to modules.
+- Positions in the binding-site check are shown grouped ("1,234"); the
+  terminal prints "1234" (web convention).
 
 ## Rulings of plan 2 that changed behavior or interfaces
 
 R0, R3, R4, R6, R7 and R8 are internal design rules; the others changed what
-the user sees or an interface. The code is right where it differs from the
-plan text `docs/superpowers/plans/2026-11-30-web-02-analysis-modules.md`.
+the user sees or an interface. They still apply.
 
-- **R0, branch.** Work on `web/02-modules`, one merge at the end.
+- **R0, branch.** Work on `web/02-modules`, one merge at the end (done).
 - **R1, primer target.** The viewer's "Use as primer target" stores
   `session.primerTarget` (0-based start, inclusive end); the Primer module
   consumes it once and shows it 1-based.
@@ -179,26 +275,73 @@ plan text `docs/superpowers/plans/2026-11-30-web-02-analysis-modules.md`.
   shows every number 1-based inclusive. The per-field base is recorded in the
   inventory `docs/superpowers/plans/2026-11-30-web-02-inventory.md`.
 
-## Open points after plan 2
+## Open points after plan 3
 
-None of these is fixed. Grouped by their effect on the user; the items that
-were fixed after being found are under "Resolved later".
-
-**Resolved later (not open):** plan 1's `$state.raw` for engine payloads and
-the selected-ORF bar's wording "feeds RNA and Protein" (the modules exist)
-were closed in plan 2; the page payload projection of `page` is done (the
-`session_state` part below remains open).
+None of these is fixed. Grouped by their effect on the user. The plan-2 and
+plan-1 points that plan 3 did not close follow under "Open points of plans
+1 and 2".
 
 **Needs an owner decision**
-- Two browser tabs share the IndexedDB key `current`: the last tab to save
-  wins and the other tab's session is lost on reload (plan 1's "high
-  priority in plan 2"; not done).
-- The restriction overview analysis at genome scale has no progress display
-  (it finishes in under a minute since 2026-12-01; finding 6).
+- CRISPR target discovery on a genome-scale record does not finish in the
+  browser within 10 minutes (finding 9); the complete JSON session report can
+  end with a `MemoryError` that restarts the engine (finding 10). Neither has a
+  size limit; both are cancelable or recover.
+- Two browser tabs share the IndexedDB key `current` (plan 1, still open).
+- Branch `web/03-mutation-reports`: merge and push.
+
+**Behavior the user can meet (plan 3)**
+- Mutation: the IUPAC-R record needs a declared type first (engine); Coding
+  Run again re-runs the comparison; `ratioText` with NaN is untested; the
+  self-test's cancel and error paths are untested.
+- Variants: "Analyze Variants" shows the last analysis, not a fresh one (R7); a
+  failed replay truncates the log (a WARNING is shown); a reference-only load
+  leaves extras; `db.ts` does not validate `variant_set` (replay tolerates
+  it); the replay drops the exception cause; `set_mapped_variants` before
+  `_commit` has a corner case; the record argument is compared with `==`
+  (bool or float equal to an index); a re-registered result keeps the old
+  record's name; `variants_state` creates a `variant_filter` result per call;
+  `loadReport` shows no progress; no e2e test of a real cancel or of a
+  normalized record switch; 8 of 12 tabs have an axe scan.
+- CRISPR: "Supported Systems" is marked shown although only the selected
+  system's details show; `crispr_systems` is not retried after a failure; the
+  e2e test compares the first 5 candidates only; no GC limits, mutation
+  targets or local reference sequences (terminal only); an ORF-restricted
+  design gets no binding-site check (R9).
+- Binding-site check: no component test that CrisprView and SitePrimers render
+  the section with a mapping.
+- Reports: the Markdown is regenerated on each change; a stale status can sit
+  beside a refresh error; `result_json` looks the result up before
+  `_require_record`.
+- Help: guide-body anchors use native hash navigation; the table-of-contents
+  jump does not move focus; a `./x.md` link case is untested.
+
+**Doc accuracy and process**
+- The mutation module imports the private `_first` and `_reshape` of
+  `modules_rna`; a local import copy; `use_selected_orf` non-bool is silently
+  false; `coding_consequences` does not check the module.
+- Tests: the mutation IUPAC test branches on try/except; the ORF coding test
+  compares proteins only; the JSON text test of the report is near-tautological
+  (compare with the bytes of `export_analysis_report`); the overtake unit test
+  uses `reset`; no 64-hex or uniqueness vacuity guard in the digest test;
+  `native_digests.py` import placement; per-module CSS duplication (`.btn`);
+  `fixedText` is imported from `variantFormat` (should live in
+  `format/numbers.ts`); cosmetic: indentation in `VariantAnalyze.svelte`
+  line 7, import order in `VcfSource.svelte`, a placeholder line in
+  `gen_variants_fixture.py`.
+- `types.spec.ts:7` (the "102 bp" locator) flaked twice in full runs (finding
+  11). Not fixed (pre-existing spec).
+- Commit `c49c6a1` names Sonnet 5.5 in its trailer.
+
+## Open points of plans 1 and 2
+
+The plan-2 list is kept as it was where plan 3 did not touch the item.
+Closed by plan 3: "the summary table of `docs/FEATURE_STATUS.md` says 659
+tests" (now updated), and the plan-2 note that report export may need
+`store_protein_analysis` (the report works from the stored results).
 
 **Behavior the user can meet (plan 2)**
 - Viewer: no guard for a sequence taller than the browser's maximum element
-  height (about 23–44 Mb); no selection across the origin of a circular
+  height (about 23-44 Mb); no selection across the origin of a circular
   record; a jump survives a record switch; a failed window is never retried;
   the edge auto-scroll while dragging runs only on pointer movement; a "+"
   then "both" strand change can race its fetch; the copy label can show an
@@ -213,60 +356,51 @@ were closed in plan 2; the page payload projection of `page` is done (the
   (engine behavior).
 - Restriction: the enzyme text field is shared by the Digest and Analysis tabs
   (terminal parity, surprising); fragment ends are looked up in the first page
-  of cuts and of the restriction map only (beyond it the table says "not
-  reported"); map label widths are estimated at 7.2 px per character; the
-  Digest tab shows less end detail than the Overview (not stated in the UI);
-  no test for the ends of a single-cut circle; `run_cloning` with `[]` means
-  all enzymes while `run_digest` with `[]` raises (the views handle both).
-- Cloning: a stale result stays visible beside the "Settings changed" note
-  (as in restriction); the strategy list is keyed by index; after a restore a
-  form index can point to another record (the result itself is protected by
-  its hash check).
+  of cuts and of the restriction map only; map label widths are estimated at
+  7.2 px per character; the Digest tab shows less end detail than the
+  Overview; no test for the ends of a single-cut circle; `run_cloning` with
+  `[]` means all enzymes while `run_digest` with `[]` raises.
+- Cloning: a stale result stays visible beside the "Settings changed" note;
+  the strategy list is keyed by index; after a restore a form index can point
+  to another record (the result is protected by its hash check).
 - Primer: `BindingSitesTests` in the bridge tests sit after the `__main__`
   guard; `primerTarget` is consumed while a protein record is selected; the
   GC percentage uses the Tm text helper; `Math.min` on an empty feature list;
-  "N of M" comment; the `analyze_primer` wrapper also accepts a
-  `ProfessionalPrimerConfig`; NaN or infinite settings pass to the engine's
-  own validation.
+  the `analyze_primer` wrapper also accepts a `ProfessionalPrimerConfig`;
+  NaN or infinite settings pass to the engine's own validation.
 - Engine wrappers: `find_motif` counts all hits for the exact total (slow for
   an unspecific pattern); `wraps_origin_searched` is true when the pattern is
-  longer than the circle; the wrapper normalizes twice; it imports the private
+  longer than the circle; the wrapper normalizes twice and imports the private
   `_recognition_pattern`; whitespace is stripped before an error position is
   counted, so the position is off.
+- The restriction overview analysis at genome scale has no progress display.
 
-**Doc accuracy**
+**Doc accuracy (plan 2)**
 - `analyses/_sequence/motif.py`'s module docstring lists 11 IUPAC symbols
   where the correct set has 12 (B is missing).
 - `analyses/sequence.py` is CRLF on `main`; plan 2 added one LF line, so the
-  file now has mixed line endings (make that line CRLF).
-- The RNA inventory omits the two screens before the terminal's RNA menu
-  (their values are covered).
+  file has mixed line endings (make that line CRLF).
+- The RNA inventory omits the two screens before the terminal's RNA menu.
 
 **Bridge and store internals**
 - `session.py` has a long mangled condition near line 119; `fields` of `page`
-  is not type-checked (a string iterates characters, `[]` gives empty dicts);
-  `_resolve_field` accepts Unicode digits; a theoretical `TypeError` in the
-  unpacking in `rna_structure`; duplicated source-line and strand mapping code
-  (protein and RNA; `coords.strandLabel`); duplicated view-list constants in a
-  bridge test.
+  is not type-checked; `_resolve_field` accepts Unicode digits; a theoretical
+  `TypeError` in `rna_structure`; duplicated source-line and strand mapping
+  code; duplicated view-list constants in a bridge test.
 - `ModuleFrame`: `aria-labelledby` and `aria-controls` can dangle with no tabs
   or inactive panels; `current` is both `$bindable` and reported through
   `onTab`; its error branch only points to the app notice.
-- `session_state` still re-ships every file text after each change; the
-  protein bridge uses `store_result`, not `store_protein_analysis` and
-  `protein_source`, which report export (plan 3) may need.
+- `session_state` still re-ships every file text after each change.
 
-**Tests and process**
+**Tests and process (plan 2)**
 - The RNA fixture JSON is regenerated by hand (no drift guard); several tests
   were not written red-first; the native structure result "unavailable" is not
-  asserted explicitly in the identity spec; timeouts there are generous.
-- Task 3's commit trailer names a different model than the others (cannot be
-  amended; rule: no history rewrite).
-- A restriction cancel has a unit test and the genome-scale e2e step, but no
-  small-input e2e test of its own.
+  asserted in the identity spec; timeouts there are generous.
+- Plan 2's Task 3 commit trailer names a different model than the others.
+- A restriction cancel has a unit test and the genome-scale step but no
+  small-input e2e test.
 
-**Plan 1 points still open** (the numbered list of plan 1's final review,
-unchanged except for the two closed ones above)
+**Plan 1 points still open**
 - `session.params` keys from untrusted or older project files go straight to
   `find_orfs` as keyword arguments; validate them against its signature.
 - Display decimation of the profiles picks every n-th window, which can hide a
@@ -292,8 +426,7 @@ unchanged except for the two closed ones above)
   again after a re-sync following a cancel; a small cancel window exists
   between `load_text` and the first `session_state`.
 - Declaring PROTEIN for a first-loaded AMBIGUOUS record keeps the Overview
-  module (the terminal goes to the protein menu); the Protein module exists
-  now, so this can be revisited.
+  module (the terminal goes to the protein menu).
 - Overview: a stale run error is still reported as a notice after a record
   switch; the complexity profile total assumes both profiles were thinned the
   same way; created-at parsing handles only `+00:00`.
@@ -337,57 +470,75 @@ unchanged except for the two closed ones above)
   `@testing-library/jest-dom` and undeclared `@sveltejs/vite-plugin-svelte`;
   "(windows a-b)" should read "window" for one; arguments are JSON-encoded
   three times.
-- The summary table of `docs/FEATURE_STATUS.md` still says 659 automated
-  tests; the suite has 777 (pre-existing line, not rewritten).
 
 ## Findings for the owner
 
-Pre-existing issues found during plan 2. None is fixed; each is the owner's
-decision.
+Pre-existing issues and measurements found during plans 2 and 3. None is
+fixed; each is the owner's decision. Findings 1 to 6 are from plan 2 and are
+still open except where marked.
 
 1. **The user guide's step-6 example yields no primer pairs.** Step 6 of
-   `docs/USER_GUIDE.md` (target 396–447 on pUC19) gives 0 primer pairs in the
+   `docs/USER_GUIDE.md` (target 396-447 on pUC19) gives 0 primer pairs in the
    terminal and in the engine. The engine's target is the region both primers
    must lie inside; 52 bp is shorter than the 80-bp minimum amplicon. The web
-   shows the engine's answer with its reason (ruling R20). A target such as
-   380–480 or 300–700 gives pairs (10 each, read from the engine). The guide
-   was not changed.
+   shows the engine's answer with its reason (plan 2 R20). A target such as
+   380-480 or 300-700 gives pairs. The guide was not changed.
 2. **The terminal's "Complete RNA Report" prints an empty DNA preview.**
    `ui/rna_menu.py` (about line 1039) reads a key the engine never sets. The
-   web shows the preview (ruling R9).
+   web shows the preview (plan 2 R9).
 3. **The terminal's protein views crash with a `TypeError` on proteins that
    contain X** (undetermined molecular weight). The web shows "Undetermined
    (known residues: N Da)".
 4. **The terminal digests RNA records in the DNA alphabet, while `core.api`
-   refuses RNA for restriction.** The web follows `core.api` (ruling R15).
+   refuses RNA for restriction.** The web follows `core.api` (plan 2 R15).
 5. **The terminal prints primer amplicon starts 0-based**
    (`analyses/_primer/ranking.py:437`, `analyses/_primer/design.py:485`)
    while its digest listing prints them 1-based. The web shows them 1-based.
-6. **The restriction overview analysis with 22 enzymes on the 4.6-Mb genome
-   took longer than 600 s natively** (reported during Task 7, not re-run
-   here), and in the browser it did not finish
-   within 600 s either (4.6-Mb genome in two runs, and the generated 1-Mb
-   sequence once; "Genome-scale measurements"). **Resolved 2026-12-01.** The
-   cause was quadratic: every site re-validated the whole sequence. The
-   sequence is now validated once per analysis, with bit-identical results
-   (`docs/BENCHMARKS.md`, `docs/CHANGES.md`). Natively the genome takes 25 s;
-   in Edge the analysis finishes in 36.9 s on the genome and 9.2 s on the
-   generated 1-Mb sequence (the long-sequence NOTE was removed).
+6. **Restriction overview with 22 enzymes on the 4.6-Mb genome** took longer
+   than 600 s natively and in the browser in plan 2. **Resolved 2026-12-01**
+   (the sequence is validated once per analysis; bit-identical results). It
+   finishes in 12 to 37 s in Edge on the genome in the runs of plans 2 and 3.
+7. **`analyze_variants` appends `validation_warnings` to its result in
+   place**, so running the analysis twice on the same set duplicates the
+   warnings; the terminal's choices 6 and 11 do this (the report shows the
+   duplicates). The web re-runs the analysis only after set-changing
+   operations (R7).
+8. **The shared `formatFixed` (Intl) rounds some half-way values differently
+   from the terminal.** It rounds the shortest decimal string (0.154215 gives
+   0.15422); Python and the terminal round the binary value (0.15421). The
+   mutation, variant and CRISPR views use the Python-exact `pyFixed`; the older
+   modules (overview, ORF, RNA, protein, restriction, primer) still use
+   `formatFixed` and can differ from the terminal in the last digit.
+9. **CRISPR target discovery at genome scale does not finish in the
+    browser in time.** 4.6-Mb genome: not within 600 s in the full spec and not
+    within 1,524.7 s alone (natively 115.7 s for the bridge call, 542,072
+    candidates); 1 Mb: 58.7 to 61.3 s (natively 20.6 s). The step is
+    cancelable and the app stays usable. No size limit was added (design 6.7);
+    the owner decides between a limit, a warning, progress display, or an
+    investigation of the cause.
+10. **The complete JSON session report can exhaust the engine's memory.** On
+    the generated 1-Mb input it ended three times out of three with
+    `MemoryError` after 76 to 208 s ("The engine stopped and was restarted");
+    the engine restarted and the session was restored. On the 4.6-Mb genome the
+    report (85.12 MB, 3.7 million hairpin candidates in the session) finished in
+    11 to 13 s. The cause is not known. No limit was added.
+11. **`web/tests/e2e/types.spec.ts:7`** (the "102 bp" locator matches the
+    header chip and the KPI) flaked twice in full runs of plan 3. It is
+    pre-existing and was not changed; rerunning it alone passes.
 
-## Next: plan 3 of 5
+## Next: plan 4 of 5
 
-Plan 3: mutation and variants, reports and export, help (CRISPR stays
-excluded by owner decision). Plan 4: network worker, literature, the BLAST
-relay and the BLAST module. Plan 5: public website, documentation pages,
-legal pages, film, deployment and release readiness. Each plan is written
-when the previous one is done. Before plan 3: the owner's decision on the
-points under "Needs an owner decision" and on merging and pushing this
+Plan 4: network worker, literature, the BLAST relay and the BLAST module.
+Plan 5: public website, documentation pages, legal pages, film, deployment
+and release readiness. Each plan is written when the previous one is done.
+Before plan 4: the owner's decision on the points under "Needs an owner
+decision" (including findings 9 and 10) and on merging and pushing this
 branch.
 
 ## How to resume
 
 ```bash
-git switch web/02-modules
+git switch web/03-mutation-reports
 python -m unittest discover -s tests -t .
 python -m unittest discover -s web/engine/tests -t web/engine
 cd web && npm ci && npm run check && npm run test:unit
@@ -396,8 +547,20 @@ npm run test:identity
 ```
 
 `build:engine` needs Python on the PATH, or `PYTHON` set to an interpreter.
-The genome-scale spec alone: `npx playwright test genome-scale` (about 12
-minutes; `GENOME_SCALE_INPUT=generated` uses the generated 1-Mb input).
+The genome-scale spec alone: `npx playwright test genome-scale` (13 to 17
+minutes with the cached genome, about 7 to 12 minutes with
+`GENOME_SCALE_INPUT=generated`).
+
+## Plan 2 record (analysis modules, on `main`)
+
+Plan 2 (commits `ea638df..3615b3b` plus its documentation commit) added the
+Sequence tab (virtualized viewer, ruler, IUPAC motif search), RNA, Protein,
+Restriction & cloning and Primer design, five thin `core.api` wrappers, six
+values moved out of `ui/` into UI-free functions, a test that the browser's
+results equal the native results (16 cases) and the genome-scale spec. Its
+last test run was Python 777, bridge 174, Vitest 333, Playwright 62, identity
+636 scenarios (632 identical, 4 listed, 0 unexpected). Its tasks were 13; the
+fix rounds ranged from 0 to 2 per task.
 
 ## Plan 1 record (foundation, merged into `main` on 2026-11-27)
 

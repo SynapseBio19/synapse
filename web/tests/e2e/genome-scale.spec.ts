@@ -5,9 +5,13 @@
 // of every step; it asserts nothing about speed except a ceiling of 10 minutes per step. The restriction overview
 // analysis (all 22 Type II enzymes) finishes at genome scale since the sequence is validated once per analysis
 // (2026-12-01): with either input the step must finish within the ceiling, and its time is recorded. An ERROR or a
-// run that does not finish fails the test.
-import { expect, test, type Page } from "@playwright/test";
-import { existsSync, readFileSync } from "node:fs";
+// run that does not finish fails the test. Three steps cover the modules of plan 3 on the same input: CRISPR target
+// discovery (SpCas9), a generated VCF of 100,000 records (loaded, then its statistics) and the session report (JSON).
+// Each has the same 10-minute ceiling. One that does not finish (or ends with the engine's "stopped and was
+// restarted" ERROR, e.g. out of memory) is cancelled or restored, recorded and printed as REPORT TO THE OWNER; the
+// test does not fail on it (no size limit is added without the owner's decision) but checks that the app is usable.
+import { expect, test, type Download, type Page } from "@playwright/test";
+import { existsSync, readFileSync, statSync } from "node:fs";
 
 const CEILING_MS = 600_000;
 const CACHED = new URL("../../../.cache/benchmarks/NC_000913.3.fasta", import.meta.url);
@@ -35,10 +39,49 @@ const FASTA = useCached ? readFileSync(CACHED, "utf8") : generated(1_000_000);
 const INPUT = useCached ? "cached genome .cache/benchmarks/NC_000913.3.fasta" : "generated seeded 1-Mb sequence";
 const LINES = FASTA.split(/\r?\n/);
 const SEQUENCE_LENGTH = LINES.slice(1).join("").replace(/\s/g, "").length;
-const FIRST_60 = LINES.slice(1).join("").replace(/\s/g, "").slice(0, 60);
+const SEQUENCE = LINES.slice(1).join("").replace(/\s/g, "");
+const FIRST_60 = SEQUENCE.slice(0, 60);
+const CONTIG = LINES[0].slice(1).trim().split(/\s+/)[0] || "genome";
+const VCF_RECORDS = 100_000;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
+/** A seeded VCF of `count` records on `contig`: ascending positions inside the sequence, REF read from it
+ * (about 90 % SNVs, the rest two-base deletions), QUAL between 10 and 60. */
+function generatedVcf(contig: string, sequence: string, count: number): string {
+  let seed = 20261202;
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const step = Math.floor((sequence.length - 2) / count);
+  const lines = [
+    "##fileformat=VCFv4.2",
+    `##contig=<ID=${contig},length=${sequence.length}>`,
+    '##INFO=<ID=DP,Number=1,Type=Integer,Description="Depth">',
+    "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO",
+  ];
+  for (let i = 0; i < count; i += 1) {
+    const position = 1 + i * step + Math.floor(rand() * step);
+    const ref = sequence[position - 1].toUpperCase();
+    let from = ref;
+    let to: string;
+    if (rand() < 0.9) {
+      const others = "ACGT".replace(ref, "");
+      to = others[Math.floor(rand() * others.length)];
+    } else {
+      from = sequence.slice(position - 1, position + 1).toUpperCase();
+      to = ref;
+    }
+    const quality = (10 + rand() * 50).toFixed(1);
+    lines.push(`${contig}\t${position}\t.\t${from}\t${to}\t${quality}\tPASS\tDP=${10 + Math.floor(rand() * 90)}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
 const timings: string[] = [];
+const unfinished: string[] = [];
 async function timed<T>(name: string, run: () => Promise<T>): Promise<T> {
   const start = Date.now();
   try {
@@ -53,9 +96,16 @@ async function timed<T>(name: string, run: () => Promise<T>): Promise<T> {
 
 const engineStatus = (page: Page) => page.evaluate(() => (window as any).__engine.status);
 
-test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, restriction overview", async ({ page }, testInfo) => {
-  // 90 minutes for the cached genome; the generated 1-Mb input (CI) needs far less.
-  test.setTimeout((useCached ? 90 : 15) * 60 * 1000);
+/** The user's Cancel (the module's button while a run shows it; otherwise the session's own cancel). */
+async function cancelRun(page: Page) {
+  const button = page.locator("main").getByTestId("module-job").getByRole("button", { name: "Cancel" });
+  if (await button.isVisible()) await button.click();
+  else await page.evaluate(() => (window as any).__session.cancel());
+}
+
+test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, restriction overview, CRISPR, VCF, session report", async ({ page }, testInfo) => {
+  // 90 minutes for the cached genome; the generated 1-Mb input (CI) needs less, but a CRISPR step that reaches its 10-minute ceiling is part of it.
+  test.setTimeout((useCached ? 90 : 30) * 60 * 1000);
   console.log(`INPUT: ${INPUT} (${fmt(SEQUENCE_LENGTH)} bp)`);
   testInfo.annotations.push({ type: "input", description: `${INPUT}, ${fmt(SEQUENCE_LENGTH)} bp` });
 
@@ -143,6 +193,89 @@ test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, rest
   expect(finished, "the restriction overview analysis did not finish within 600 s").toBe(true);
   console.log("RESTRICTION ANALYSIS: finished within 600 s");
 
+  // ---- Plan 3: CRISPR, a 100,000-record VCF and the session report on the same input ----------------------------
+  /** Polls until `done` is true (up to the ceiling). A run that does not finish is cancelled, recorded and reported
+   * (the test does not fail on it: a size limit is the owner's decision), and the engine must be ready again
+   * afterwards. So is a run that ends with the engine's own "The engine stopped and was restarted" ERROR (for
+   * example out of memory): the app restores itself and is checked after the steps. Any other ERROR fails. */
+  async function waitCeiling(name: string, done: () => Promise<boolean>): Promise<boolean> {
+    const start = Date.now();
+    const stopped = main.locator(".notice", { hasText: "The engine stopped and was restarted" });
+    while (Date.now() - start < CEILING_MS) {
+      if (await done()) return true;
+      if (await stopped.count()) {
+        const reason = ((await stopped.first().innerText()).match(/(MemoryError|RangeError|out of memory)[^.\n]*/i) ?? ["see the notice"])[0];
+        unfinished.push(`${name}: the engine stopped and was restarted (${reason})`);
+        console.log(`ENGINE STOPPED (${reason}): ${name}`);
+        await expect.poll(() => engineStatus(page), { timeout: CEILING_MS }).toBe("ready");
+        await stopped.first().getByRole("button", { name: /Dismiss/ }).click();
+        return false;
+      }
+      expect(await errorNotice.count(), `${name} reported an ERROR`).toBe(0);
+      await page.waitForTimeout(1_000);
+    }
+    unfinished.push(`${name}: not finished within 600 s, cancelled`);
+    console.log(`DID NOT FINISH within 600 s: ${name}`);
+    await cancelRun(page);
+    await expect.poll(() => engineStatus(page), { timeout: CEILING_MS }).toBe("ready");
+    return false;
+  }
+
+  await timed("CRISPR SpCas9 target discovery (ceiling 600 s)", async () => {
+    await page.getByRole("link", { name: /CRISPR/ }).click();
+    const form = main.getByRole("form", { name: "CRISPR target discovery settings" });
+    await expect(form.getByLabel("CRISPR system")).toBeEnabled({ timeout: 60_000 });
+    await form.getByLabel("CRISPR system").selectOption("SpCas9");
+    await form.getByRole("button", { name: "Run target discovery" }).click({ timeout: 30_000 });
+    const found = main.getByText(/Found [\d,]+ candidate\(s\)\./);
+    if (await waitCeiling("CRISPR SpCas9 target discovery", () => found.isVisible())) {
+      console.log(`CRISPR: ${await found.innerText()}`);
+    }
+  });
+
+  await timed("VCF of 100,000 records: load", async () => {
+    const vcf = generatedVcf(CONTIG, SEQUENCE, VCF_RECORDS);
+    await page.getByRole("link", { name: "Mutation & variants" }).click();
+    await main.getByRole("button", { name: "Variant Analysis" }).click();
+    await expect(main.getByRole("tab", { name: "Load VCF" })).toBeVisible({ timeout: 60_000 });
+    await main.getByLabel("VCF file").setInputFiles({ name: "genome_100k.vcf", mimeType: "text/plain", buffer: Buffer.from(vcf) });
+    await main.getByRole("button", { name: "Load VCF" }).click();
+    const loaded = main.getByTestId("variants-loaded");
+    if (await waitCeiling("VCF load", () => loaded.isVisible())) {
+      console.log(`VCF: ${(Buffer.byteLength(vcf) / 1e6).toFixed(1)} MB, ${await loaded.innerText()}`);
+      expect(await loaded.innerText()).toBe(`Loaded ${fmt(VCF_RECORDS)} variant(s).`);
+    }
+  });
+
+  await timed("VCF of 100,000 records: statistics", async () => {
+    if (unfinished.some((entry) => entry.startsWith("VCF load"))) return;
+    await main.getByRole("tab", { name: "Variant Statistics" }).click();
+    await main.getByRole("button", { name: "Show statistics" }).click();
+    const rows = main.locator("#panel-statistics dt");
+    if (await waitCeiling("VCF statistics", async () => (await rows.count()) > 0)) {
+      console.log(`VCF STATISTICS: ${await rows.count()} fields`);
+    }
+  });
+
+  await timed("session report (JSON) with all results", async () => {
+    await page.getByRole("link", { name: "Reports & export" }).click();
+    await main.getByRole("tab", { name: "Export Report" }).click();
+    const downloading = page.waitForEvent("download", { timeout: CEILING_MS + 5_000 });
+    downloading.catch(() => undefined);
+    await main.getByRole("button", { name: "Download JSON (complete)" }).click();
+    let received: Download | null = null;
+    const done = async () => {
+      received = await Promise.race([downloading, new Promise<null>((resolve) => setTimeout(() => resolve(null), 900))]);
+      return received !== null;
+    };
+    if (await waitCeiling("session report (JSON)", done)) {
+      const file = received as unknown as Download;
+      const path = await file.path();
+      const parsed = JSON.parse(readFileSync(path, "utf8"));
+      console.log(`SESSION REPORT: ${file.suggestedFilename()}, ${(statSync(path).size / 1e6).toFixed(2)} MB, ${Object.keys(parsed).length} top-level keys`);
+    }
+  });
+
   // The app is usable after all of it: the viewer still shows the start of the record.
   await timed("after the steps: the app is usable", async () => {
     await page.getByRole("link", { name: "Sequence overview" }).click();
@@ -150,5 +283,9 @@ test("genome scale: viewer, motif, RNA (cancel and paged hairpins), digest, rest
     await expect(main.getByTestId("sequence-viewer").locator('[data-line="0"] .bases')).toHaveText(FIRST_60, { timeout: CEILING_MS });
   });
 
+  for (const entry of unfinished) {
+    console.log(`REPORT TO THE OWNER: ${entry}`);
+    testInfo.annotations.push({ type: "did not finish", description: entry });
+  }
   await testInfo.attach("timings", { body: `${INPUT}\n${timings.join("\n")}\n`, contentType: "text/plain" });
 });

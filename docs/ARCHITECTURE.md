@@ -270,11 +270,12 @@ loudly, because the suite blocks the network.
   versions (`math.log2`, compensated `sum()` since 3.12); the snapshot
   comparison allows 1e-12.
 
-## 10. Web layer (`web/`, Phase 11, plans 1 and 2)
+## 10. Web layer (`web/`, Phase 11, plans 1 to 3)
 
 The browser version runs the unchanged Python package in the visitor's
 browser. Plan 1 changed nothing under `analyses/`, `core/`, `ui/`, `fileio/`
-or `data/`; the few changes of plan 2 are listed under "Plan 2" below. None
+or `data/`; the few changes of plans 2 and 3 are listed under "Plan 2" and
+"Plan 3" below. None
 of these packages imports web code. Design:
 `docs/superpowers/specs/2026-11-26-web-app-design.md`; measurements that
 led to it: `docs/superpowers/specs/2026-11-26-spike-findings.md`.
@@ -285,7 +286,7 @@ web/
   src/app/              Svelte application (shell, modules, state, persistence)
     engine/             EngineClient (page side), engine.worker.ts, protocol.ts
     state/              session store (the one place that calls the engine)
-    modules/            overview/, sequence/, orf/, rna/, protein/, restriction/, primer/ (one folder per module)
+    modules/            overview/, sequence/, orf/, rna/, protein/, restriction/, primer/, mutation/, crispr/, reports/, help/, shared/ (one folder per module)
     persistence/        autosave (IndexedDB), project file (.synapse.json)
   engine/synapse_bridge/  Python side of the bridge (runs inside Pyodide)
   engine/identity/      the identity job (run.mjs, expected_differences.json)
@@ -417,3 +418,56 @@ and variants, reports and export, and CRISPR are not in the browser.
   `genome-scale.spec.ts` runs the modules on the 4.6-Mb genome when the
   cached file is present (otherwise on a generated 1-Mb sequence) and
   records run times (`docs/PHASE11_CONTINUATION.md`).
+
+### Plan 3: mutation and variants, CRISPR (Limited), reports and export, help
+
+Plan 3 (branch `web/03-mutation-reports`, from `main` at `268d740`, not merged)
+adds Mutation & variants, CRISPR shown as Limited, Reports & export and Help.
+The Planner, BLAST and literature are not in the browser.
+
+- **Bridge modules and registered functions.**
+  `modules_mutation.py`: `run_mutation`, `run_coding`, `mutation_report`,
+  `mutation_self_test`.
+  `modules_variant.py`: `variants_load`, `variants_add`, `variants_normalize`,
+  `variants_filter`, `variants_state`, `variants_analyze`,
+  `variants_statistics`, `variants_cohort`, `variants_compare`,
+  `variants_export`, `variants_report`, `variants_self_test`,
+  `variants_in_binding_sites`.
+  `modules_crispr.py`: `crispr_systems`, `run_crispr`.
+  `modules_report.py`: `pipeline_status`, `session_report`, `result_json`.
+  `digests.py` gained `report_digest` and the registered `report_text_digest`.
+- **Variant working set and its replay log.** The set of loaded variants
+  lives in the engine's session. Only operations that change the set (load,
+  add, normalize, filter) are logged; the log (with the record index of a
+  normalize step) is part of the autosave and of the project file
+  (`docs/superpowers/specs/project-file.schema.json`), and `restore` replays
+  it, so a reload or a cancel restores the set. Read-only calls are not
+  logged. A normalize step is replayed against the record it was run with;
+  the mapping to a record's contig is used only while that record is selected.
+- **New `core.api` wrappers** (thin, each tested natively against the
+  terminal's own call): `coding_consequences`, `analyze_variants`,
+  `compare_variant_sets`, `export_variants`. `filter_variants`,
+  `compare_sequences`, `mutation_report` and `design_crispr_guides` were used
+  as they were. Nothing else under `core/`, `analyses/` or `ui/` changed;
+  `analyses/crispr.py` and `ui/crispr_menu.py` are untouched.
+- **Binding-site check.** Primer pairs, site-primer designs and CRISPR guides
+  can be checked against the loaded variants (`variants_in_binding_sites`,
+  over `core.api.cross_check_variants`). The check is skipped for ORF-restricted CRISPR results, as the terminal passes the ORF
+  sequence there and finds no mapping.
+- **Texts from the engine.** HGVS c. and p. strings come from the bridge, not
+  from the report text. The mutation, variant and CRISPR views format fixed
+  decimals with `pyFixed` (`format/numbers.ts`: exact, half-even, as Python
+  rounds); older modules still use the shared Intl-based `formatFixed`
+  (`docs/PHASE11_CONTINUATION.md`, open points).
+- **Reports and export.** `session_report` builds the terminal's report
+  (JSON complete, Markdown summary) from the results stored in the session;
+  the page saves it as a download made in the page from the engine's text
+  (`modules/shared/download.ts`). `result_json` gives the JSON report of one
+  result; every module's "Method & limits" can download it.
+- **Help.** The user guide `docs/USER_GUIDE.md` is rendered at build time
+  and shown in the app.
+- **Tests.** Besides the module e2e tests, `identity-modules.spec.ts` has a
+  second test with 8 cases (mutation, coding, variant analysis and comparison,
+  VCF and TSV export, CRISPR SpCas9, session report) run in the browser and
+  natively; `genome-scale.spec.ts` gained CRISPR SpCas9, a generated VCF of
+  100,000 records and the session report (JSON) on the genome input.

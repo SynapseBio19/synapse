@@ -3517,3 +3517,43 @@ error message or public signature changed.**
 - The web's long-sequence NOTE on the Restriction Overview was removed (the
   analysis finishes on a genome); `genome-scale.spec.ts` now requires it to
   finish.
+
+## Phase 11, plan 3 – web mutation and variants, CRISPR (Limited), reports, help (2026-12-02)
+
+Branch `web/03-mutation-reports`, from `main` at `268d740`; not merged, not
+pushed. **No scientific result and no default changed** (golden-master and
+characterization snapshots unchanged; `analyses/crispr.py`, `ui/crispr_menu.py`
+and every CRISPR test are untouched; Python suite: 791 tests pass, 5 skipped).
+
+- Added to the browser: Mutation & variants (mutation comparison, statistics,
+  coding consequences with HGVS, report, self-test; variant load, add,
+  normalize, filter, statistics, analyze, compare, cohort, export, report,
+  self-test), CRISPR shown as Limited (target discovery; UI only), Reports &
+  export (session status, JSON and Markdown report, per-result JSON), Help
+  (the user guide in the app), and a check of primer pairs, site primers and
+  CRISPR guides against the loaded variants.
+- New thin `core.api` wrappers, each with native tests against the terminal's
+  call: `coding_consequences`, `analyze_variants`, `compare_variant_sets`,
+  `export_variants`. Nothing else under `core/`, `analyses/` or `ui/` changed.
+- Evidence that the browser engine gives the same results: 8 more cases (mutation,
+  coding consequences, variant analysis and comparison, VCF and TSV export,
+  CRISPR SpCas9, session report) run in the browser and natively; the SHA-256
+  of each result or text is equal.
+- Test counts of the final run: Python 791 (777 before; 5 skipped), bridge
+  293 (174 before), Vitest 402 (333 before), Playwright 78 in Edge (62 before), identity 636
+  scenarios (632 identical, 4 listed, 0 unexpected).
+- Genome scale (4.6-Mb genome, Edge, Windows 11, Intel Core Ultra 7 255HX,
+  16 GB): the generated 100,000-record VCF loads in 5.0 s and its statistics
+  take 1.1 s; the complete JSON session report (85 MB) takes 12.5 s; CRISPR
+  SpCas9 target discovery did not finish within 600 s (natively 116 s); on the
+  generated 1-Mb input CRISPR takes 61 s and the JSON report ended with an
+  engine `MemoryError` (the engine restarted and the app stayed usable). No
+  size limit was added. All figures, the rulings and the open points are in
+  `docs/PHASE11_CONTINUATION.md`.
+- Pre-existing findings for the owner: `analyze_variants` appends
+  `validation_warnings` in place (the terminal duplicates them at choices 6 and
+  11); the shared Intl `formatFixed` rounds some half-way values differently
+  from the terminal (the new views use a Python-exact `pyFixed`); the
+  `types.spec.ts:7` locator flaked twice.
+- Not done: BLAST and literature in the browser, the public website,
+  deployment.
