@@ -3540,7 +3540,7 @@ and every CRISPR test are untouched; Python suite: 791 tests pass, 5 skipped).
   CRISPR SpCas9, session report) run in the browser and natively; the SHA-256
   of each result or text is equal.
 - Test counts of the final run: Python 791 (777 before; 5 skipped), bridge
-  293 (174 before), Vitest 402 (333 before), Playwright 78 in Edge (62 before), identity 636
+  306 (174 before), Vitest 411 (333 before), Playwright 78 in Edge (62 before; 77 without the genome-scale spec, which ran on its own), identity 636
   scenarios (632 identical, 4 listed, 0 unexpected).
 - Genome scale (4.6-Mb genome, Edge, Windows 11, Intel Core Ultra 7 255HX,
   16 GB): the generated 100,000-record VCF loads in 5.0 s and its statistics

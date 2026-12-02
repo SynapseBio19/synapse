@@ -80,6 +80,19 @@ export interface WindowedFile {
   text: { total: number; first: string };
 }
 
+/**
+ * The number of Unicode code points of `text`. The bridge's `text_window` counts, indexes and cuts Python code points,
+ * while a JavaScript string's `length` counts UTF-16 units (an emoji is 2): every `start` sent to it uses this count.
+ */
+export function codePoints(text: string): number {
+  let count = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const unit = text.charCodeAt(i);
+    if (unit < 0xdc00 || unit > 0xdfff) count += 1; // a low surrogate continues the pair before it
+  }
+  return count;
+}
+
 /** The longest window the bridge's `text_window` returns. */
 export const TEXT_WINDOW = 20_000;
 
@@ -606,12 +619,12 @@ export class Session {
   async readParts(reply: { text_result_id: string; text: { total: number; first: string } }): Promise<string[] | null> {
     const { total, first } = reply.text;
     const parts = [first];
-    let length = first.length;
+    let length = codePoints(first);
     while (length < total) {
       const next = await this.textWindow(reply.text_result_id, "text", length, TEXT_WINDOW);
       if (!next || next.text.length === 0) return null;
       parts.push(next.text);
-      length += next.text.length;
+      length += codePoints(next.text);
     }
     return parts;
   }

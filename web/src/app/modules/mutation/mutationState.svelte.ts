@@ -2,7 +2,7 @@
 // The form of the Mutation module and the settings of its latest runs. They live outside the view so that they survive
 // leaving the module and coming back. The comparison is about two records chosen by the user (bridge indexes, any
 // file), not about the selected record, so a different selected record does not reset the choice.
-import { session, type SelfTestData } from "../../state/session.svelte";
+import { codePoints, session, type SelfTestData } from "../../state/session.svelte";
 
 export type MutationTab = "compare" | "statistics" | "coding" | "report" | "selftest";
 
@@ -77,17 +77,19 @@ export async function loadReport(key: string, includeCoding = true): Promise<voi
   report = { key, text: null, failed: false };
   const head = await session.mutationReport(includeCoding);
   let text = "";
+  let length = 0; // code points, as the bridge counts them
   if (head) {
-    while (text.length < head.text.total) {
+    while (length < head.text.total) {
       // Another comparison or coding run was chosen meanwhile.
       if (report.key !== key) return;
-      const next = await session.textWindow(head.result_id, "report_text", text.length, WINDOW);
+      const next = await session.textWindow(head.result_id, "report_text", length, WINDOW);
       if (!next || next.text.length === 0) break;
       text += next.text;
+      length += codePoints(next.text);
     }
   }
   if (report.key !== key) return;
-  if (!head || text.length < head.text.total) {
+  if (!head || length < head.text.total) {
     report = { key, text: null, failed: true };
     return;
   }

@@ -68,10 +68,10 @@ Commit `c49c6a1` names Sonnet 5.5 in its trailer where the others name Opus
 | Command | Result |
 |---|---|
 | `python -m unittest discover -s tests -t .` | Ran 791 tests, OK (skipped=5) |
-| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 306 tests, OK |
+| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 307 tests, OK |
 | `ruff check .` and `scripts/ci/pyright_gate.py` | all checks passed; pyright: 11 errors, all in the allow-listed `analyses/crispr.py` |
 | `npm run check` (in `web/`) | 0 errors, 0 warnings, 4 hints |
-| `npm run test:unit` | 34 test files passed, 410 tests passed |
+| `npm run test:unit` | 34 test files passed, 411 tests passed |
 | `npx playwright test --grep-invert genome` (Edge) | 77 passed (1.9 min; the genome-scale spec is run on its own, below) |
 | `GENOME_SCALE_INPUT=generated npx playwright test genome-scale` | 1 passed (2.97 min) |
 | `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
@@ -149,8 +149,14 @@ in a fresh session with nothing else loaded: 100,000 bp 6.2 s, 1,000,000 bp
 58.7 s, and the 4.6-Mb genome **not finished after 1,524.7 s** (the wait
 was stopped there; the run was not cancelled in the UI). Natively, the bridge
 function `run_crispr` takes 1.3 s (100 kb), 20.6 s (1 Mb) and 115.7 s
-(4.6 Mb, 542,072 candidates). So the browser is about 3 times slower than native at 1 Mb and more than
-13 times at 4.6 Mb; the cause (memory pressure in the 32-bit Pyodide heap,
+(4.6 Mb, 542,072 candidates). At 1 Mb the browser took 58.7 s here, 61.3 s in
+the Task 10 spec run and 22.4 s (29.5 s in an earlier, failed attempt of the
+same wave) in the final fix wave, against 20.6 s natively: the same step on
+the same machine and input varied by almost a factor of three, and the logs do
+not say why (the machine was not otherwise idle; load is plausible but was not
+measured). So at 1 Mb the browser is between about 1 and 3 times slower than
+native, and at 4.6 Mb more than 13 times (not finished after 1,524.7 s against
+115.7 s); the cause (memory pressure in the 32-bit Pyodide heap,
 or the conversion of the candidates for the page) was not investigated.
 Cancelling the step during the 600-s wait worked: the engine returned to
 "ready" and the later steps ran.
@@ -532,7 +538,7 @@ still open except where marked.
 9. **CRISPR target discovery at genome scale does not finish in the
     browser in time.** 4.6-Mb genome: not within 600 s in the full spec and not
     within 1,524.7 s alone (natively 115.7 s for the bridge call, 542,072
-    candidates); 1 Mb: 58.7 to 61.3 s (natively 20.6 s). The step is
+    candidates); 1 Mb: 22.4 to 61.3 s in four recorded runs (natively 20.6 s; the runs differ, see the CRISPR diagnosis). The step is
     cancelable and the app stays usable. No size limit was added (design 6.7);
     the owner decides between a limit, a warning, progress display, or an
     investigation of the cause.

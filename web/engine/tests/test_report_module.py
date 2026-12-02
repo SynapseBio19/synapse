@@ -207,6 +207,18 @@ class WindowedReplyTests(unittest.TestCase):
         self.assertEqual(session_module.session.pipeline.context.results.keys() & {"session_report"}, set())
 
 
+class TextWindowCodePointTests(unittest.TestCase):
+    def test_text_window_indexes_and_cuts_code_points_not_utf16_units(self):
+        # The page counts code points too (codePoints in session.svelte.ts): this pins the contract both sides rely on.
+        run_tutorial()
+        result = session_module._keep_text("session_report", "ab\U0001F600cd\U0001F9EC")
+        self.assertEqual(result["text"]["total"], 6)
+        window = call("text_window", result_id=result["text_result_id"], field="text", start=2, length=2)
+        self.assertEqual(window, {"start": 2, "text": "\U0001F600c", "total_length": 6})
+        self.assertEqual(call("text_window", result_id=result["text_result_id"], field="text", start=3, length=9)["text"],
+                         "cd\U0001F9EC")
+
+
 class ReportDigestTests(unittest.TestCase):
     def test_digest_ignores_the_run_and_equals_the_native_one(self):
         from synapse_bridge.digests import report_digest

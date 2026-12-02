@@ -5,7 +5,7 @@
 // engine's state again whenever the session changed under it (a reload, a cancel, a record switch).
 import { downloadText } from "../modules/shared/download";
 import type { CohortData, VariantStatistics } from "../modules/mutation/variantFormat";
-import { session, type ResultView, type SelfTestData, type WindowedFile } from "./session.svelte";
+import { session, type ResultView, type SelfTestData, type WindowedFile, codePoints } from "./session.svelte";
 
 export type VariantStatus = "idle" | "running" | "done" | "cancelled" | "error";
 
@@ -314,13 +314,15 @@ class VariantsStore {
     const token = this.token;
     const { result_id, text: head } = reply.report;
     let text = "";
-    while (text.length < head.total) {
-      const next = await session.textWindow(result_id, "report_text", text.length, WINDOW);
+    let length = 0; // code points, as the bridge counts them
+    while (length < head.total) {
+      const next = await session.textWindow(result_id, "report_text", length, WINDOW);
       if (token !== this.token) return;
       if (!next || next.text.length === 0) break;
       text += next.text;
+      length += codePoints(next.text);
     }
-    this.report = text.length < head.total ? { text: null, failed: true } : { text, failed: false };
+    this.report = length < head.total ? { text: null, failed: true } : { text, failed: false };
   }
 
   /** The engine's variant self-test (it reads no variant). */

@@ -368,6 +368,33 @@ describe("Session: report texts kept in the worker", () => {
   });
 });
 
+describe("Session: report windows count code points", () => {
+  it("reassembles a text with characters outside the BMP exactly, also across a window boundary", async () => {
+    // The bridge counts, indexes and cuts Python code points; an emoji is two UTF-16 units in JavaScript.
+    const points = Array.from("ab".repeat(9_999) + "\u{1F600}" + "x".repeat(25_000) + "\u{1F9EC}" + "end");
+    const full = points.join("");
+    const calls: number[] = [];
+    const client = {
+      async call(fn: string, args: Record<string, unknown> = {}) {
+        if (fn === "session_report") {
+          return { filename: "r.json", text_result_id: "session_report-1", text: { total: points.length, first: points.slice(0, 20_000).join("") } };
+        }
+        const start = args.start as number;
+        calls.push(start);
+        return { start, text: points.slice(start, start + (args.length as number)).join(""), total_length: points.length };
+      },
+      cancel: async () => undefined,
+      setRestoreState: () => undefined,
+    };
+    const file = await new Session(client).sessionReport("json");
+    // The emoji is the 19,999th code point: the first window holds it, and its UTF-16 length is 20,001.
+    expect(points[19_998]).toBe("\u{1F600}");
+    expect(points.slice(0, 20_000).join("").length).toBe(20_001);
+    expect(file?.parts.join("")).toBe(full);
+    expect(calls).toEqual([20_000, 40_000]);
+  });
+});
+
 describe("Session persistence", () => {
   const saved = {
     records: [{ filename: "a.fasta", text: ">a\nACGT\n" }],

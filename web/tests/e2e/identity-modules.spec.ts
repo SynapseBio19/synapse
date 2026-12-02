@@ -138,10 +138,13 @@ test("mutation, variants, CRISPR, exports and the session report in the browser 
     };
     // A file text stays in the worker: the reply holds its first window, the rest is read through `text_window`.
     const readText = async (reply: { text_result_id: string; text: { total: number; first: string } }) => {
+      const points = (value: string) => Array.from(value).length; // the bridge counts code points
       let text = reply.text.first;
-      while (text.length < reply.text.total) {
-        const next = await engine.call("text_window", { result_id: reply.text_result_id, field: "text", start: text.length, length: 20000 });
+      let length = points(text);
+      while (length < reply.text.total) {
+        const next = await engine.call("text_window", { result_id: reply.text_result_id, field: "text", start: length, length: 20000 });
         text += next.text;
+        length += points(next.text);
       }
       return text;
     };
