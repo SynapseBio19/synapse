@@ -144,3 +144,53 @@ print(json.dumps({
     vcf, String(filter.minimum_quality), String(filter.require_pass),
   );
 }
+
+/**
+ * The native CRISPR designs of the first record of a FASTA file with one system: the whole record
+ * (`api.design_crispr_guides`) and the first ORF of the engine's search (genetic code 11) as the selected ORF, as the
+ * page's two region choices. The ORF is chosen through the bridge (`select_orf`, which holds the raw ORF the terminal
+ * passes); both designs are the engine's direct calls. GC and score are the terminal's own texts of its candidate
+ * table (`:.1f`, `:.2f`).
+ */
+export function nativeCrispr(fasta: string, system: string) {
+  return nativeEngine(
+    `
+import json, sys
+sys.path.append("web/engine")
+from pathlib import Path
+from core import api
+from synapse_bridge import session as S
+from synapse_bridge.dispatch import handle
+
+def call(fn, **args):
+    reply = handle({"id": 1, "fn": fn, "args": args})
+    assert "ok" in reply, reply
+    return reply["ok"]
+
+path, system = sys.argv[1], sys.argv[2]
+call("load_text", filename=Path(path).name, text=Path(path).read_text(encoding="utf-8"))
+call("select_record", index=0)
+record = S.session.records[0]
+orfs = call("run_orfs", genetic_code=11)
+call("select_orf", key=orfs["data"]["orfs"][0]["key"])
+orf = S.session.pipeline.context.selected_orf
+
+def brief(result):
+    d = result.data
+    return {
+        "total": len(d.candidates), "high_quality": d.high_quality_count,
+        "region": [d.region.start, d.region.end], "region_name": d.region.name, "feature_type": d.region.feature_type,
+        "limitations": result.limitations,
+        "first": [{"id": c.candidate_id, "guide": c.guide, "pam": c.pam, "strand": c.strand,
+                   "start": c.guide_start, "end": c.guide_end, "pam_start": c.pam_start, "pam_end": c.pam_end,
+                   "cut": c.cut_site, "cut_other": c.cut_site_complementary,
+                   "gc": f"{c.metrics.gc_content:.1f}", "score": f"{c.rank_score:.2f}",
+                   "flags": ", ".join(c.flags) if c.flags else "None"} for c in d.candidates[:5]],
+    }
+
+print(json.dumps({"whole": brief(api.design_crispr_guides(record, system=system)),
+                  "orf": brief(api.design_crispr_guides(record, system=system, selected_orf=orf))}))
+`,
+    fasta, system,
+  );
+}

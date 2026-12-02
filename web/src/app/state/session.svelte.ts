@@ -64,7 +64,7 @@ export interface SequenceWindow {
 export type RunModule =
   | "overview" | "orfs"
   | "rna" | "rna_structure" | "protein" | "restriction" | "restriction_analysis" | "cloning" | "cloning_design"
-  | "cloning_evaluation" | "primer" | "primer_site" | "primer_single" | "mutation" | "mutation_coding" | "motif";
+  | "cloning_evaluation" | "primer" | "primer_site" | "primer_single" | "mutation" | "mutation_coding" | "crispr" | "motif";
 
 /** Modules whose input is the selected ORF when one is selected (else the whole record). */
 const ORF_INPUT_MODULES: ReadonlySet<RunModule> = new Set<RunModule>(["rna", "rna_structure", "protein"]);
@@ -76,7 +76,7 @@ const ORF_INPUT_MODULES: ReadonlySet<RunModule> = new Set<RunModule>(["rna", "rn
  */
 const SETTINGS_MODULES: ReadonlySet<RunModule> = new Set<RunModule>([
   "restriction", "restriction_analysis", "cloning", "cloning_design", "cloning_evaluation",
-  "primer", "primer_site", "primer_single", "mutation", "mutation_coding",
+  "primer", "primer_site", "primer_single", "mutation", "mutation_coding", "crispr",
 ]);
 
 /** The bridge function that runs a module (plan 1 modules keep their names). */
@@ -109,6 +109,16 @@ export interface PrimerDefaults {
   tm_methods: string[];
   salt_models: { id: string; note: string }[];
   nn_parameter_sets: { id: string; reference: string }[];
+}
+
+/** One CRISPR system of the engine (bridge `crispr_systems`, from `analyses.crispr.SYSTEM_DEFINITIONS`). */
+export interface CrisprSystem {
+  name: string;
+  description: string;
+  enzyme_family: string;
+  pam: string;
+  guide_length: number;
+  pam_side: string;
 }
 
 /** One confirmed site of an enzyme (bridge `primer_sites`): 0-based start, exclusive end, cut boundaries. */
@@ -220,6 +230,7 @@ export class Session {
   private options: Promise<OrfOptions | null> | null = null;
   private enzymes: Promise<EnzymeDatabase | null> | null = null;
   private primerSettings: Promise<PrimerDefaults | null> | null = null;
+  private crisprSystemList: Promise<CrisprSystem[] | null> | null = null;
 
   constructor(client: SessionClient | null = null) {
     this.client = client;
@@ -504,6 +515,11 @@ export class Session {
     return this.ensure("primer_single", () => this.run("primer_single", params), params);
   }
 
+  /** Runs CRISPR Target Discovery (bridge `run_crispr`: system, use_selected_orf) unless the same run is under way. */
+  ensureCrispr(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("crispr", () => this.run("crispr", params), params);
+  }
+
   /** The report of the current comparison (bridge `mutation_report`); null after an error, which is shown as a notice. */
   async mutationReport(): Promise<{ result_id: string; text: { total: number; first: string } } | null> {
     const client = this.requireClient();
@@ -586,7 +602,7 @@ export class Session {
   private readsOf(module: RunModule, params: Record<string, unknown>): string[] {
     if (!SETTINGS_MODULES.has(module)) return [];
     const shaOf = (index: unknown) => this.records.find((r) => r.index === index)?.sha256 ?? "";
-    if (module === "restriction" || module === "restriction_analysis" || module === "primer" || module === "primer_site") {
+    if (module === "restriction" || module === "restriction_analysis" || module === "primer" || module === "primer_site" || module === "crispr") {
       return [this.selected?.sha256 ?? ""];
     }
     if (module === "primer_single") return [];
@@ -661,6 +677,20 @@ export class Session {
       });
     }
     return this.primerSettings;
+  }
+
+  /** The engine's CRISPR systems with their descriptions (bridge `crispr_systems`); asked once. */
+  crisprSystems(): Promise<CrisprSystem[] | null> {
+    if (!this.crisprSystemList) {
+      const client = this.requireClient();
+      if (!client) return Promise.resolve(null);
+      this.crisprSystemList = this.call<{ systems: CrisprSystem[] }>(client, "crispr_systems").then((reply) => reply.systems).catch((error) => {
+        this.crisprSystemList = null;
+        this.report(error);
+        return null;
+      });
+    }
+    return this.crisprSystemList;
   }
 
   /**

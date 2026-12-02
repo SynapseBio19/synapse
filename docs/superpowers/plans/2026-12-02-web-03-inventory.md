@@ -256,3 +256,86 @@ terminal's default `synapse_variants.vcf` / `.tsv`. The export is of the working
 
 Per test: name and PASS / FAIL, then "<passed>/<total> tests passed." Source: the dict `name -> bool`, in the engine's order; the
 bridge returns `{"tests": [{name, passed}], "passed", "total"}`. Action: none.
+
+## CRISPR (Limited)
+
+Terminal entry: `ui/crispr_menu.py` `crispr_menu` (read only; neither it nor `analyses/crispr.py` nor a CRISPR test is changed). The bridge
+(`web/engine/synapse_bridge/modules_crispr.py`) calls only `core.api.design_crispr_guides` and reads the constant
+`analyses.crispr.SYSTEM_DEFINITIONS` (the registry that `list_crispr_systems` and menu entry 13 print). It calls no other function of
+`analyses.crispr`.
+
+### The thirteen entries of the main menu
+
+| # | Terminal entry | Web |
+|---|---|---|
+| 1 | Sequence & Region (Select DNA Sequence, Select ORF / Region) | terminal only. The web designs on the selected DNA record: region "Whole record" or "Selected ORF" (the ORF chosen in the ORFs module). A typed sequence and a free region are terminal only. |
+| 2 | Batch Analysis | terminal only |
+| 3 | CRISPR System (Select CRISPR System, Show System Details) | shown from `api.design_crispr_guides` data: the system select (names and descriptions from `SYSTEM_DEFINITIONS`, bridge `crispr_systems`) and the system's own fields in `data.system` |
+| 4 | Target Discovery | shown from `api.design_crispr_guides` data |
+| 5 | Guide Analysis & Ranking (Analyze Individual Guide, Rank Guides) | Rank Guides: shown from `api.design_crispr_guides` data (the candidate table, in the engine's rank order). Analyze Individual Guide: terminal only |
+| 6 | Mutation / Variant Targeting | terminal only (Task 6 adds a different view: variants in binding sites, from `core.api.cross_check_variants`) |
+| 7 | Base Editing | terminal only |
+| 8 | Prime Editing | terminal only |
+| 9 | Off-Target Analysis (local reference sequences) | terminal only |
+| 10 | Specificity Profile | terminal only |
+| 11 | Reports & Export (Full Guide Report, Export Guides, Export Batch Summary) | terminal only |
+| 12 | CRISPR Self-Test | terminal only |
+| 13 | Supported Systems | shown from `SYSTEM_DEFINITIONS` (bridge `crispr_systems`) |
+
+The page lists the terminal-only entries under "In the terminal version" with their terminal names (all of 1, 2, 6, 7, 8, 9, 10, 11, 12,
+and "Analyze Individual Guide" of 5).
+
+### Differences from the terminal (intended)
+
+| Terminal | Web | Why |
+|---|---|---|
+| Choice 4 asks for the minimum and maximum GC and designs with `design_guides(..., config=config, mutations=..., local_reference_sequences=...)`. | `run_crispr` calls `api.design_crispr_guides(record, system=..., selected_orf=...)`: the engine's default configuration (`DesignConfig(system=...)`, GC 30 to 70), no mutations, no local reference sequences. | The brief's one wrapper; GC limits, mutation targets and local references belong to terminal-only entries. |
+| Prints the 20 best candidates ("Showing 20 of N"). | The table pages through all candidates (`page(result_id, "candidates", ...)`), 500 first. | Every candidate is a result. |
+| The menu starts with the whole sequence, or with the ORF when one was passed in. | The page offers "Whole record" and "Selected ORF"; "Selected ORF" without a selected ORF is an input error (a record that is not DNA gets the engine's own refusal first). | No silent fallback to the whole record. |
+| `print_variant_check(pipeline, ...)` after the table. | Task 6. | |
+
+### Fields of `DesignResult` the views show
+
+`to_jsonable(result.data)`; the bridge adds three values and reshapes two (below). Positions are 1-based inclusive on the record's
+forward strand, in every field, and the screen shows them as they are (the engine builds them as `region.start + local`, with
+`region.start` 1-based; for an ORF run `region.start` is the ORF's 1-based start on the record, and for an ORF without a matching
+parent sequence the coordinates are ORF-relative, as `region.name` says).
+
+| Value shown | Source | Base / unit | Action |
+|---|---|---|---|
+| Sequence | `data.sequence_name`, `data.sequence_length` | text, bp | none |
+| Target region (name, start-end) | `data.region.name`, `data.region.start`, `data.region.end` | 1-based, inclusive | none |
+| Feature type | `data.region.feature_type` ("sequence" or "ORF") | text | none |
+| CRISPR system, enzyme family, PAM, guide length, PAM orientation | `data.system.name`, `enzyme_family`, `pam`, `guide_length`, `pam_side` | text, nt | none |
+| Cut model, reference | `data.system.cut_model`, `cut_reference` | text | none |
+| Candidates found | `data.candidate_count` (added: `len(candidates)`) | count | none |
+| Heuristic quality-pass | `data.high_quality_count` (added: the property of `DesignResult`) of `candidate_count` | count | none |
+| Ranking method | `data.analysis_metadata.ranking_method` | text | none |
+| Warnings (no candidates, short sequence, ambiguous bases) | `data.warnings`, `result.warnings` | text | none |
+| Table: #, ID | rank order of `data.candidates`, `candidate_id` | 1-based rank | none |
+| Table: Guide, PAM, Strand | `guide`, `pam`, `strand` | text, "+" / "-" | none |
+| Table: Guide position | `guide_start`-`guide_end` | 1-based inclusive, forward strand | none |
+| Table: PAM position | `pam_start`-`pam_end` | 1-based inclusive, forward strand | none |
+| Table: Cut after | `cut_site` (and `cut_site_complementary` when it differs); the break lies between this forward position and the next; 0 = not modeled | 1-based | none |
+| Table: GC | `metrics.gc_content` | percent, 1 decimal as the terminal table (`pyFixed`) | none (format only) |
+| Table: Rank score | `rank_score` | 0 to 100, 2 decimals as the terminal table (`pyFixed`); a heuristic, not an efficacy | none (format only) |
+| Table: Flags | `flags` | text ("None" when empty) | none |
+| Method & limits | `result.parameters` (`system`, `orf_restricted`), `result.limitations` | | none |
+
+Not shown (the engine returns them, the terminal prints them only in its per-guide report, a terminal-only entry): `metrics` beyond GC,
+`rank_components`, `rank_percentile`, `seed_sequence`, `target_sequence`, `pam_quality`, `context`. The editing, bystander, prime
+editing, mutation and local off-target fields are empty in this run (their entries are terminal only). There is no CFD score and no
+genome-wide off-target search, and the page shows none.
+
+### Large fields replaced in the view
+
+Lists, as `{"total": n, "first": [at most 500 items]}`, read through `page(result_id, "candidates", offset, limit)`: `candidates` (the
+items are served from `session.extras`, converted once). Texts, as `{"total": n, "first": [at most 500 characters]}`:
+`region.sequence` (the whole target sequence; not shown).
+
+### Added to the view (not an engine field)
+
+| Added value | Source | Why |
+|---|---|---|
+| `data.candidate_count`, `data.high_quality_count` | the properties of the `DesignResult` | They are in the terminal's report; `asdict` leaves properties out. |
+| `data.selected_orf` | `session._selected_orf_view(key)` when the run used the selected ORF, else `null` | The page shows a result for an ORF only while that ORF is selected (R16, as the Protein module). |
