@@ -51,7 +51,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -237,7 +237,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -443,7 +443,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -919,7 +919,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -1116,7 +1116,7 @@
    "input_description": "variant filter",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T02:07:40+00:00",
+   "created_at": "2026-12-02T02:25:51+00:00",
    "data": {
     "passed": {
      "total": 1,
@@ -1267,7 +1267,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -1464,7 +1464,7 @@
    "input_description": "variant filter",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T02:07:40+00:00",
+   "created_at": "2026-12-02T02:25:51+00:00",
    "data": {
     "passed": {
      "total": 1,
@@ -1640,7 +1640,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -1822,7 +1822,7 @@
    "input_description": "variant set comparison",
    "synapse_version": "0.2.0.dev0",
    "python_version": "3.14.6",
-   "created_at": "2026-12-02T02:07:40+00:00",
+   "created_at": "2026-12-02T02:25:51+00:00",
    "data": {
     "left_count": 4,
     "right_count": 4,
@@ -2060,7 +2060,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -2243,7 +2243,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -2428,7 +2428,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -2614,7 +2614,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -2825,7 +2825,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -3064,6 +3064,7 @@
    "No Synapse sequence loaded: variants are trimmed only (no REF check, no repeat shift)."
   ]
  },
+ "report_sparse": "======================================================================\nSYNAPSE VARIANT ANALYSIS\n======================================================================\nAnalysis:              Variant Analysis\nTotal variants:        1\nUnique variants:       1\n\nVARIANT TYPES\n----------------------------------------------------------------------\nSNVs:                  0\nMNVs:                  0\nInsertions:            1\nDeletions:             0\nIndels:                1\nComplex:               0\nSymbolic:              0\n\nQUALITY\n----------------------------------------------------------------------\nPASS:                  0\nFailed filters:        0\nNot filtered (.):      1\nMissing QUAL:          1\nMean QUAL:             .\nMedian QUAL:           .\nMin QUAL:              .\nMax QUAL:              .\n\nALLELE FREQUENCY\n----------------------------------------------------------------------\nMean AF:               .\nMedian AF:             .\nRare variants:         0\n\nANNOTATION\n----------------------------------------------------------------------\nGenes affected:        0\nChromosomes:           1\n\nSUBSTITUTION SPECTRUM\n----------------------------------------------------------------------\nTransitions:           0\nTransversions:         0\nTi/Tv ratio:           N/A\n\nVARIANTS\n----------------------------------------------------------------------\n   1. chrS:10 A>AT [INSERTION] QUAL=.\n\nCOHORT\n----------------------------------------------------------------------\nSamples:               0\nShared variants:       0\nPrivate variants:      0\n======================================================================",
  "self_test": {
   "tests": [
    {
@@ -3191,7 +3192,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -3316,7 +3317,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -3534,7 +3535,7 @@
   "input_description": "Variant Analysis",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-02T02:07:40+00:00",
+  "created_at": "2026-12-02T02:25:51+00:00",
   "data": {
    "name": "Variant Analysis",
    "variants": {
@@ -3780,5 +3781,152 @@
     ]
    }
   }
- }
+ },
+ "pyfixed": [
+  {
+   "value": 30.125,
+   "digits": 2,
+   "text": "30.12"
+  },
+  {
+   "value": 0.015625,
+   "digits": 5,
+   "text": "0.01562"
+  },
+  {
+   "value": 1.0625,
+   "digits": 3,
+   "text": "1.062"
+  },
+  {
+   "value": 2.5,
+   "digits": 0,
+   "text": "2"
+  },
+  {
+   "value": 3.5,
+   "digits": 0,
+   "text": "4"
+  },
+  {
+   "value": 0.5,
+   "digits": 0,
+   "text": "0"
+  },
+  {
+   "value": 0.154215,
+   "digits": 5,
+   "text": "0.15421"
+  },
+  {
+   "value": -30.125,
+   "digits": 2,
+   "text": "-30.12"
+  },
+  {
+   "value": -0.015625,
+   "digits": 5,
+   "text": "-0.01562"
+  },
+  {
+   "value": -2.5,
+   "digits": 0,
+   "text": "-2"
+  },
+  {
+   "value": -0.001,
+   "digits": 2,
+   "text": "-0.00"
+  },
+  {
+   "value": -0.0,
+   "digits": 2,
+   "text": "-0.00"
+  },
+  {
+   "value": 0.0,
+   "digits": 3,
+   "text": "0.000"
+  },
+  {
+   "value": 1234567.891,
+   "digits": 2,
+   "text": "1234567.89"
+  },
+  {
+   "value": 1e+21,
+   "digits": 2,
+   "text": "1000000000000000000000.00"
+  },
+  {
+   "value": 1.2345678901234568e+17,
+   "digits": 1,
+   "text": "123456789012345680.0"
+  },
+  {
+   "value": 1e-07,
+   "digits": 5,
+   "text": "0.00000"
+  },
+  {
+   "value": 5e-324,
+   "digits": 3,
+   "text": "0.000"
+  },
+  {
+   "value": 0.1,
+   "digits": 20,
+   "text": "0.10000000000000000555"
+  },
+  {
+   "value": 2.675,
+   "digits": 2,
+   "text": "2.67"
+  },
+  {
+   "value": 1.005,
+   "digits": 2,
+   "text": "1.00"
+  },
+  {
+   "value": 0.125,
+   "digits": 2,
+   "text": "0.12"
+  },
+  {
+   "value": 0.375,
+   "digits": 2,
+   "text": "0.38"
+  },
+  {
+   "value": 99.995,
+   "digits": 2,
+   "text": "100.00"
+  },
+  {
+   "value": 83.75,
+   "digits": 2,
+   "text": "83.75"
+  },
+  {
+   "value": 0.3333333333333333,
+   "digits": 3,
+   "text": "0.333"
+  },
+  {
+   "value": "Infinity",
+   "digits": 3,
+   "text": "inf"
+  },
+  {
+   "value": "-Infinity",
+   "digits": 3,
+   "text": "-inf"
+  },
+  {
+   "value": "NaN",
+   "digits": 3,
+   "text": "nan"
+  }
+ ]
 }

@@ -4,12 +4,11 @@
   // (the report text itself is under "Full Variant Report"): types, quality, allele frequency, annotation, consequences,
   // substitution spectrum, the variants, the cohort and the engine's notes. Every value is the engine's.
   import Notice from "../../components/Notice.svelte";
-  import { formatFixed, formatInt } from "../../format/numbers";
+  import { formatInt } from "../../format/numbers";
   import { variants } from "../../state/variants.svelte";
   import ProteinFields from "../protein/ProteinFields.svelte";
-  import { ratioText } from "./mutationFormat";
-  import VariantTable from "./VariantTable.svelte";
-  import { dotOr, type CohortData, type Listing, type VariantItem, type VariantStatistics } from "./variantFormat";
+    import VariantTable from "./VariantTable.svelte";
+  import { dotOr, tiTvReportText, type CohortData, type Listing, type VariantItem, type VariantStatistics } from "./variantFormat";
 
   const uid = $props.id();
   const busy = $derived(variants.status === "running");
@@ -73,7 +72,7 @@
       title="Substitution spectrum"
       rows={[
         ["Transitions", formatInt(s.transition_count)], ["Transversions", formatInt(s.transversion_count)],
-        ["Ti/Tv ratio", ratioText(s.transition_transversion_ratio)],
+        ["Ti/Tv ratio", tiTvReportText(s.transition_transversion_ratio)],
       ]}
     />
     <section class="block" aria-labelledby="{uid}-variants">

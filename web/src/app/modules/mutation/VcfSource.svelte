@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
+  import Notice from "../../components/Notice.svelte";
   // A VCF given as a file or as pasted text (the terminal asks for a path, or for pasted lines). A picked file is read
   // in the page; its text and name go to the engine, which says whether it can use them (a .vcf.gz is refused there).
   let { label, source = $bindable(), legend }: {
@@ -55,7 +56,7 @@
       ></textarea>
     </div>
   {/if}
-  {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+  {#if problem}<Notice level="error" text={problem} />{/if}
 </fieldset>
 
 <style>
@@ -66,7 +67,6 @@
   input[type="file"] { color: var(--text); font: inherit; }
   textarea:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .picked { margin: 0; font-size: 13px; }
-  .problem { margin: 0; font-size: 13px; color: var(--red); }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; margin-left: 8px; }
   .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 </style>

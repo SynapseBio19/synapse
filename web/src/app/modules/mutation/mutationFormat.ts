@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Display helpers of the Mutation module: the terminal's number formats.
 // Nothing here computes a scientific value.
-import { formatFixed, formatInt } from "../../format/numbers";
+import { formatInt, pyFixed } from "../../format/numbers";
 import type { RecordInfo } from "../../state/session.svelte";
 
 /** `{total, first}`: a list or text that stays in the worker beyond its first items. */
@@ -102,7 +102,7 @@ export function ratioText(ratio: number | string | null): string {
   if (ratio === null) return "N/A";
   if (ratio === "Infinity" || ratio === Infinity) return "inf";
   if (ratio === "NaN") return "nan";
-  return typeof ratio === "number" ? ratio.toFixed(3) : String(ratio);
+  return typeof ratio === "number" ? pyFixed(ratio, 3) : String(ratio);
 }
 
 /** The terminal's `{n:+d} bp`. */
@@ -112,12 +112,12 @@ export function signedBp(n: number): string {
 
 /** The terminal's `{x:.2f}/kb`. */
 export function perKb(x: number): string {
-  return `${formatFixed(x, 2)}/kb`;
+  return `${pyFixed(x, 2)}/kb`;
 }
 
 /** The terminal's `{x:.2f}%`. */
 export function percentText(x: number): string {
-  return `${formatFixed(x, 2)}%`;
+  return `${pyFixed(x, 2)}%`;
 }
 
 /** The reason a record cannot be compared (the engine would refuse it), or null. An undetermined type is the engine's to say. */

@@ -9,7 +9,7 @@
   import KpiCard from "../../components/KpiCard.svelte";
   import ModuleFrame from "../../components/ModuleFrame.svelte";
   import Notice from "../../components/Notice.svelte";
-  import { formatFixed, formatInt } from "../../format/numbers";
+  import { formatInt, pyFixed } from "../../format/numbers";
   import { session, type RunStatus } from "../../state/session.svelte";
   import MutationCoding from "./MutationCoding.svelte";
   import MutationCompare from "./MutationCompare.svelte";
@@ -112,8 +112,8 @@
         <KpiCard label="Frameshift" value={codingData.coding.frameshift ? "YES" : "NO"} />
       {:else if compareData}
         <KpiCard label="Total mutations" value={formatInt(compareData.mutations.total)} />
-        <KpiCard label="Alignment identity" value={`${formatFixed(compareData.identity_percent, 2)} %`} />
-        <KpiCard label="Sequence similarity" value={`${formatFixed(compareData.sequence_similarity_percent, 2)} %`} />
+        <KpiCard label="Alignment identity" value={`${pyFixed(compareData.identity_percent, 2)} %`} />
+        <KpiCard label="Sequence similarity" value={`${pyFixed(compareData.sequence_similarity_percent, 2)} %`} />
       {/if}
     {/snippet}
     {#snippet body(id)}

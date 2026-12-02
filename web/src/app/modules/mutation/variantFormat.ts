@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Display helpers of the Variant views: the terminal's labels and number formats (ui/variant_analysis_menu.py).
 // Nothing here computes a scientific value.
-import { formatInt } from "../../format/numbers";
+import { formatInt, pyFixed } from "../../format/numbers";
 import type { Row } from "../protein/proteinFormat";
 import { ratioText } from "./mutationFormat";
 
@@ -82,19 +82,23 @@ export function dotOr(x: number | null, digits: number): string {
   return x === null ? "." : fixedText(x, digits);
 }
 
-/**
- * `x` with `digits` decimals as Python's `f"{x:.Nf}"` writes it (the exact value of the double is rounded, so 0.154215 is
- * 0.15421 as in the terminal), with en-US grouping of the integer part.
- */
+/** `pyFixed` with en-US grouping of the integer part (the screen's number style). */
 export function fixedText(x: number, digits: number): string {
-  const [whole, fraction] = Math.abs(x).toFixed(digits).split(".");
-  const sign = x < 0 ? "-" : "";
-  return `${sign}${formatInt(Number(whole))}${fraction === undefined ? "" : `.${fraction}`}`;
+  const text = pyFixed(x, digits);
+  if (!Number.isFinite(x)) return text;
+  const [whole, fraction] = text.replace("-", "").split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${text.startsWith("-") ? "-" : ""}${grouped}${fraction === undefined ? "" : `.${fraction}`}`;
 }
 
-/** The terminal's statistics Ti/Tv ratio: "inf", "." (none) or 3 decimals. */
-export function tiTvText(ratio: number | string | null): string {
+/** The Ti/Tv ratio of the terminal's statistics choice (`run_variant_analysis_ui`): "inf", "." (none) or 3 decimals. */
+export function tiTvStatisticsText(ratio: number | string | null): string {
   return ratio === null ? "." : ratioText(ratio);
+}
+
+/** The Ti/Tv ratio of the engine's report (`build_variant_report`): "inf", "N/A" (none) or 3 decimals. */
+export function tiTvReportText(ratio: number | string | null): string {
+  return ratioText(ratio);
 }
 
 /** The terminal's 17 statistics fields (choice 5), in its order and formats. */
@@ -116,7 +120,7 @@ export function statisticsRows(s: VariantStatistics): Row[] {
     ["Chromosomes", formatInt(s.chromosomes_affected)],
     ["Transitions", formatInt(s.transition_count)],
     ["Transversions", formatInt(s.transversion_count)],
-    ["Ti/Tv ratio", tiTvText(s.transition_transversion_ratio)],
+    ["Ti/Tv ratio", tiTvStatisticsText(s.transition_transversion_ratio)],
   ];
 }
 

@@ -135,6 +135,7 @@ fixture["export_tsv"] = call("variants_export", fmt="tsv")
 fixture["report"] = report_text()
 fixture["add"] = call("variants_add", chromosome="chr2", position=77, reference="C", alternative="G", quality=12.5)
 fixture["normalize"] = call("variants_normalize", contig=None)
+fixture["report_sparse"] = None  # filled below
 fixture["self_test"] = call("variants_self_test")
 session_module.reset()
 call("variants_load", filename="sparse.vcf", text=SPARSE)
@@ -143,5 +144,15 @@ call("variants_load", filename="mixed.vcf", text=MIXED)
 fixture["statistics_mixed"] = call("variants_statistics")
 call("variants_load", filename="cohort.vcf", text=COHORT)
 fixture["cohort"] = call("variants_cohort")
+session_module.reset()
+call("variants_load", filename="sparse.vcf", text=SPARSE)
+fixture["report_sparse"] = report_text()
+# Python's own fixed formatting of values where exact binary ties and rounding matter (TypeScript must equal these).
+PYFIXED = [(30.125, 2), (0.015625, 5), (1.0625, 3), (2.5, 0), (3.5, 0), (0.5, 0), (0.154215, 5), (-30.125, 2), (-0.015625, 5),
+           (-2.5, 0), (-0.001, 2), (-0.0, 2), (0.0, 3), (1234567.891, 2), (1e21, 2), (123456789012345678.0, 1), (1e-7, 5),
+           (5e-324, 3), (0.1, 20), (2.675, 2), (1.005, 2), (0.125, 2), (0.375, 2), (99.995, 2), (83.75, 2), (1 / 3, 3),
+           (float("inf"), 3), (float("-inf"), 3), (float("nan"), 3)]
+fixture["pyfixed"] = [{"value": ("Infinity" if v == float("inf") else "-Infinity" if v == float("-inf") else "NaN" if v != v else v),
+                       "digits": d, "text": f"{v:.{d}f}"} for v, d in PYFIXED]
 assert modules_variant  # the bridge module is registered by the import above
 Path("web/tests/unit/variants-engine-fixture.json").write_bytes((json.dumps(fixture, indent=1) + "\n").encode("utf-8"))

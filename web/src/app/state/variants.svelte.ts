@@ -83,6 +83,8 @@ class VariantsStore {
 
   /** Counts the calls that change what the page shows; a result of an older count is dropped. */
   private token = 0;
+  /** The same guard for the self-test, which has a status of its own. */
+  private selfTestToken = 0;
   /** The call "Run again" repeats after a cancel. */
   private again: (() => Promise<unknown>) | null = null;
   /** The session the page last read the engine's state for (the records array and the selected record). */
@@ -105,6 +107,7 @@ class VariantsStore {
     this.loaded = null;
     this.added = null;
     this.normalized = null;
+    this.selfTestToken += 1;
     this.selfTest = { status: "idle", result: null };
     this.again = null;
     this.synced = null;
@@ -303,8 +306,10 @@ class VariantsStore {
 
   /** The engine's variant self-test (it reads no variant). */
   async runSelfTest(): Promise<void> {
+    const token = ++this.selfTestToken;
     this.selfTest = { status: "running", result: null };
     const { value, cancelled } = await session.variantsCall<SelfTestData>("variants_self_test");
+    if (token !== this.selfTestToken) return;
     this.selfTest = { status: value ? "done" : cancelled ? "cancelled" : "error", result: value };
   }
 }

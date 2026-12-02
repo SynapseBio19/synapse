@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pyFixed } from "../../src/app/format/numbers";
 import { downloadText } from "../../src/app/modules/shared/download";
 import { resetMutationState } from "../../src/app/modules/mutation/mutationState.svelte";
 import MutationVariantView from "../../src/app/modules/mutation/MutationVariantView.svelte";
-import { dotOr, statisticsRows, tiTvText, type VariantStatistics } from "../../src/app/modules/mutation/variantFormat";
+import { dotOr, statisticsRows, tiTvReportText, tiTvStatisticsText, type VariantStatistics } from "../../src/app/modules/mutation/variantFormat";
 import { session, type RecordInfo } from "../../src/app/state/session.svelte";
 import { variants } from "../../src/app/state/variants.svelte";
 import fixture from "./variants-engine-fixture.json";
@@ -139,9 +140,29 @@ describe("statistics formats (the terminal's)", () => {
     expect(dotOr(0.154215, 5)).toBe("0.15421");
     expect(dotOr(1234.5, 2)).toBe("1,234.50");
     expect(dotOr(-0.001, 2)).toBe("-0.00"); // as Python writes it
-    expect(tiTvText("Infinity")).toBe("inf");
-    expect(tiTvText(null)).toBe(".");
-    expect(tiTvText(1)).toBe("1.000");
+    expect(tiTvStatisticsText("Infinity")).toBe("inf");
+    expect(tiTvStatisticsText(null)).toBe(".");
+    expect(tiTvStatisticsText(1)).toBe("1.000");
+  });
+});
+
+describe("pyFixed", () => {
+  it("equals Python's f-string for every value of the fixture (ties half to even, signs, large and tiny values)", () => {
+    const num = (v: number | string) => (v === "Infinity" ? Infinity : v === "-Infinity" ? -Infinity : v === "NaN" ? NaN : (v as number));
+    expect(F.pyfixed.length).toBeGreaterThan(20);
+    for (const row of F.pyfixed) expect(pyFixed(num(row.value), row.digits), `${row.value} / ${row.digits}`).toBe(row.text);
+  });
+});
+
+describe("Ti/Tv ratio without transitions or transversions", () => {
+  it("each tab follows its source: '.' in the statistics choice, N/A in the engine's report", () => {
+    const sparseStatistics = Object.fromEntries(F.terminal.statistics.sparse);
+    expect(tiTvStatisticsText(null)).toBe(sparseStatistics["Ti/Tv ratio"]);
+    const line = (F.report_sparse as string).split(String.fromCharCode(10)).find((l) => l.startsWith("Ti/Tv ratio"))!;
+    expect(line.endsWith(tiTvReportText(null))).toBe(true);
+    expect(tiTvReportText(null)).toBe("N/A");
+    const plain = (F.report as string).split(String.fromCharCode(10)).find((l) => l.startsWith("Ti/Tv ratio"))!;
+    expect(plain.endsWith(tiTvReportText("Infinity"))).toBe(true);
   });
 });
 
