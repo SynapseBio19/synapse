@@ -15,6 +15,7 @@
   import MutationVariantView from "./modules/mutation/MutationVariantView.svelte";
   import CrisprView from "./modules/crispr/CrisprView.svelte";
   import ReportsView from "./modules/reports/ReportsView.svelte";
+  import HelpView from "./modules/help/HelpView.svelte";
   import RestrictionView from "./modules/restriction/RestrictionView.svelte";
   import SelectedOrfBar from "./components/SelectedOrfBar.svelte";
   import { labelOf, type ModuleId, type NoticeItem } from "./modules";
@@ -252,7 +253,9 @@
 {/snippet}
 
 {#snippet view(id: ModuleId)}
-  {#if session.records.length === 0 || startOpen}
+  {#if id === "help"}
+    <HelpView />
+  {:else if session.records.length === 0 || startOpen}
     {#if pendingProject}
       <div class="confirm" role="alertdialog" aria-labelledby="open-title" aria-describedby="open-text">
         <h3 id="open-title">Open this project?</h3>

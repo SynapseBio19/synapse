@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import "../styles/tokens.css";
 import App from "../app/App.svelte";
+import { Content as UserGuide } from "../../../docs/USER_GUIDE.md";
 ---
 
 <html lang="en">
@@ -12,5 +13,6 @@ import App from "../app/App.svelte";
   </head>
   <body>
     <App client:only="svelte" />
+    <template id="user-guide"><UserGuide /></template>
   </body>
 </html>

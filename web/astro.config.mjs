@@ -6,4 +6,6 @@ export default defineConfig({
   site: "https://synapse-gen.com",
   integrations: [svelte()],
   output: "static",
+  // The user guide's code blocks are styled by the app (contrast); no Shiki colors.
+  markdown: { syntaxHighlight: false },
 });
