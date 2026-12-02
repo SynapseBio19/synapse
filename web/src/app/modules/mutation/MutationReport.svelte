@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script lang="ts">
+  // "Mutation Report": the engine's report text of the comparison with the global alignment (the terminal's
+  // print_mutation_report with include_alignment); it carries the coding analysis once the coding run has made one.
+  let { text, failed }: { text: string | null; failed: boolean } = $props();
+</script>
+
+{#if failed}
+  <p class="muted">The report could not be read; the message above says why.</p>
+{:else if text === null}
+  <p class="muted">Reading the report…</p>
+{:else}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <pre class="report" data-testid="mutation-report-text" role="region" aria-label="Mutation report, scrollable" tabindex="0">{text}</pre>
+{/if}
+
+<style>
+  .report { margin: 0; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.45; overflow: auto; max-height: 36rem; white-space: pre; }
+  .report:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .muted { color: var(--muted); margin: 0; font-size: 13px; }
+</style>

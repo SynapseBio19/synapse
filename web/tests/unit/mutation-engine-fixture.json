@@ -1,0 +1,934 @@
+{
+ "missense": {
+  "compare": {
+   "result_id": "mutation-1",
+   "module": "mutation",
+   "parameters": {
+    "alignment": "global (Needleman-Wunsch), match 2, mismatch -1, gap -2"
+   },
+   "warnings": [],
+   "limitations": [
+    "Coding consequences assume that position 1 of the reference is the first base of codon 1 (CDS coordinates). For a genomic or non-coding sequence this assumption is wrong and amino-acid effects are meaningless."
+   ],
+   "input_sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b",
+   "input_description": "TEST_8_REFERENCE",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T01:17:51+00:00",
+   "data": {
+    "reference_name": "TEST_8_REFERENCE",
+    "variant_name": "TEST_8_SNP_MISSENSE",
+    "reference_length": 99,
+    "variant_length": 99,
+    "mutations": {
+     "total": 1,
+     "first": [
+      {
+       "mutation_id": 1,
+       "mutation_type": "SNP",
+       "position": 82,
+       "end_position": 82,
+       "reference": "G",
+       "alternative": "C",
+       "length_change": 0,
+       "notation": "82G>C",
+       "transition": false,
+       "region": "Unknown",
+       "codon_index": 28,
+       "codon_position": 1,
+       "reference_codon": "GGT",
+       "alternative_codon": "CGT",
+       "reference_amino_acid": "G",
+       "alternative_amino_acid": "R",
+       "effect": "Missense",
+       "consequence": "Missense",
+       "frameshift": false,
+       "premature_stop": false,
+       "notes": []
+      }
+     ]
+    },
+    "statistics": {
+     "total_mutations": 1,
+     "substitutions": 1,
+     "snps": 1,
+     "insertions": 0,
+     "deletions": 0,
+     "complex_changes": 0,
+     "transitions": 0,
+     "transversions": 1,
+     "transition_transversion_ratio": 0.0,
+     "inserted_bases": 0,
+     "deleted_bases": 0,
+     "net_length_change": 0,
+     "synonymous": 0,
+     "missense": 1,
+     "nonsense": 0,
+     "start_loss": 0,
+     "stop_loss": 0,
+     "frameshifts": 0,
+     "in_frame_indels": 0,
+     "unknown_effects": 0,
+     "affected_codons": 1,
+     "mutation_density_per_kb": 10.101010101010102
+    },
+    "coding_analysis": null,
+    "aligned_reference": {
+     "total": 99,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+    },
+    "aligned_variant": {
+     "total": 99,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACCGTGACCTGATCGCTGAA"
+    },
+    "alignment_score": 195,
+    "identity_percent": 98.98989898989899,
+    "sequence_similarity_percent": 98.98989898989899,
+    "notes": [],
+    "reference_record": {
+     "index": 0,
+     "identifier": "TEST_8_REFERENCE",
+     "length": 99,
+     "sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b"
+    },
+    "variant_record": {
+     "index": 2,
+     "identifier": "TEST_8_SNP_MISSENSE",
+     "length": 99,
+     "sha256": "4af7040f79e5cf3f37f4b7aff7ff45a966d121670e376217272c55d260fa79a6"
+    }
+   }
+  },
+  "hgvs": {
+   "1": {
+    "c": "c.82G>C",
+    "p": "p.(G28R)"
+   }
+  },
+  "report_id": "mutation_report-2",
+  "report": "======================================================================\nMUTATION ANALYSIS REPORT\n======================================================================\nReference:             TEST_8_REFERENCE\nVariant:               TEST_8_SNP_MISSENSE\nReference length:      99 bp\nVariant length:        99 bp\nAlignment identity:    98.99%\nSequence similarity:   98.99%\nMutations:             1\n\nMUTATION SUMMARY\n----------------------------------------------------------------------\nAlignment identity = exact matches among aligned non-gap bases.\nSequence similarity = normalized edit-distance similarity.\nSNPs:                  1\nSubstitutions:         1\nInsertions:            0\nDeletions:             0\nComplex changes:       0\nTransitions:           0\nTransversions:         1\nTi/Tv ratio:           0.000\nInserted bases:        0\nDeleted bases:         0\nNet length:            +0 bp\nMutation density:      10.10/kb\n\nCODING CONSEQUENCES\n----------------------------------------------------------------------\nSynonymous:            0\nMissense:              1\nNonsense:              0\nStart-loss:            0\nStop-loss:             0\nFrameshifts:           0\nIn-frame indels:       0\n\nMUTATIONS\n----------------------------------------------------------------------\nHGVS allele:           c.82G>C\n#1   SNP          position 82     c.82G>C  [Missense p.(G28R)]\n\nGLOBAL ALIGNMENT\n----------------------------------------------------------------------\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACCGTGACCTGATCGCTGAA",
+  "coding": {
+   "result_id": "mutation_coding-3",
+   "module": "mutation_coding",
+   "parameters": {
+    "alignment": "global (Needleman-Wunsch), match 2, mismatch -1, gap -2",
+    "cds_source": null
+   },
+   "warnings": [
+    "Coding frame assumption: Does not end with a stop codon (possibly partial CDS)."
+   ],
+   "limitations": [
+    "Coding consequences assume that position 1 of the reference is the first base of codon 1 (CDS coordinates). For a genomic or non-coding sequence this assumption is wrong and amino-acid effects are meaningless."
+   ],
+   "input_sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b",
+   "input_description": "TEST_8_REFERENCE",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T01:17:51+00:00",
+   "data": {
+    "comparison": {
+     "reference_name": "TEST_8_REFERENCE",
+     "variant_name": "TEST_8_SNP_MISSENSE",
+     "reference_length": 99,
+     "variant_length": 99,
+     "mutations": {
+      "total": 1,
+      "first": [
+       {
+        "mutation_id": 1,
+        "mutation_type": "SNP",
+        "position": 82,
+        "end_position": 82,
+        "reference": "G",
+        "alternative": "C",
+        "length_change": 0,
+        "notation": "82G>C",
+        "transition": false,
+        "region": "Unknown",
+        "codon_index": 28,
+        "codon_position": 1,
+        "reference_codon": "GGT",
+        "alternative_codon": "CGT",
+        "reference_amino_acid": "G",
+        "alternative_amino_acid": "R",
+        "effect": "Missense",
+        "consequence": "Missense",
+        "frameshift": false,
+        "premature_stop": false,
+        "notes": []
+       }
+      ]
+     },
+     "statistics": {
+      "total_mutations": 1,
+      "substitutions": 1,
+      "snps": 1,
+      "insertions": 0,
+      "deletions": 0,
+      "complex_changes": 0,
+      "transitions": 0,
+      "transversions": 1,
+      "transition_transversion_ratio": 0.0,
+      "inserted_bases": 0,
+      "deleted_bases": 0,
+      "net_length_change": 0,
+      "synonymous": 0,
+      "missense": 1,
+      "nonsense": 0,
+      "start_loss": 0,
+      "stop_loss": 0,
+      "frameshifts": 0,
+      "in_frame_indels": 0,
+      "unknown_effects": 0,
+      "affected_codons": 1,
+      "mutation_density_per_kb": 10.101010101010102
+     },
+     "coding_analysis": {
+      "reference_protein": "MKRADFGDAYRKGPELLTVDELKAGAYGDLIAE",
+      "alternative_protein": "MKRADFGDAYRKGPELLTVDELKAGAYRDLIAE",
+      "reference_coding_length": 99,
+      "alternative_coding_length": 99,
+      "protein_length_change": 0,
+      "affected_codons": [
+       28
+      ],
+      "synonymous_count": 0,
+      "missense_count": 1,
+      "nonsense_count": 0,
+      "start_loss_count": 0,
+      "stop_loss_count": 0,
+      "frameshift": false,
+      "frameshift_position": null,
+      "premature_stop_position": null,
+      "notes": [
+       "Coding consequences assume that position 1 of the reference is the first base of codon 1 (CDS coordinates). For a genomic or non-coding sequence this assumption is wrong and amino-acid effects are meaningless.",
+       "Reference CDS: Does not end with a stop codon (possibly partial CDS)."
+      ]
+     },
+     "aligned_reference": {
+      "total": 99,
+      "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+     },
+     "aligned_variant": {
+      "total": 99,
+      "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACCGTGACCTGATCGCTGAA"
+     },
+     "alignment_score": 195,
+     "identity_percent": 98.98989898989899,
+     "sequence_similarity_percent": 98.98989898989899,
+     "notes": []
+    },
+    "coding": {
+     "reference_protein": "MKRADFGDAYRKGPELLTVDELKAGAYGDLIAE",
+     "alternative_protein": "MKRADFGDAYRKGPELLTVDELKAGAYRDLIAE",
+     "reference_coding_length": 99,
+     "alternative_coding_length": 99,
+     "protein_length_change": 0,
+     "affected_codons": [
+      28
+     ],
+     "synonymous_count": 0,
+     "missense_count": 1,
+     "nonsense_count": 0,
+     "start_loss_count": 0,
+     "stop_loss_count": 0,
+     "frameshift": false,
+     "frameshift_position": null,
+     "premature_stop_position": null,
+     "notes": [
+      "Coding consequences assume that position 1 of the reference is the first base of codon 1 (CDS coordinates). For a genomic or non-coding sequence this assumption is wrong and amino-acid effects are meaningless.",
+      "Reference CDS: Does not end with a stop codon (possibly partial CDS)."
+     ]
+    },
+    "cds_source": null,
+    "frame_warnings": [
+     "Does not end with a stop codon (possibly partial CDS)."
+    ],
+    "reference_record": {
+     "index": 0,
+     "identifier": "TEST_8_REFERENCE",
+     "length": 99,
+     "sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b"
+    },
+    "variant_record": {
+     "index": 2,
+     "identifier": "TEST_8_SNP_MISSENSE",
+     "length": 99,
+     "sha256": "4af7040f79e5cf3f37f4b7aff7ff45a966d121670e376217272c55d260fa79a6"
+    }
+   }
+  },
+  "coded_report_id": "mutation_report-4",
+  "coded_report": "======================================================================\nMUTATION ANALYSIS REPORT\n======================================================================\nReference:             TEST_8_REFERENCE\nVariant:               TEST_8_SNP_MISSENSE\nReference length:      99 bp\nVariant length:        99 bp\nAlignment identity:    98.99%\nSequence similarity:   98.99%\nMutations:             1\n\nMUTATION SUMMARY\n----------------------------------------------------------------------\nAlignment identity = exact matches among aligned non-gap bases.\nSequence similarity = normalized edit-distance similarity.\nSNPs:                  1\nSubstitutions:         1\nInsertions:            0\nDeletions:             0\nComplex changes:       0\nTransitions:           0\nTransversions:         1\nTi/Tv ratio:           0.000\nInserted bases:        0\nDeleted bases:         0\nNet length:            +0 bp\nMutation density:      10.10/kb\n\nCODING CONSEQUENCES\n----------------------------------------------------------------------\nSynonymous:            0\nMissense:              1\nNonsense:              0\nStart-loss:            0\nStop-loss:             0\nFrameshifts:           0\nIn-frame indels:       0\n\nMUTATIONS\n----------------------------------------------------------------------\nHGVS allele:           c.82G>C\n#1   SNP          position 82     c.82G>C  [Missense p.(G28R)]\n\nCODING ANALYSIS\n----------------------------------------------------------------------\nReference protein:     MKRADFGDAYRKGPELLTVDELKAGAYGDLIAE\nVariant protein:       MKRADFGDAYRKGPELLTVDELKAGAYRDLIAE\nAffected codons:       1\nFrameshift:            NO\n\nGLOBAL ALIGNMENT\n----------------------------------------------------------------------\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACCGTGACCTGATCGCTGAA"
+ },
+ "transitions": {
+  "compare": {
+   "result_id": "mutation-5",
+   "module": "mutation",
+   "parameters": {
+    "alignment": "global (Needleman-Wunsch), match 2, mismatch -1, gap -2"
+   },
+   "warnings": [],
+   "limitations": [
+    "Coding consequences assume that position 1 of the reference is the first base of codon 1 (CDS coordinates). For a genomic or non-coding sequence this assumption is wrong and amino-acid effects are meaningless."
+   ],
+   "input_sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b",
+   "input_description": "TEST_8_REFERENCE",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T01:17:51+00:00",
+   "data": {
+    "reference_name": "TEST_8_REFERENCE",
+    "variant_name": "TEST_8_TRANSITIONS",
+    "reference_length": 99,
+    "variant_length": 99,
+    "mutations": {
+     "total": 2,
+     "first": [
+      {
+       "mutation_id": 1,
+       "mutation_type": "SNP",
+       "position": 6,
+       "end_position": 6,
+       "reference": "A",
+       "alternative": "G",
+       "length_change": 0,
+       "notation": "6A>G",
+       "transition": true,
+       "region": "Unknown",
+       "codon_index": 2,
+       "codon_position": 3,
+       "reference_codon": "AAA",
+       "alternative_codon": "AAG",
+       "reference_amino_acid": "K",
+       "alternative_amino_acid": "K",
+       "effect": "Synonymous",
+       "consequence": "Synonymous",
+       "frameshift": false,
+       "premature_stop": false,
+       "notes": []
+      },
+      {
+       "mutation_id": 2,
+       "mutation_type": "SNP",
+       "position": 21,
+       "end_position": 21,
+       "reference": "T",
+       "alternative": "C",
+       "length_change": 0,
+       "notation": "21T>C",
+       "transition": true,
+       "region": "Unknown",
+       "codon_index": 7,
+       "codon_position": 3,
+       "reference_codon": "GGT",
+       "alternative_codon": "GGC",
+       "reference_amino_acid": "G",
+       "alternative_amino_acid": "G",
+       "effect": "Synonymous",
+       "consequence": "Synonymous",
+       "frameshift": false,
+       "premature_stop": false,
+       "notes": []
+      }
+     ]
+    },
+    "statistics": {
+     "total_mutations": 2,
+     "substitutions": 2,
+     "snps": 2,
+     "insertions": 0,
+     "deletions": 0,
+     "complex_changes": 0,
+     "transitions": 2,
+     "transversions": 0,
+     "transition_transversion_ratio": "Infinity",
+     "inserted_bases": 0,
+     "deleted_bases": 0,
+     "net_length_change": 0,
+     "synonymous": 2,
+     "missense": 0,
+     "nonsense": 0,
+     "start_loss": 0,
+     "stop_loss": 0,
+     "frameshifts": 0,
+     "in_frame_indels": 0,
+     "unknown_effects": 0,
+     "affected_codons": 2,
+     "mutation_density_per_kb": 20.202020202020204
+    },
+    "coding_analysis": null,
+    "aligned_reference": {
+     "total": 99,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+    },
+    "aligned_variant": {
+     "total": 99,
+     "first": "ATGAAGCGTGCTGACTTTGGCGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+    },
+    "alignment_score": 192,
+    "identity_percent": 97.97979797979798,
+    "sequence_similarity_percent": 97.97979797979798,
+    "notes": [],
+    "reference_record": {
+     "index": 0,
+     "identifier": "TEST_8_REFERENCE",
+     "length": 99,
+     "sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b"
+    },
+    "variant_record": {
+     "index": 5,
+     "identifier": "TEST_8_TRANSITIONS",
+     "length": 99,
+     "sha256": "0c6744f482a3561daabd9993879870f156ea58840d0aa85acffc41c3a6782b2a"
+    }
+   }
+  },
+  "hgvs": {
+   "1": {
+    "c": "c.6A>G",
+    "p": "p.(K2=)"
+   },
+   "2": {
+    "c": "c.21T>C",
+    "p": "p.(G7=)"
+   }
+  },
+  "report_id": "mutation_report-6",
+  "report": "======================================================================\nMUTATION ANALYSIS REPORT\n======================================================================\nReference:             TEST_8_REFERENCE\nVariant:               TEST_8_TRANSITIONS\nReference length:      99 bp\nVariant length:        99 bp\nAlignment identity:    97.98%\nSequence similarity:   97.98%\nMutations:             2\n\nMUTATION SUMMARY\n----------------------------------------------------------------------\nAlignment identity = exact matches among aligned non-gap bases.\nSequence similarity = normalized edit-distance similarity.\nSNPs:                  2\nSubstitutions:         2\nInsertions:            0\nDeletions:             0\nComplex changes:       0\nTransitions:           2\nTransversions:         0\nTi/Tv ratio:           inf\nInserted bases:        0\nDeleted bases:         0\nNet length:            +0 bp\nMutation density:      20.20/kb\n\nCODING CONSEQUENCES\n----------------------------------------------------------------------\nSynonymous:            2\nMissense:              0\nNonsense:              0\nStart-loss:            0\nStop-loss:             0\nFrameshifts:           0\nIn-frame indels:       0\n\nMUTATIONS\n----------------------------------------------------------------------\nHGVS allele:           c.[6A>G;21T>C]\n#1   SNP          position 6      c.6A>G  [Synonymous p.(K2=)]\n#2   SNP          position 21     c.21T>C  [Synonymous p.(G7=)]\n\nGLOBAL ALIGNMENT\n----------------------------------------------------------------------\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA\nATGAAGCGTGCTGACTTTGGCGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+ },
+ "insertion": {
+  "compare": {
+   "result_id": "mutation-7",
+   "module": "mutation",
+   "parameters": {
+    "alignment": "global (Needleman-Wunsch), match 2, mismatch -1, gap -2"
+   },
+   "warnings": [],
+   "limitations": [
+    "Coding consequences assume that position 1 of the reference is the first base of codon 1 (CDS coordinates). For a genomic or non-coding sequence this assumption is wrong and amino-acid effects are meaningless."
+   ],
+   "input_sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b",
+   "input_description": "TEST_8_REFERENCE",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T01:17:51+00:00",
+   "data": {
+    "reference_name": "TEST_8_REFERENCE",
+    "variant_name": "TEST_8_INFRAME_INSERTION",
+    "reference_length": 99,
+    "variant_length": 102,
+    "mutations": {
+     "total": 1,
+     "first": [
+      {
+       "mutation_id": 1,
+       "mutation_type": "Insertion",
+       "position": 34,
+       "end_position": 33,
+       "reference": "",
+       "alternative": "GCC",
+       "length_change": 3,
+       "notation": "34insGCC",
+       "transition": null,
+       "region": "Unknown",
+       "codon_index": 12,
+       "codon_position": 1,
+       "reference_codon": null,
+       "alternative_codon": null,
+       "reference_amino_acid": null,
+       "alternative_amino_acid": null,
+       "effect": "In-frame indel",
+       "consequence": "In-frame indel",
+       "frameshift": false,
+       "premature_stop": false,
+       "notes": []
+      }
+     ]
+    },
+    "statistics": {
+     "total_mutations": 1,
+     "substitutions": 0,
+     "snps": 0,
+     "insertions": 1,
+     "deletions": 0,
+     "complex_changes": 0,
+     "transitions": 0,
+     "transversions": 0,
+     "transition_transversion_ratio": null,
+     "inserted_bases": 3,
+     "deleted_bases": 0,
+     "net_length_change": 3,
+     "synonymous": 0,
+     "missense": 0,
+     "nonsense": 0,
+     "start_loss": 0,
+     "stop_loss": 0,
+     "frameshifts": 0,
+     "in_frame_indels": 1,
+     "unknown_effects": 0,
+     "affected_codons": 1,
+     "mutation_density_per_kb": 10.101010101010102
+    },
+    "coding_analysis": null,
+    "aligned_reference": {
+     "total": 102,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGT---AAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+    },
+    "aligned_variant": {
+     "total": 102,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTGCCAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+    },
+    "alignment_score": 192,
+    "identity_percent": 100.0,
+    "sequence_similarity_percent": 97.05882352941177,
+    "notes": [],
+    "reference_record": {
+     "index": 0,
+     "identifier": "TEST_8_REFERENCE",
+     "length": 99,
+     "sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b"
+    },
+    "variant_record": {
+     "index": 7,
+     "identifier": "TEST_8_INFRAME_INSERTION",
+     "length": 102,
+     "sha256": "94b4b75780d7e593baccd6622e36a8263635e9dd0dc0c7a6c25581e3fc4aaf51"
+    }
+   }
+  },
+  "hgvs": {
+   "1": {
+    "c": "c.33_34insGCC",
+    "p": null
+   }
+  },
+  "report_id": "mutation_report-8",
+  "report": "======================================================================\nMUTATION ANALYSIS REPORT\n======================================================================\nReference:             TEST_8_REFERENCE\nVariant:               TEST_8_INFRAME_INSERTION\nReference length:      99 bp\nVariant length:        102 bp\nAlignment identity:    100.00%\nSequence similarity:   97.06%\nMutations:             1\n\nMUTATION SUMMARY\n----------------------------------------------------------------------\nAlignment identity = exact matches among aligned non-gap bases.\nSequence similarity = normalized edit-distance similarity.\nSNPs:                  0\nSubstitutions:         0\nInsertions:            1\nDeletions:             0\nComplex changes:       0\nTransitions:           0\nTransversions:         0\nTi/Tv ratio:           N/A\nInserted bases:        3\nDeleted bases:         0\nNet length:            +3 bp\nMutation density:      10.10/kb\n\nCODING CONSEQUENCES\n----------------------------------------------------------------------\nSynonymous:            0\nMissense:              0\nNonsense:              0\nStart-loss:            0\nStop-loss:             0\nFrameshifts:           0\nIn-frame indels:       1\n\nMUTATIONS\n----------------------------------------------------------------------\nHGVS allele:           c.33_34insGCC\n#1   Insertion    position 34     c.33_34insGCC  [In-frame indel]\n\nGLOBAL ALIGNMENT\n----------------------------------------------------------------------\nATGAAACGTGCTGACTTTGGTGACGCTTACCGT---AAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTGCCAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+ },
+ "compound": {
+  "compare": {
+   "result_id": "mutation-9",
+   "module": "mutation",
+   "parameters": {
+    "alignment": "global (Needleman-Wunsch), match 2, mismatch -1, gap -2"
+   },
+   "warnings": [],
+   "limitations": [
+    "Coding consequences assume that position 1 of the reference is the first base of codon 1 (CDS coordinates). For a genomic or non-coding sequence this assumption is wrong and amino-acid effects are meaningless."
+   ],
+   "input_sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b",
+   "input_description": "TEST_8_REFERENCE",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T01:17:51+00:00",
+   "data": {
+    "reference_name": "TEST_8_REFERENCE",
+    "variant_name": "TEST_8_COMPOUND",
+    "reference_length": 99,
+    "variant_length": 102,
+    "mutations": {
+     "total": 3,
+     "first": [
+      {
+       "mutation_id": 1,
+       "mutation_type": "Insertion",
+       "position": 34,
+       "end_position": 33,
+       "reference": "",
+       "alternative": "GCC",
+       "length_change": 3,
+       "notation": "34insGCC",
+       "transition": null,
+       "region": "Unknown",
+       "codon_index": 12,
+       "codon_position": 1,
+       "reference_codon": null,
+       "alternative_codon": null,
+       "reference_amino_acid": null,
+       "alternative_amino_acid": null,
+       "effect": "In-frame indel",
+       "consequence": "In-frame indel",
+       "frameshift": false,
+       "premature_stop": false,
+       "notes": []
+      },
+      {
+       "mutation_id": 2,
+       "mutation_type": "SNP",
+       "position": 82,
+       "end_position": 82,
+       "reference": "G",
+       "alternative": "C",
+       "length_change": 0,
+       "notation": "82G>C",
+       "transition": false,
+       "region": "Unknown",
+       "codon_index": 28,
+       "codon_position": 1,
+       "reference_codon": null,
+       "alternative_codon": null,
+       "reference_amino_acid": null,
+       "alternative_amino_acid": null,
+       "effect": null,
+       "consequence": null,
+       "frameshift": false,
+       "premature_stop": false,
+       "notes": []
+      },
+      {
+       "mutation_id": 3,
+       "mutation_type": "SNP",
+       "position": 96,
+       "end_position": 96,
+       "reference": "T",
+       "alternative": "C",
+       "length_change": 0,
+       "notation": "96T>C",
+       "transition": true,
+       "region": "Unknown",
+       "codon_index": 32,
+       "codon_position": 3,
+       "reference_codon": null,
+       "alternative_codon": null,
+       "reference_amino_acid": null,
+       "alternative_amino_acid": null,
+       "effect": null,
+       "consequence": null,
+       "frameshift": false,
+       "premature_stop": false,
+       "notes": []
+      }
+     ]
+    },
+    "statistics": {
+     "total_mutations": 3,
+     "substitutions": 2,
+     "snps": 2,
+     "insertions": 1,
+     "deletions": 0,
+     "complex_changes": 0,
+     "transitions": 1,
+     "transversions": 1,
+     "transition_transversion_ratio": 1.0,
+     "inserted_bases": 3,
+     "deleted_bases": 0,
+     "net_length_change": 3,
+     "synonymous": 0,
+     "missense": 0,
+     "nonsense": 0,
+     "start_loss": 0,
+     "stop_loss": 0,
+     "frameshifts": 0,
+     "in_frame_indels": 1,
+     "unknown_effects": 2,
+     "affected_codons": 3,
+     "mutation_density_per_kb": 30.303030303030305
+    },
+    "coding_analysis": null,
+    "aligned_reference": {
+     "total": 102,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGT---AAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+    },
+    "aligned_variant": {
+     "total": 102,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTGCCAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACCGTGACCTGATCGCCGAA"
+    },
+    "alignment_score": 186,
+    "identity_percent": 97.97979797979798,
+    "sequence_similarity_percent": 95.09803921568627,
+    "notes": [],
+    "reference_record": {
+     "index": 0,
+     "identifier": "TEST_8_REFERENCE",
+     "length": 99,
+     "sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b"
+    },
+    "variant_record": {
+     "index": 11,
+     "identifier": "TEST_8_COMPOUND",
+     "length": 102,
+     "sha256": "bb95567fa333b96c1062561feee7bb2327974ac7ec134273e994d1ce426fb9da"
+    }
+   }
+  },
+  "hgvs": {
+   "1": {
+    "c": "c.33_34insGCC",
+    "p": null
+   },
+   "2": {
+    "c": "c.82G>C",
+    "p": null
+   },
+   "3": {
+    "c": "c.96T>C",
+    "p": null
+   }
+  },
+  "report_id": "mutation_report-10",
+  "report": "======================================================================\nMUTATION ANALYSIS REPORT\n======================================================================\nReference:             TEST_8_REFERENCE\nVariant:               TEST_8_COMPOUND\nReference length:      99 bp\nVariant length:        102 bp\nAlignment identity:    97.98%\nSequence similarity:   95.10%\nMutations:             3\n\nMUTATION SUMMARY\n----------------------------------------------------------------------\nAlignment identity = exact matches among aligned non-gap bases.\nSequence similarity = normalized edit-distance similarity.\nSNPs:                  2\nSubstitutions:         2\nInsertions:            1\nDeletions:             0\nComplex changes:       0\nTransitions:           1\nTransversions:         1\nTi/Tv ratio:           1.000\nInserted bases:        3\nDeleted bases:         0\nNet length:            +3 bp\nMutation density:      30.30/kb\n\nCODING CONSEQUENCES\n----------------------------------------------------------------------\nSynonymous:            0\nMissense:              0\nNonsense:              0\nStart-loss:            0\nStop-loss:             0\nFrameshifts:           0\nIn-frame indels:       1\n\nMUTATIONS\n----------------------------------------------------------------------\nHGVS allele:           c.[33_34insGCC;82G>C;96T>C]\n#1   Insertion    position 34     c.33_34insGCC  [In-frame indel]\n#2   SNP          position 82     c.82G>C\n#3   SNP          position 96     c.96T>C\n\nGLOBAL ALIGNMENT\n----------------------------------------------------------------------\nATGAAACGTGCTGACTTTGGTGACGCTTACCGT---AAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTGCCAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACCGTGACCTGATCGCCGAA"
+ },
+ "identical": {
+  "compare": {
+   "result_id": "mutation-11",
+   "module": "mutation",
+   "parameters": {
+    "alignment": "global (Needleman-Wunsch), match 2, mismatch -1, gap -2"
+   },
+   "warnings": [],
+   "limitations": [
+    "Coding consequences assume that position 1 of the reference is the first base of codon 1 (CDS coordinates). For a genomic or non-coding sequence this assumption is wrong and amino-acid effects are meaningless."
+   ],
+   "input_sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b",
+   "input_description": "TEST_8_REFERENCE",
+   "synapse_version": "0.2.0.dev0",
+   "python_version": "3.14.6",
+   "created_at": "2026-12-02T01:17:51+00:00",
+   "data": {
+    "reference_name": "TEST_8_REFERENCE",
+    "variant_name": "TEST_8_REFERENCE",
+    "reference_length": 99,
+    "variant_length": 99,
+    "mutations": {
+     "total": 0,
+     "first": []
+    },
+    "statistics": {
+     "total_mutations": 0,
+     "substitutions": 0,
+     "snps": 0,
+     "insertions": 0,
+     "deletions": 0,
+     "complex_changes": 0,
+     "transitions": 0,
+     "transversions": 0,
+     "transition_transversion_ratio": null,
+     "inserted_bases": 0,
+     "deleted_bases": 0,
+     "net_length_change": 0,
+     "synonymous": 0,
+     "missense": 0,
+     "nonsense": 0,
+     "start_loss": 0,
+     "stop_loss": 0,
+     "frameshifts": 0,
+     "in_frame_indels": 0,
+     "unknown_effects": 0,
+     "affected_codons": 0,
+     "mutation_density_per_kb": 0.0
+    },
+    "coding_analysis": null,
+    "aligned_reference": {
+     "total": 99,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+    },
+    "aligned_variant": {
+     "total": 99,
+     "first": "ATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+    },
+    "alignment_score": 198,
+    "identity_percent": 100.0,
+    "sequence_similarity_percent": 100.0,
+    "notes": [],
+    "reference_record": {
+     "index": 0,
+     "identifier": "TEST_8_REFERENCE",
+     "length": 99,
+     "sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b"
+    },
+    "variant_record": {
+     "index": 0,
+     "identifier": "TEST_8_REFERENCE",
+     "length": 99,
+     "sha256": "628ae1d31aea1346de1833d7f0fb2a29e6b708af94f8a056eb25d2b18222779b"
+    }
+   }
+  },
+  "hgvs": {},
+  "report_id": "mutation_report-12",
+  "report": "======================================================================\nMUTATION ANALYSIS REPORT\n======================================================================\nReference:             TEST_8_REFERENCE\nVariant:               TEST_8_REFERENCE\nReference length:      99 bp\nVariant length:        99 bp\nAlignment identity:    100.00%\nSequence similarity:   100.00%\nMutations:             0\n\nMUTATION SUMMARY\n----------------------------------------------------------------------\nAlignment identity = exact matches among aligned non-gap bases.\nSequence similarity = normalized edit-distance similarity.\nSNPs:                  0\nSubstitutions:         0\nInsertions:            0\nDeletions:             0\nComplex changes:       0\nTransitions:           0\nTransversions:         0\nTi/Tv ratio:           N/A\nInserted bases:        0\nDeleted bases:         0\nNet length:            +0 bp\nMutation density:      0.00/kb\n\nCODING CONSEQUENCES\n----------------------------------------------------------------------\nSynonymous:            0\nMissense:              0\nNonsense:              0\nStart-loss:            0\nStop-loss:             0\nFrameshifts:           0\nIn-frame indels:       0\n\nMUTATIONS\n----------------------------------------------------------------------\nNo mutations detected.\n\nGLOBAL ALIGNMENT\n----------------------------------------------------------------------\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA\nATGAAACGTGCTGACTTTGGTGACGCTTACCGTAAAGGTCCTGAACTGCTGACCGTTGACGAACTGAAAGCTGGTGCTTACGGTGACCTGATCGCTGAA"
+ },
+ "selfTest": {
+  "tests": [
+   {
+    "name": "snp_detection",
+    "passed": true
+   },
+   {
+    "name": "multiple_substitutions",
+    "passed": true
+   },
+   {
+    "name": "insertion_detection",
+    "passed": true
+   },
+   {
+    "name": "deletion_detection",
+    "passed": true
+   },
+   {
+    "name": "synonymous",
+    "passed": true
+   },
+   {
+    "name": "missense",
+    "passed": true
+   },
+   {
+    "name": "nonsense",
+    "passed": true
+   },
+   {
+    "name": "start_loss",
+    "passed": true
+   },
+   {
+    "name": "stop_loss",
+    "passed": true
+   },
+   {
+    "name": "frameshift",
+    "passed": true
+   },
+   {
+    "name": "in_frame_indel",
+    "passed": true
+   },
+   {
+    "name": "iupac_matching",
+    "passed": true
+   },
+   {
+    "name": "iupac_reverse_complement",
+    "passed": true
+   },
+   {
+    "name": "translation",
+    "passed": true
+   },
+   {
+    "name": "reverse_complement",
+    "passed": true
+   },
+   {
+    "name": "statistics",
+    "passed": true
+   },
+   {
+    "name": "multiple_variants",
+    "passed": true
+   },
+   {
+    "name": "serialization",
+    "passed": true
+   },
+   {
+    "name": "advanced_analysis",
+    "passed": true
+   },
+   {
+    "name": "json_export",
+    "passed": true
+   },
+   {
+    "name": "restriction_impact",
+    "passed": true
+   },
+   {
+    "name": "primer_overlap",
+    "passed": true
+   },
+   {
+    "name": "crispr_overlap",
+    "passed": true
+   },
+   {
+    "name": "sequence_quality",
+    "passed": true
+   },
+   {
+    "name": "invalid_dna_rejected",
+    "passed": true
+   },
+   {
+    "name": "empty_dna_rejected",
+    "passed": true
+   },
+   {
+    "name": "result_validation",
+    "passed": true
+   },
+   {
+    "name": "mutation_map",
+    "passed": true
+   },
+   {
+    "name": "identity_similarity_separation",
+    "passed": true
+   },
+   {
+    "name": "ambiguous_substitution_statistics",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_SNP_SYNONYMOUS",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_SNP_MISSENSE",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_SNP_NONSENSE",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_MULTI_SNP",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_TRANSITIONS",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_TRANSVERSIONS",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_INFRAME_INSERTION",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_INFRAME_DELETION",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_FRAMESHIFT_INSERTION",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_FRAMESHIFT_DELETION",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_AMBIGUOUS",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_REVERSE",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_REVERSE_CODING",
+    "passed": true
+   },
+   {
+    "name": "TEST_8_AMBIGUOUS_CODING",
+    "passed": true
+   }
+  ],
+  "passed": 44,
+  "total": 44
+ }
+}

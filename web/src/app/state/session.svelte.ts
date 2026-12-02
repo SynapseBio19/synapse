@@ -63,7 +63,7 @@ export interface SequenceWindow {
 export type RunModule =
   | "overview" | "orfs"
   | "rna" | "rna_structure" | "protein" | "restriction" | "restriction_analysis" | "cloning" | "cloning_design"
-  | "cloning_evaluation" | "primer" | "primer_site" | "primer_single" | "motif";
+  | "cloning_evaluation" | "primer" | "primer_site" | "primer_single" | "mutation" | "mutation_coding" | "motif";
 
 /** Modules whose input is the selected ORF when one is selected (else the whole record). */
 const ORF_INPUT_MODULES: ReadonlySet<RunModule> = new Set<RunModule>(["rna", "rna_structure", "protein"]);
@@ -75,12 +75,13 @@ const ORF_INPUT_MODULES: ReadonlySet<RunModule> = new Set<RunModule>(["rna", "rn
  */
 const SETTINGS_MODULES: ReadonlySet<RunModule> = new Set<RunModule>([
   "restriction", "restriction_analysis", "cloning", "cloning_design", "cloning_evaluation",
-  "primer", "primer_site", "primer_single",
+  "primer", "primer_site", "primer_single", "mutation", "mutation_coding",
 ]);
 
 /** The bridge function that runs a module (plan 1 modules keep their names). */
 function bridgeFunction(module: RunModule): string {
-  return `run_${module}`;
+  // The coding analysis of a comparison is the bridge's `run_coding`.
+  return module === "mutation_coding" ? "run_coding" : `run_${module}`;
 }
 
 /** The ORF search options and defaults, read from the engine (bridge `genetic_codes`). */
@@ -132,6 +133,13 @@ export interface PrimerFeature {
   end: number;
   critical: [number, number];
   critical_label: string;
+}
+
+/** The engine's self-test of a module (bridge `mutation_self_test`): each check in its order, and the totals. */
+export interface SelfTestData {
+  tests: { name: string; passed: boolean }[];
+  passed: number;
+  total: number;
 }
 
 /** What a module's view needs to know about its latest run. */
@@ -470,6 +478,16 @@ export class Session {
     return this.ensure("cloning_evaluation", () => this.run("cloning_evaluation", params), params);
   }
 
+  /** Runs a sequence comparison of two loaded records (bridge `run_mutation`: bridge indexes) unless the same run is under way. */
+  ensureMutation(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("mutation", () => this.run("mutation", params), params);
+  }
+
+  /** Runs the coding consequence analysis of the current comparison (bridge `run_coding`). */
+  ensureMutationCoding(params: Record<string, unknown>): Promise<ResultView | null> {
+    return this.ensure("mutation_coding", () => this.run("mutation_coding", params), params);
+  }
+
   /** Runs Design Primers (bridge `run_primer`: 1-based inclusive target, settings) unless the same run is under way. */
   ensurePrimer(params: Record<string, unknown>): Promise<ResultView | null> {
     return this.ensure("primer", () => this.run("primer", params), params);
@@ -483,6 +501,30 @@ export class Session {
   /** Runs the Single Primer Analysis of a typed primer (bridge `run_primer_single`); it reads no record. */
   ensurePrimerSingle(params: Record<string, unknown>): Promise<ResultView | null> {
     return this.ensure("primer_single", () => this.run("primer_single", params), params);
+  }
+
+  /** The report of the current comparison (bridge `mutation_report`); the engine's refusal comes back as null without a notice. */
+  async mutationReport(): Promise<{ result_id: string; text: { total: number; first: string } } | null> {
+    const client = this.requireClient();
+    if (!client) return null;
+    try {
+      return await this.call<{ result_id: string; text: { total: number; first: string } }>(client, "mutation_report");
+    } catch (error) {
+      if ((error as { kind?: string } | undefined)?.kind !== "input") this.report(error);
+      return null;
+    }
+  }
+
+  /** Runs the engine's mutation self-test; `cancelled` is true when the user cancelled it, null for a failure. */
+  async mutationSelfTest(): Promise<{ result: SelfTestData | null; cancelled: boolean }> {
+    const client = this.requireClient();
+    if (!client) return { result: null, cancelled: false };
+    try {
+      return { result: await this.call<SelfTestData>(client, "mutation_self_test"), cancelled: false };
+    } catch (error) {
+      this.report(error);
+      return { result: null, cancelled: (error as { kind?: string } | undefined)?.kind === "cancelled" };
+    }
   }
 
   /** The ORF search parameters the engine has stored (the last search, or a restored session's); {} if none. */
@@ -529,6 +571,12 @@ export class Session {
       return [this.selected?.sha256 ?? ""];
     }
     if (module === "primer_single") return [];
+    if (module === "mutation") return [shaOf(params.reference_index), shaOf(params.variant_index)];
+    if (module === "mutation_coding") {
+      // The coding analysis reads the comparison's two records, whichever comparison is current now.
+      const data = this.results.mutation?.data as { reference_record?: { index: number }; variant_record?: { index: number } } | undefined;
+      return [shaOf(data?.reference_record?.index), shaOf(data?.variant_record?.index)];
+    }
     return [shaOf(params.vector_index), shaOf(params.insert_index)];
   }
 

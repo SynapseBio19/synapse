@@ -67,3 +67,37 @@ from tests.test_rendered_menus import VECTOR, INSERT
 print(json.dumps({"vector": VECTOR, "insert": INSERT}))
 `);
 }
+
+/**
+ * The native mutation results of record 1 (the reference) against another record of a FASTA file: the comparison
+ * (`api.compare_sequences`), the HGVS texts the engine writes for each mutation, the coding analysis
+ * (`api.coding_consequences`) and the engine's self-test totals.
+ */
+export function nativeMutation(fasta: string, variantIndex: number) {
+  return nativeEngine(
+    `
+import json, sys
+from analyses.mutation import mutation_hgvs_c, mutation_hgvs_p, run_mutation_self_test
+from core import api
+records = api.load_records(sys.argv[1])
+reference, variant = records[0], records[int(sys.argv[2])]
+name = lambda r: r.description or r.identifier
+comparison = api.compare_sequences(reference, variant, reference_name=name(reference), variant_name=name(variant))
+data = comparison.data
+ungapped = data.aligned_reference.replace("-", "") or None
+coding = api.coding_consequences(comparison)
+tests = run_mutation_self_test()
+print(json.dumps({
+    "total": len(data.mutations), "identity": data.identity_percent, "similarity": data.sequence_similarity_percent,
+    "variant_name": data.variant_name, "aligned_variant": data.aligned_variant,
+    "mutations": [{"id": m.mutation_id, "type": m.mutation_type, "position": m.position, "effect": m.effect,
+                   "c": mutation_hgvs_c(m, ungapped), "p": mutation_hgvs_p(m)} for m in data.mutations],
+    "coding": {"missense": coding.data["coding"].missense_count, "nonsense": coding.data["coding"].nonsense_count,
+               "reference_protein": coding.data["coding"].reference_protein,
+               "frame_warnings": coding.data["frame_warnings"]},
+    "self_test": {"passed": sum(1 for ok in tests.values() if ok), "total": len(tests)},
+}))
+`,
+    fasta, String(variantIndex),
+  );
+}
