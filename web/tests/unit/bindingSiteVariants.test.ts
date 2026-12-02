@@ -89,4 +89,26 @@ describe("Variants in binding sites", () => {
     await waitFor(() => expect(calls.length).toBe(2));
     await waitFor(() => expect(screen.queryByTestId("binding-variants")).toBeNull());
   });
+
+  it("hides the old check as soon as the mapping changes, before the new reply arrives", async () => {
+    let release: (value: BindingCheck) => void = () => undefined;
+    let first = true;
+    session.attach({
+      async call() {
+        if (first) {
+          first = false;
+          return structuredClone(PRIMER);
+        }
+        return new Promise<BindingCheck>((resolve) => (release = resolve));
+      },
+      cancel: async () => undefined,
+      setRestoreState: () => undefined,
+    });
+    render(BindingSiteVariants, { resultId: "primer-1" });
+    await waitFor(() => expect(screen.getByTestId("binding-variants")).toBeTruthy());
+    variants.mappedContig = "other";
+    await waitFor(() => expect(screen.queryByTestId("binding-variants")).toBeNull());
+    release(structuredClone(NONE));
+    await waitFor(() => expect(screen.getByText("No variant lies in a binding site of these designs.")).toBeTruthy());
+  });
 });

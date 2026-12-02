@@ -436,7 +436,9 @@ def variants_in_binding_sites(result_id: str, top_n: int = 5) -> Optional[dict]:
     """The terminal's variant check after a primer or guide design (`ui/variant_check.py` `print_variant_check`): the
     variants of the contig mapped onto the selected record that fall into the binding sites of the top `top_n` designs
     of the result `result_id`. The designs run on the selected record's pipeline sequence, so a mapping exists for them
-    only while that record's pipeline holds one (`variants_for_sequence`); None when it does not."""
+    only while that record's pipeline holds one (`variants_for_sequence`); None when it does not. A CRISPR design restricted
+    to the selected ORF is not checked either: the terminal passes it the ORF's sequence, not the mapped one, so its
+    positions are not those of the VCF (the terminal checks only designs on the mapped sequence itself)."""
     result = _session.session.results.get(result_id)
     if result is None:
         raise ValueError(f"No result with id {result_id}.")
@@ -444,6 +446,8 @@ def variants_in_binding_sites(result_id: str, top_n: int = 5) -> Optional[dict]:
         raise ValueError("The binding-site check needs a primer or CRISPR design result.")
     if not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
         raise ValueError("The number of designs must be a whole number of at least 1.")
+    if result.module == "crispr" and result.parameters.get("orf_restricted"):
+        return None
     pipeline = _session.session.pipeline
     lookup = getattr(getattr(pipeline, "context", None), "variants_for_sequence", None)
     mapping = lookup(pipeline.context.sequence) if callable(lookup) else None

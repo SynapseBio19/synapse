@@ -748,6 +748,31 @@ class BindingSiteTests(unittest.TestCase):
             api.cross_check_variants(result, mapping["variants"], chromosome=self.CONTIG, top_n=5)))
         self.assertTrue(reply["findings"])
 
+    def test_an_orf_restricted_guide_design_is_not_checked(self):
+        start()
+        orfs = call("run_orfs", genetic_code=11)
+        call("select_orf", key=orfs["data"]["orfs"][0]["key"])
+        view = call("run_crispr", use_selected_orf=True)
+        result = session_module.session.results[view["result_id"]]
+        self.assertTrue(result.parameters["orf_restricted"])
+        self.map_variant(api.binding_features("crispr", result.data, top_n=5)[0]["critical"][0])
+        self.assertIsNone(call("variants_in_binding_sites", result_id=view["result_id"]))
+
+    def test_a_design_around_a_restriction_site_is_checked_as_primers(self):
+        start()
+        site = call("primer_sites", enzyme="EcoRI")["sites"][0]["site_start"]
+        view = call("run_primers_site", enzyme="EcoRI", site_start=site)
+        result = session_module.session.results[view["result_id"]]
+        features = api.binding_features("primer", result.data, top_n=5)
+        self.assertTrue(features)
+        self.map_variant(features[0]["critical"][0])
+        reply = call("variants_in_binding_sites", result_id=view["result_id"])
+        mapping = session_module.session.pipeline.context.mapped_variants
+        self.assertEqual(reply["designs_checked"], "top 5 primer pairs")
+        self.assertEqual(reply["findings"], to_jsonable(
+            api.cross_check_variants(result, mapping["variants"], chromosome=self.CONTIG, top_n=5)))
+        self.assertTrue(reply["findings"])
+
     def test_after_a_record_switch_there_is_no_check(self):
         result_id, _, _ = self.mapped_primer()
         call("select_record", index=0)

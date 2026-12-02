@@ -12,24 +12,29 @@
 
   let { resultId }: { resultId: string } = $props();
 
-  let check: { id: string; contig: string | null; value: BindingCheck } | null = $state.raw(null);
+  let check: { id: string; contig: string | null; set: string | null; value: BindingCheck } | null = $state.raw(null);
 
   $effect(() => {
     const id = resultId;
     const contig = variants.mappedContig;
     // The set of variants itself (a new load, an added variant, a normalize) changes the mapping's variants too.
-    void variants.view?.result_id;
+    const set = variants.view?.result_id ?? null;
     let live = true;
     void session.variantsInBindingSites(id).then((value) => {
       if (!live) return;
-      check = value ? { id, contig, value } : null;
+      check = value ? { id, contig, set, value } : null;
     });
     return () => {
       live = false;
     };
   });
 
-  const shown = $derived(check && check.id === resultId ? check.value : null);
+  // A check is shown only for the design result, contig and variant set it was read for: it is hidden as soon as
+  // one of them changes, before the new reply arrives.
+  const shown = $derived(
+    check && check.id === resultId && check.contig === variants.mappedContig && check.set === (variants.view?.result_id ?? null)
+      ? check.value : null,
+  );
 </script>
 
 {#if shown}
