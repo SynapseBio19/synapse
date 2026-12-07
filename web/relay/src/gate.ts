@@ -8,13 +8,14 @@ export const STATUS_GAP_MS = 60_000;
 export const TERMINAL_TTL_MS = 3_600_000;
 export const CLIENT_WINDOW_MS = 60_000;
 export const CLIENT_LIMIT = 30;
+export const RESULT_FETCHES_PER_HOUR = 3;
 
 export const TERMINAL_STATUSES = ["READY", "FAILED", "UNKNOWN"] as const;
 
 export type StatusDecision =
   | { kind: "cached"; status: string }
   | { kind: "limited"; retryAfter: number }
-  | { kind: "forward" };
+  | { kind: "forward"; allowedByReady?: boolean };
 
 export interface Gate {
   /** Counts one request of this client address; `retryAfter` (seconds) when the per-address limit is exceeded. */
@@ -23,6 +24,8 @@ export interface Gate {
   submission(now: number): Promise<{ retryAfter: number } | null>;
   /** Decides a status request for this RID and, when it is forwarded, reserves the slot. */
   status(rid: string, now: number): Promise<StatusDecision>;
+  /** Decides a result fetch: allowed (3 an hour) once READY was seen for this RID, otherwise a status request. */
+  result(rid: string, now: number): Promise<StatusDecision>;
   /** Remembers a terminal status (READY, FAILED, UNKNOWN) seen for this RID. */
   terminal(rid: string, status: string, now: number): Promise<void>;
 }
@@ -75,6 +78,9 @@ export class StoreGate implements Gate {
   status(rid: string, now: number): Promise<StatusDecision> {
     return this.serial(() => this.statusNow(rid, now));
   }
+  result(rid: string, now: number): Promise<StatusDecision> {
+    return this.serial(() => this.resultNow(rid, now));
+  }
   terminal(rid: string, status: string, now: number): Promise<void> {
     return this.serial(() => this.terminalNow(rid, status, now));
   }
@@ -108,6 +114,16 @@ export class StoreGate implements Gate {
     return { kind: "forward" };
   }
 
+  private async resultNow(rid: string, now: number): Promise<StatusDecision> {
+    const terminal = (await this.store.get(`done:${rid}`)) as { status: string; at: number } | undefined;
+    if (!terminal || now - terminal.at >= TERMINAL_TTL_MS || terminal.status !== "READY") return this.statusNow(rid, now);
+    const stamps = ((await this.store.get(`result:${rid}`)) as number[] | undefined ?? []).filter((t) => now - t < TERMINAL_TTL_MS);
+    if (stamps.length >= RESULT_FETCHES_PER_HOUR) return { kind: "limited", retryAfter: seconds(TERMINAL_TTL_MS - (now - stamps[0])) };
+    stamps.push(now);
+    await this.store.put(`result:${rid}`, stamps);
+    return { kind: "forward", allowedByReady: true };
+  }
+
   private async terminalNow(rid: string, status: string, now: number): Promise<void> {
     await this.store.put(`done:${rid}`, { status, at: now });
   }
@@ -122,6 +138,9 @@ export class StoreGate implements Gate {
     }
     for (const [key, value] of await this.store.list("status:")) {
       if (now - (value as number) >= STATUS_GAP_MS) await this.store.delete(key);
+    }
+    for (const [key, value] of await this.store.list("result:")) {
+      if ((value as number[]).every((t) => now - t >= TERMINAL_TTL_MS)) await this.store.delete(key);
     }
     for (const [key, value] of await this.store.list("done:")) {
       if (now - (value as { at: number }).at >= TERMINAL_TTL_MS) await this.store.delete(key);
@@ -164,6 +183,7 @@ export class NcbiGateObject {
     if (call.op === "client") result = await this.gate.client(call.ip ?? "", call.now);
     else if (call.op === "submission") result = await this.gate.submission(call.now);
     else if (call.op === "status") result = await this.gate.status(call.rid ?? "", call.now);
+    else if (call.op === "result") result = await this.gate.result(call.rid ?? "", call.now);
     else if (call.op === "terminal") await this.gate.terminal(call.rid ?? "", call.status ?? "", call.now);
     else return new Response("Unknown call.", { status: 400 });
     return Response.json(result);

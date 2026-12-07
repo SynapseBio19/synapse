@@ -47,7 +47,8 @@ describe("relay rules", () => {
 
   it("accepts the real origin and localhost or 127.0.0.1 with a port, and rejects look-alikes", async () => {
     const { seen, call } = setup();
-    const ask = (origin: string) => call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=XML", { headers: { Origin: origin } }));
+    let n = 0;
+    const ask = (origin: string) => call(new Request(`https://relay.test/Blast.cgi?CMD=Get&RID=X${n++}&FORMAT_TYPE=XML`, { headers: { Origin: origin } }));
     for (const good of ["https://synapse-gen.com", "http://localhost:4321", "http://127.0.0.1:8080", "http://localhost:1"]) {
       expect((await ask(good)).status, good).toBe(200);
     }
@@ -117,13 +118,53 @@ describe("relay rules", () => {
     const other = () => call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_OBJECT=Alignment", { headers: { Origin: ORIGIN } }));
     expect((await other()).status).toBe(429);
     expect(seen).toHaveLength(1);
-    // A result fetch (FORMAT_TYPE, no SearchInfo) is not a status request.
+    // SearchInfo together with FORMAT_TYPE is still a status request, in any case.
+    for (const word of ["SearchInfo", "searchinfo", "SEARCHINFO"]) {
+      const both = await call(new Request(`https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=XML&FORMAT_OBJECT=${word}`, { headers: { Origin: ORIGIN } }));
+      expect(both.status).toBe(429);
+    }
+  });
+
+  it("treats a result fetch before READY like a status request, in the same one-per-minute slot", async () => {
+    const { seen, call, advance } = setup(() => new Response("\n\tStatus=WAITING\n"));
+    const result = (format = "XML") => call(new Request(`https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=${format}`, { headers: { Origin: ORIGIN } }));
+    expect((await result()).status).toBe(200);
+    advance(10_000);
+    expect((await result("Text")).status).toBe(429);
+    expect((await call(status("X"))).status).toBe(429);
+    expect(seen).toHaveLength(1);
+    advance(51_000);
+    expect((await result()).status).toBe(200);
+  });
+
+  it("allows a result fetch after a status poll saw READY, without the minute slot, at most 3 an hour", async () => {
+    const { seen, call, advance } = setup((s) => new Response(s.url.includes("FORMAT_TYPE") ? "<BlastOutput/>" : "\n\tStatus=READY\n"));
     const result = () => call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=XML", { headers: { Origin: ORIGIN } }));
+    expect((await call(status("X"))).status).toBe(200);
+    advance(1_000);
+    // resume(): an immediate status is served from the cache, then the result.
+    expect(await (await call(status("X"))).text()).toContain("Status=READY");
+    for (let i = 0; i < 3; i++) {
+      const fetched = await result();
+      expect(fetched.status).toBe(200);
+      expect(await fetched.text()).toBe("<BlastOutput/>");
+      advance(1_000);
+    }
+    const fourth = await result();
+    expect(fourth.status).toBe(429);
+    expect(Number(fourth.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(seen).toHaveLength(4);
+    advance(3_600_000);
+    // After an hour the READY entry is gone too: the fetch is a status request again.
     expect((await result()).status).toBe(200);
-    expect((await result()).status).toBe(200);
-    // SearchInfo together with FORMAT_TYPE is still a status request.
-    const both = await call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=XML&FORMAT_OBJECT=SearchInfo", { headers: { Origin: ORIGIN } }));
-    expect(both.status).toBe(429);
+    expect(seen).toHaveLength(5);
+  });
+
+  it("answers 502 with CORS headers when the connection drops while reading NCBI's body", async () => {
+    const { call } = setup(() => new Response(new ReadableStream({ start(controller) { controller.error(new Error("dropped")); } })));
+    const response = await call(put());
+    expect(response.status).toBe(502);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
   });
 
   it("rejects a duplicate CMD, RID, FORMAT_OBJECT or FORMAT_TYPE with 400, in the query and the body", async () => {
@@ -299,7 +340,8 @@ describe("relay rules", () => {
 
   it("limits one client address to 30 requests a minute", async () => {
     const { seen, call, advance } = setup();
-    const get = (ip: string) => call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=XML", { headers: { Origin: ORIGIN, "CF-Connecting-IP": ip } }));
+    let n = 0;
+    const get = (ip: string) => call(new Request(`https://relay.test/Blast.cgi?CMD=Get&RID=X${n++}&FORMAT_TYPE=XML`, { headers: { Origin: ORIGIN, "CF-Connecting-IP": ip } }));
     for (let i = 0; i < 30; i++) expect((await get("10.0.0.1")).status).toBe(200);
     const over = await get("10.0.0.1");
     expect(over.status).toBe(429);
@@ -363,7 +405,7 @@ describe("dev server against the NCBI stand-in", () => {
 
   beforeAll(async () => {
     standins = await startStandins({ waitingPolls: 1, literaturePort: 0, ncbiPort: 0 });
-    relay = spawn(process.execPath, ["relay/dev-server.mjs", "0", `${standins.ncbiBase}/Blast.cgi`, ORIGIN], { stdio: ["ignore", "pipe", "inherit"] });
+    relay = spawn(process.execPath, ["relay/dev-server.mjs", "0", `${standins.ncbiBase}/Blast.cgi`, ORIGIN], { stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, RELAY_FAKE_CLOCK: "1" } });
     base = await new Promise<string>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("The relay did not start.")), 20_000);
       let text = "";
@@ -381,9 +423,10 @@ describe("dev server against the NCBI stand-in", () => {
     await standins?.close();
   });
 
-  it("relays a Put, a WAITING then READY status and the XML result, with the stand-in's responses", async () => {
+  it("relays the engine's sequence: Put, WAITING, READY, then resume()'s cached status and its XML fetch", async () => {
     const rid = loadRecording().blast.rid;
     const headers = { Origin: ORIGIN };
+    const advance = (ms: number) => fetch(`${base}/__advance?ms=${ms}`, { method: "POST" });
     const submitted = await fetch(`${base}/Blast.cgi`, {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded" },
@@ -394,16 +437,26 @@ describe("dev server against the NCBI stand-in", () => {
     expect(submitted.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
 
     const query = `${base}/Blast.cgi?CMD=Get&RID=${rid}&FORMAT_OBJECT=SearchInfo`;
+    const xmlQuery = `${base}/Blast.cgi?CMD=Get&RID=${rid}&FORMAT_TYPE=XML`;
     expect(await (await fetch(query, { headers })).text()).toContain("Status=WAITING");
     expect((await fetch(query, { headers })).status).toBe(429);
-    // Not waiting a minute: the relay's own clock is real, so the READY answer is checked through the XML path instead.
-    const xml = await fetch(`${base}/Blast.cgi?CMD=Get&RID=${rid}&FORMAT_TYPE=XML`, { headers });
+    // Before READY a result fetch is a status request and finds the minute slot taken.
+    expect((await fetch(xmlQuery, { headers })).status).toBe(429);
+    expect(standins.ncbiCalls().log).toEqual(["POST Put", "GET Get"]);
+
+    await advance(61_000);
+    expect(await (await fetch(query, { headers })).text()).toContain("Status=READY");
+    // resume(): one immediate status (from the cache), then the XML (allowed by READY).
+    const cached = await fetch(query, { headers });
+    expect(cached.headers.get("X-Relay-Cache")).toBe("terminal-status");
+    expect(await cached.text()).toContain("Status=READY");
+    const xml = await fetch(xmlQuery, { headers });
     expect(xml.status).toBe(200);
     expect(await xml.text()).toContain("<BlastOutput");
-    expect(standins.ncbiCalls().log).toEqual(["POST Put", "GET Get", "GET Get"]);
+    expect(standins.ncbiCalls()).toMatchObject({ put: 1, status: 2, xml: 1, total: 4 });
 
     const refused = await fetch(query, { headers: { Origin: "https://evil.test" } });
     expect(refused.status).toBe(403);
-    expect(standins.ncbiCalls().total).toBe(3);
+    expect(standins.ncbiCalls().total).toBe(4);
   });
 });

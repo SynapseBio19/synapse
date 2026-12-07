@@ -24,6 +24,7 @@ class RemoteGate implements Gate {
   client(ip: string, now: number) { return this.call<{ retryAfter: number } | null>({ op: "client", ip, now }); }
   submission(now: number) { return this.call<{ retryAfter: number } | null>({ op: "submission", now }); }
   status(rid: string, now: number) { return this.call<StatusDecision>({ op: "status", rid, now }); }
+  result(rid: string, now: number) { return this.call<StatusDecision>({ op: "result", rid, now }); }
   async terminal(rid: string, status: string, now: number) { await this.call({ op: "terminal", rid, status, now }); }
 }
 

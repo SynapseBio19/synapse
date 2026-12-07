@@ -111,26 +111,28 @@ async function route(request: Request, env: Env, gate: Gate, now: () => number, 
   } else {
     rid = params.get("RID");
     if (rid === null || !RID_PATTERN.test(rid)) return reply(400, "RID is missing or invalid.", origin);
-    // Only a plain result fetch (FORMAT_TYPE, no SearchInfo) skips the status rule; everything else is a status request.
-    const resultFetch = params.has("FORMAT_TYPE") && params.get("FORMAT_OBJECT") !== "SearchInfo";
-    if (resultFetch) rid = null;
-    else {
-      const decision = await gate.status(rid, now());
-      if (decision.kind === "cached") {
-        return new Response(`\n\tStatus=${decision.status}\n`, {
-          status: 200,
-          headers: { "Content-Type": "text/html; charset=UTF-8", "X-Relay-Cache": "terminal-status", ...corsHeaders(origin) },
-        });
-      }
-      if (decision.kind === "limited") return limited(origin, decision.retryAfter, "status requests");
+    // A result fetch (FORMAT_TYPE, FORMAT_OBJECT not SearchInfo) is allowed only after a status poll saw READY for this
+    // RID (and then at most 3 times an hour); before that NCBI answers it with the WAITING page, so it is a status request.
+    const resultFetch = params.has("FORMAT_TYPE") && (params.get("FORMAT_OBJECT") ?? "").toLowerCase() !== "searchinfo";
+    const decision = resultFetch ? await gate.result(rid, now()) : await gate.status(rid, now());
+    if (decision.kind === "cached") {
+      return new Response(`\n\tStatus=${decision.status}\n`, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=UTF-8", "X-Relay-Cache": "terminal-status", ...corsHeaders(origin) },
+      });
     }
+    if (decision.kind === "limited") return limited(origin, decision.retryAfter, resultFetch ? "result requests" : "status requests");
+    // A result allowed by the READY cache is not parsed for a status again.
+    if (resultFetch && decision.allowedByReady) rid = null;
   }
 
   params.set("TOOL", env.TOOL);
   if (env.EMAIL) params.set("EMAIL", env.EMAIL);
   else params.delete("EMAIL");
 
+  // A GET carries its query in the URL, so it is bounded by the platform's URL limit, not by the 100 kB body limit.
   let upstream: Response;
+  let text: string;
   try {
     upstream =
       request.method === "POST"
@@ -140,11 +142,11 @@ async function route(request: Request, env: Env, gate: Gate, now: () => number, 
             body: params.toString(),
           })
         : await fetchImpl(`${env.NCBI_URL}?${params.toString()}`, { method: "GET" });
+    text = await upstream.text();
   } catch {
     return reply(502, "NCBI could not be reached.", origin);
   }
 
-  const text = await upstream.text();
   if (rid !== null) {
     const status = /Status\s*=\s*([A-Za-z]+)/i.exec(text)?.[1]?.toUpperCase();
     if (status && (TERMINAL_STATUSES as readonly string[]).includes(status)) await gate.terminal(rid, status, now());

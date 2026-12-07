@@ -7,7 +7,11 @@ client), and keeps NCBI's usage limits for all users together:
 - one submission (`CMD=Put`) per 10 seconds overall,
 - one status request per minute for each request ID (RID); a terminal status (READY, FAILED, UNKNOWN) seen within the
   last hour is answered from the relay's cache instead, without contacting NCBI,
+- a result fetch (`FORMAT_TYPE`, not `SearchInfo`) only after a status poll saw READY for that RID, and then at most 3
+  per RID and hour; before READY it counts as a status request (NCBI answers it with the WAITING page anyway),
 - at most 30 requests per minute from one client address.
+
+A GET carries its query in the URL, so it is bounded by the platform's URL limit, not by the 100 kB body limit.
 
 A request over a limit gets `429` with a `Retry-After` header (seconds). Requests from other origins get `403`, other
 paths `404`, other methods `405`, a `CMD` other than `Put`/`Get` `400`, bodies over 100 kB `413`.

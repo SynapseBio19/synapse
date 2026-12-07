@@ -13,6 +13,9 @@ if (!portArg || !ncbiUrl) {
 
 const env = { NCBI_URL: ncbiUrl, TOOL: "synapse-dev", EMAIL: process.env.RELAY_EMAIL ?? "", ALLOWED_ORIGINS: origins };
 const gate = new MemoryGate();
+// Test hook, only with RELAY_FAKE_CLOCK=1: `POST /__advance?ms=N` moves the relay's clock forward, so tests need not wait.
+let offset = 0;
+const clock = () => Date.now() + offset;
 
 const server = createServer(async (req, res) => {
   try {
@@ -24,12 +27,18 @@ const server = createServer(async (req, res) => {
 });
 
 async function serve(req, res) {
+  if (process.env.RELAY_FAKE_CLOCK === "1" && req.url?.startsWith("/__advance?ms=")) {
+    offset += Number(req.url.slice("/__advance?ms=".length)) || 0;
+    res.writeHead(204);
+    res.end();
+    return;
+  }
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(name, value);
   headers.set("CF-Connecting-IP", req.socket.remoteAddress ?? "unknown");
   const body = req.method === "GET" || req.method === "HEAD" ? undefined : req;
   const request = new Request(`http://${req.headers.host ?? "localhost"}${req.url}`, { method: req.method, headers, body, duplex: "half" });
-  const response = await handle(request, env, gate, () => Date.now(), fetch, (line) => console.log(line));
+  const response = await handle(request, env, gate, clock, fetch, (line) => console.log(line));
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(Buffer.from(await response.arrayBuffer()));
 }
