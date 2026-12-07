@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 
 from core.models import AnalysisResult
 from core.report import canonical_json, to_jsonable
@@ -23,11 +24,46 @@ from .dispatch import register
 RUN_FIELDS = ("created_at", "python_version")
 
 
+# Network results also carry the moments of the search: the literature run's id and its two UTC stamps, the BLAST
+# run's submit and completion stamps. They name the run, not the science, and are removed here, once, for every
+# digest (result, report, export text) on both sides.
+LITERATURE_RUN_FIELDS = ("run_id", "started_at_utc", "completed_at_utc")
+BLAST_RUN_FIELDS = ("submitted_at_utc", "completed_at_utc")
+_LITERATURE_RUN_ID = re.compile(r"LIT-\d{8}T\d{6}-\d{6}Z")
+_UTC_STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?\+00:00")
+
+
+def _without_run_moments(module: object, data: object) -> None:
+    """Removes the run id and the stamps from a literature or BLAST result's `data` (a jsonable dict), in place."""
+    if not isinstance(data, dict):
+        return
+    if module == "literature" and isinstance(data.get("run"), dict):
+        for name in LITERATURE_RUN_FIELDS:
+            data["run"].pop(name, None)
+    if module == "blast" and isinstance(data.get("metadata"), dict):
+        for name in BLAST_RUN_FIELDS:
+            data["metadata"].pop(name, None)
+
+
+def strip_run_text(text: str) -> str:
+    """`text` (an export of a literature or BLAST run) without the literature run id and the UTC stamps."""
+    return _UTC_STAMP.sub("<time>", _LITERATURE_RUN_ID.sub("<run id>", text))
+
+
+def text_digest(text: str) -> str:
+    """SHA-256 (hex) of an export text after `strip_run_text`."""
+    return hashlib.sha256(strip_run_text(text).encode("utf-8")).hexdigest()
+
+
 def digest_of(result: AnalysisResult) -> str:
-    """SHA-256 (hex) of the canonical JSON of `result` without `RUN_FIELDS`."""
+    """SHA-256 (hex) of the canonical JSON of `result` without `RUN_FIELDS` (and, for a literature or BLAST result,
+    without the moments of the run)."""
     payload = to_jsonable(result)
     for name in RUN_FIELDS:
         payload.pop(name, None)
+    _without_run_moments(payload.get("module"), payload.get("data"))
+    if payload.get("module") == "blast":
+        _without_run_moments("blast", {"metadata": payload.get("parameters")})  # the stored parameters are the metadata
     return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
 
@@ -48,6 +84,11 @@ def report_digest(report: dict) -> str:
     for entry in payload.get("analyses", []):
         for name in RUN_FIELDS:
             entry.pop(name, None)
+        if entry.get("module") == "blast":
+            # The entry's parameters are the run's metadata, and `data_sha256` hashes data that holds the stamps.
+            _without_run_moments("blast", {"metadata": entry.get("parameters")})
+            _without_run_moments("blast", entry.get("data"))
+            entry.pop("data_sha256", None)
     return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
 
@@ -55,6 +96,12 @@ def report_digest(report: dict) -> str:
 def report_text_digest(text: str) -> str:
     """The `report_digest` of a session report's JSON text, as `session_report("json")` returned it."""
     return report_digest(json.loads(text))
+
+
+@register("export_text_digest")
+def export_text_digest(text: str) -> str:
+    """The `text_digest` of a literature or BLAST export text, as the page read it through `text_window`."""
+    return text_digest(text)
 
 
 @register("result_digest")

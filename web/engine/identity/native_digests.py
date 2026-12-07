@@ -14,6 +14,7 @@ way it fails in the browser (no such module): both sides compute the "unavailabl
 import contextlib
 import hashlib
 import importlib.abc
+import importlib.util
 import inspect
 import json
 import os
@@ -31,7 +32,11 @@ from core import api  # noqa: E402
 from core.pipeline import create_pipeline  # noqa: E402
 from analyses import variant_analysis as V  # noqa: E402
 from core.report import build_analysis_report  # noqa: E402
-from synapse_bridge.digests import digest_of, report_digest  # noqa: E402
+from analyses.blast import NCBI_BLAST_URL  # noqa: E402
+from synapse_bridge import net_transport  # noqa: E402
+from synapse_bridge import session as bridge_session  # noqa: E402
+from synapse_bridge.digests import digest_of, report_digest, text_digest  # noqa: E402
+from synapse_bridge.dispatch import handle  # noqa: E402
 
 MOTIF = "GAATTC"
 ENZYMES = ["EcoRI", "HindIII"]
@@ -193,6 +198,75 @@ def digests_more(dna_path, variants_path, second_path, puc19_path):
     first, last = P.target_interval(record.length, *TARGET)
     store(api.design_primers(record, first, last, config=P.ProfessionalPrimerConfig()))
     out["session_report"] = report_digest(build_analysis_report(pipeline))
+    return out
+
+
+QUERY = "pUC19 cloning vector"
+LITERATURE_FORMATS = ("json", "csv", "txt", "ris", "bib")
+BLAST_FORMATS = ("json", "csv", "txt")
+PROGRAM, DATABASE = "blastn", "refseq_genomic"
+
+
+def _call(fn, **args):
+    reply = handle({"id": 1, "fn": fn, "args": args})
+    assert "ok" in reply, reply
+    return reply["ok"]
+
+
+def _read_text(reply):
+    """The whole text of a windowed download, read as the page reads it."""
+    text = reply["text"]["first"]
+    while len(text) < reply["text"]["total"]:
+        text += _call("text_window", result_id=reply["text_result_id"], field="text", start=len(text),
+                      length=20000)["text"]
+    return text
+
+
+def _recorded():
+    """The recorded stand-in (`web/engine/tests/recorded_open_request.py`), loaded by path: `tests` is no package here."""
+    spec = importlib.util.spec_from_file_location(
+        "recorded_open_request", ROOT / "web" / "engine" / "tests" / "recorded_open_request.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def digests_network(puc19_path):
+    """The literature and BLAST cases over the recorded responses (never the network), in the browser's order.
+
+    These two modules reach the network, so the engine's own calls are the bridge's, as the page makes them (the same
+    way `web/tests/e2e/native.ts` runs them): the search with the record's context and consent, each export read
+    whole, the BLAST submit and collect, the exports and the session report with the collected run in it. The run id
+    and the UTC stamps are removed by `synapse_bridge.digests` (shared with the browser's side).
+    """
+    out = {}
+    bridge_session.reset()
+    recorded = _recorded()
+    net_transport.install_transport(recorded.serve_recorded("literature"), {})
+    try:
+        _call("load_text", filename=os.path.basename(puc19_path), text=Path(puc19_path).read_text(encoding="utf-8"))
+        _call("select_record", index=0)
+        context = _call("literature_context")
+        view = _call("literature_search", query=QUERY, consent=True, context=context)
+        out["literature_search"] = digest_of(bridge_session.session.results[view["result_id"]])
+        for fmt in LITERATURE_FORMATS:
+            out[f"literature_export_{fmt}"] = text_digest(_read_text(_call("literature_export", result_id=view["result_id"], fmt=fmt)))
+    finally:
+        net_transport.uninstall_transport()
+
+    net_transport.install_transport(recorded.serve_recorded("blast", waiting_polls=0),
+                                    {NCBI_BLAST_URL: "https://relay.example.test/Blast.cgi"})
+    try:
+        defaults = _call("blast_options")["defaults"]
+        submitted = _call("blast_submit", source={"record": 0}, program=PROGRAM, database=DATABASE, consent=True,
+                          parameters={"evalue": defaults["evalue"], "max_target_seqs": defaults["max_target_seqs"]})
+        view = _call("blast_collect", rid=submitted["rid"])
+        out["blast_run"] = digest_of(bridge_session.session.results[view["result_id"]])
+        for fmt in BLAST_FORMATS:
+            out[f"blast_export_{fmt}"] = text_digest(_read_text(_call("blast_export", result_id=view["result_id"], fmt=fmt)))
+        out["blast_session_report"] = report_digest(json.loads(_read_text(_call("session_report", fmt="json"))))
+    finally:
+        net_transport.uninstall_transport()
     return out
 
 

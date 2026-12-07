@@ -3,6 +3,7 @@ import { defineConfig } from "@playwright/test";
 import { RELAY_PORT, standinEndpoints } from "./tests/e2e/net-standins";
 
 const STANDIN_SPECS = /(literature|blast)\.spec\.ts/;
+const NETWORK_CASES = /@network/;
 
 // Locally PW_CHANNEL=msedge uses the installed Edge; in CI it is unset and
 // the Chromium installed by `playwright install` runs.
@@ -12,9 +13,11 @@ export default defineConfig({
   // The specs that start the network stand-ins (fixed ports, baked into the test build) must not overlap: they are
   // projects that depend on one another, so they run one after the other, after everything else.
   projects: [
-    { name: "chromium", testIgnore: STANDIN_SPECS, use: { channel: process.env.PW_CHANNEL || undefined } },
+    { name: "chromium", testIgnore: STANDIN_SPECS, grepInvert: NETWORK_CASES, use: { channel: process.env.PW_CHANNEL || undefined } },
     { name: "literature", testMatch: /literature\.spec\.ts/, dependencies: ["chromium"], use: { channel: process.env.PW_CHANNEL || undefined } },
     { name: "blast", testMatch: /blast\.spec\.ts/, dependencies: ["literature"], use: { channel: process.env.PW_CHANNEL || undefined } },
+    // The identity cases that need the stand-ins and the relay (tagged @network in identity-modules.spec.ts) run last.
+    { name: "identity-network", testMatch: /identity-modules\.spec\.ts/, grep: NETWORK_CASES, dependencies: ["blast"], use: { channel: process.env.PW_CHANNEL || undefined } },
   ],
   webServer: {
     command: "npm run build && npm run preview",

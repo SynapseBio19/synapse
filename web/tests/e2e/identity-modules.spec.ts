@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { nativeEngine, renderedMenuPair } from "./native";
+import { startRelay, startStandins, type Relay, type Standins } from "./net-standins";
 
 const PUC19_PATH = fileURLToPath(new URL("../../../data/examples/pUC19.fasta", import.meta.url));
 
@@ -37,6 +38,18 @@ module = runpy.run_path("web/engine/identity/native_digests.py")
 print(json.dumps(module["digests_more"](*sys.argv[1:5])))
 `,
     DNA_PATH, VARIANTS_PATH, SECOND_VCF_PATH, PUC19_PATH,
+  );
+}
+
+// The digests of the literature and BLAST cases over the recorded responses (native_digests.digests_network).
+function nativeNetworkDigests(): Record<string, string> {
+  return nativeEngine(
+    `
+import json, runpy, sys
+module = runpy.run_path("web/engine/identity/native_digests.py")
+print(json.dumps(module["digests_network"](sys.argv[1])))
+`,
+    PUC19_PATH,
   );
 }
 
@@ -194,4 +207,106 @@ test("mutation, variants, CRISPR, exports and the session report in the browser 
   for (const key of cases) {
     expect.soft(browser[key], `digest of ${key}`).toBe(native[key]);
   }
+});
+
+// The network cases need the stand-ins (fixed ports): the Playwright project "identity-network" runs them after the
+// literature and BLAST specs, never in parallel with them (the title tag is the project's `grep`).
+test.describe("@network", () => {
+  let standins: Standins;
+  let relay: Relay;
+  test.beforeAll(async () => {
+    standins = await startStandins({ waitingPolls: 0 });
+  });
+  test.afterAll(async () => {
+    await standins.close();
+  });
+  test.beforeEach(async () => {
+    standins.resetNcbi();
+    relay = await startRelay();
+  });
+  test.afterEach(async () => {
+    await relay.close();
+  });
+
+  test("literature and BLAST results, exports and the report after a collect in the browser equal the native ones", async ({ page }) => {
+    test.setTimeout(420_000);
+    const native = nativeNetworkDigests();
+    const puc19 = readFileSync(PUC19_PATH, "utf-8");
+    await page.goto("/app?test=1");
+    await expect(page.locator('[data-testid="engine-status"]')).toHaveText("ready", { timeout: 60_000 });
+
+    // Both reads below are the page's own: a file text stays in its worker and is read window by window.
+    const reader = `
+      const points = (value) => Array.from(value).length; // the bridge counts code points
+      window.__readText = async (client, reply) => {
+        let text = reply.text.first;
+        let length = points(text);
+        while (length < reply.text.total) {
+          const next = await client.call("text_window", { result_id: reply.text_result_id, field: "text", start: length, length: 20000 });
+          text += next.text;
+          length += points(next.text);
+        }
+        return text;
+      };`;
+    await page.evaluate(reader);
+
+    const browser: Record<string, string> = await page.evaluate(async (puc19) => {
+      const engine = (window as any).__engine;
+      const network = (window as any).__network;
+      const read = (window as any).__readText;
+      const out: Record<string, string> = {};
+      await engine.call("load_text", { filename: "pUC19.fasta", text: puc19 });
+      await engine.call("select_record", { index: 0 });
+      // The search runs in the network worker (no record there), with the record's context from the analysis worker.
+      const context = await engine.call("literature_context");
+      const view = await network.call("literature_search", { query: "pUC19 cloning vector", consent: true, context });
+      out.literature_search = await network.call("result_digest", { result_id: view.result_id });
+      for (const fmt of ["json", "csv", "txt", "ris", "bib"]) {
+        const exported = await network.call("literature_export", { result_id: view.result_id, fmt });
+        out[`literature_export_${fmt}`] = await engine.call("export_text_digest", { text: await read(network, exported) });
+      }
+      return out;
+    }, puc19);
+
+    // BLAST: the bridge runs in the analysis worker and reaches NCBI's stand-in through the relay. The relay has its
+    // own clock: each wait below moves it (the page's own time is not involved, no job loop runs here).
+    const submitted: { rid: string } = await page.evaluate(async () => {
+      const engine = (window as any).__engine;
+      const defaults = (await engine.call("blast_options")).defaults;
+      return engine.call("blast_submit", {
+        source: { record: 0 }, program: "blastn", database: "refseq_genomic", consent: true,
+        parameters: { evalue: defaults.evalue, max_target_seqs: defaults.max_target_seqs },
+      });
+    });
+    expect(submitted.rid).toBeTruthy();
+    let ready = false;
+    for (let attempt = 0; attempt < 10 && !ready; attempt++) {
+      await relay.advance(65_000);
+      const reply: { status?: string } = await page.evaluate((rid) => (window as any).__engine.call("blast_status", { rid }), submitted.rid);
+      ready = reply.status === "READY";
+    }
+    expect(ready).toBe(true);
+    const blast: Record<string, string> = await page.evaluate(async (rid) => {
+      const engine = (window as any).__engine;
+      const read = (window as any).__readText;
+      const out: Record<string, string> = {};
+      const view = await engine.call("blast_collect", { rid });
+      out.blast_run = await engine.call("result_digest", { result_id: view.result_id });
+      for (const fmt of ["json", "csv", "txt"]) {
+        const exported = await engine.call("blast_export", { result_id: view.result_id, fmt });
+        out[`blast_export_${fmt}`] = await engine.call("export_text_digest", { text: await read(engine, exported) });
+      }
+      const report = await engine.call("session_report", { fmt: "json" });
+      out.blast_session_report = await engine.call("report_text_digest", { text: await read(engine, report) });
+      return out;
+    }, submitted.rid);
+    Object.assign(browser, blast);
+
+    const cases = Object.keys(native);
+    expect(cases.length).toBe(11);
+    expect(Object.keys(browser).sort()).toEqual([...cases].sort());
+    for (const key of cases) {
+      expect.soft(browser[key], `digest of ${key}`).toBe(native[key]);
+    }
+  });
 });
