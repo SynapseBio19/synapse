@@ -245,6 +245,13 @@ export class BlastStore {
     const options = await this.loadOptions();
     await this.readJobs();
     if (!options || !options.relay_configured) return;
+    const waiting = this.jobs.filter((job) => job.state === "WAITING");
+    if (waiting.length > 0) {
+      session.addNotice({
+        level: "note",
+        text: `Checking NCBI again for BLAST request ${waiting.length === 1 ? "ID" : "IDs"} ${waiting.map((job) => job.rid).join(", ")}. Only the request ID is sent.`,
+      });
+    }
     for (const job of this.jobs) {
       if (job.state !== "WAITING" || this.timers.has(job.rid)) continue;
       const due = job.next_check_at === null ? 0 : job.next_check_at - this.clock.now();
@@ -316,26 +323,30 @@ export class BlastStore {
     }
     if (!this.current(rid, generation)) return;
     if (isWaiting(reply)) return this.schedule(rid, Math.max(1, reply.retry_after) * 1000);
-    if ("transient_error" in reply) {
-      const failures = this.failures.get(rid) ?? 0;
-      if (failures >= options.status_retries) return this.fail(rid, reply.transient_error);
-      this.failures.set(rid, failures + 1);
-      return this.schedule(rid, options.poll_interval * 1000);
-    }
+    if ("transient_error" in reply) return this.retryLater(rid, reply.transient_error);
+    if (reply.status === "READY") return this.collect(rid, generation); // the retries count errors of both requests
     this.failures.delete(rid);
-    if (reply.status === "READY") return this.collect(rid, generation);
     if (reply.status === "FAILED" || reply.status === "UNKNOWN") {
       return this.fail(rid, reply.message ?? `NCBI BLAST request ${rid} ended with status ${reply.status}.`);
     }
     return this.schedule(rid, options.poll_interval * 1000);
   }
 
+  /** A transient error (status or collection) is tried again at the next poll, `status_retries` times in a row. */
+  private async retryLater(rid: string, message: string): Promise<void> {
+    const options = this.options as BlastOptions;
+    const failures = this.failures.get(rid) ?? 0;
+    if (failures >= options.status_retries) return this.fail(rid, message);
+    this.failures.set(rid, failures + 1);
+    return this.schedule(rid, options.poll_interval * 1000);
+  }
+
   private async collect(rid: string, generation: number): Promise<void> {
     const options = this.options as BlastOptions;
     const job = this.jobs.find((item) => item.rid === rid);
-    let reply: ResultView | Waiting;
+    let reply: ResultView | Waiting | { transient_error: string };
     try {
-      reply = await this.engine.call<ResultView | Waiting>("blast_collect", { rid, job }, true);
+      reply = await this.engine.call<ResultView | Waiting | { transient_error: string }>("blast_collect", { rid, job }, true);
     } catch (error) {
       if (!this.current(rid, generation)) return;
       if (isCancelled(error)) return this.schedule(rid, options.poll_interval * 1000);
@@ -343,6 +354,8 @@ export class BlastStore {
     }
     if (!this.current(rid, generation)) return;
     if (isWaiting(reply)) return this.schedule(rid, Math.max(1, reply.retry_after) * 1000);
+    if ("transient_error" in reply) return this.retryLater(rid, reply.transient_error);
+    this.failures.delete(rid);
     this.result = reply;
     this.resultRid = rid;
     this.merge(rid, { state: "DONE", next_check_at: null, message: "" });

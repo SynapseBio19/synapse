@@ -238,7 +238,37 @@ class SubmitTest(BlastCase):
         self.assertEqual(call("blast_jobs")[0]["source"], {"selected_orf": True})
 
 
+def know(*rids):
+    """Register request IDs as the session's own (resumed with consent), so status and collect may send them."""
+    for rid in rids:
+        call("blast_resume_rid", rid=rid, consent=True)
+
+
+class UnknownRidTest(BlastCase):
+    def test_status_and_collect_send_nothing_for_a_request_id_the_session_does_not_know(self):
+        for fn in ("blast_status", "blast_collect"):
+            with self.subTest(fn=fn):
+                error = error_of(fn, rid=RID)
+                self.assertEqual(error["kind"], "input")
+                self.assertIn("Nothing was sent", error["message"])
+        self.assertEqual(self.open_request.calls, [])
+
+    def test_a_restored_job_is_known(self):
+        submit()
+        call("restore", state=call("session_state"))
+        self.assertEqual(call("blast_status", rid=RID), {"status": "WAITING"})
+
+    def test_a_removed_job_is_forgotten(self):
+        know(RID)
+        call("blast_job_remove", rid=RID)
+        self.assertEqual(error_of("blast_status", rid=RID)["kind"], "input")
+
+
 class StatusTest(BlastCase):
+    def setUp(self):
+        super().setUp()
+        know(RID, "EXPIRED123")
+
     def test_waiting_then_ready_one_request_each(self):
         self.assertEqual(call("blast_status", rid=RID), {"status": "WAITING"})
         self.assertEqual(call("blast_status", rid=RID), {"status": "READY"})
@@ -300,6 +330,16 @@ class CollectTest(BlastCase):
         super().setUp()
         self.open_request = serve_recorded("blast", waiting_polls=0)
         net_transport.install_transport(self.open_request, ENDPOINTS)
+        know(RID, "EXPIRED123", "OTHER")
+
+    def test_a_transient_error_on_collect_is_reported_for_a_retry(self):
+        def down(method, url, headers, body, timeout):
+            return 503, {}, b"Unavailable"
+
+        net_transport.install_transport(down, ENDPOINTS)
+        reply = call("blast_collect", rid=RID)
+        self.assertEqual(set(reply), {"transient_error"})
+        self.assertIn("503", reply["transient_error"])
 
     def test_collect_equals_the_engines_resume_over_the_same_recordings(self):
         submitted = submit()
@@ -345,17 +385,18 @@ class CollectTest(BlastCase):
     def test_collect_marks_the_job_done(self):
         submit()
         call("blast_collect", rid=RID)
-        self.assertEqual(call("blast_jobs")[0]["state"], "DONE")
+        self.assertEqual({job["rid"]: job["state"] for job in call("blast_jobs")}[RID], "DONE")
 
     def test_after_a_reload_the_job_gives_the_query_back(self):
         submit()
         state = call("session_state")
         call("restore", state=state)
         self.assertEqual(modules_blast._submitted, {})
-        view = call("blast_collect", rid=RID, job=state["blast_jobs"][0])
+        job = next(item for item in state["blast_jobs"] if item["rid"] == RID)
+        view = call("blast_collect", rid=RID, job=job)
         self.assertEqual(view["data"]["query"]["sequence"], SEQUENCE)
         self.assertEqual(view["data"]["query"]["name"], "lacZ_fragment")
-        self.assertEqual(view["data"]["metadata"]["submitted_at_utc"], state["blast_jobs"][0]["submitted_at"])
+        self.assertEqual(view["data"]["metadata"]["submitted_at_utc"], job["submitted_at"])
         self.assertEqual(view["data"]["metadata"]["warnings"], [])
 
     def test_a_changed_query_is_not_trusted(self):

@@ -51,6 +51,7 @@ NO_CONSENT = "Nothing was sent. The query must be confirmed first. " + REMOTE_PR
 NO_RESUME_CONSENT = "Nothing was sent. Contacting NCBI for the request must be confirmed first."
 BAD_RID = "A request ID may contain only letters, digits, hyphens and underscores."
 NO_RESULT = "No BLAST result with id {id}."
+UNKNOWN_RID = "This session has no BLAST search with request ID {rid}. Nothing was sent."
 STATES = ("WAITING", "DONE", "ERROR", "STOPPED")
 DEFAULT_RETRY_AFTER = 60
 # How many ranked hits and profile entries the view carries before the page reads the rest with `page`.
@@ -91,6 +92,14 @@ def _clean_rid(rid: Any) -> str:
         raise ValueError("A request ID is required to resume a search.")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", text):
         raise ValueError(BAD_RID)
+    return text
+
+
+def _known_rid(rid: Any) -> str:
+    """A request ID the session knows (submitted or resumed with consent here, or restored): only those are sent."""
+    text = _clean_rid(rid)
+    if _job_of(text) is None:
+        raise ValueError(UNKNOWN_RID.format(rid=text))
     return text
 
 
@@ -274,7 +283,7 @@ def blast_status(rid: str) -> dict:
     `{"transient_error": message}` for a connection error, a timeout or an answer 429/5xx, which the loop may retry
     up to `status_retries` times in a row."""
     _require_relay()
-    rid = _clean_rid(rid)
+    rid = _known_rid(rid)
     try:
         status, _response = _client().status(rid)
     except BlastAnalysisError as exc:
@@ -346,9 +355,10 @@ def blast_collect(rid: str, job: Optional[dict] = None) -> dict:
     terminal statuses, then the result XML), stored like the terminal's `store_blast_run`.
 
     `job` is the page's record of the search; with it the query and the parameters are known again after a reload.
-    Returns the result view, or `{"retry_after": seconds}` when the relay asks to wait."""
+    Returns the result view, `{"retry_after": seconds}` when the relay asks to wait, or `{"transient_error": message}`
+    for a connection error, a timeout or an answer 429/5xx (the loop retries it like a status error)."""
     _require_relay()
-    rid = _clean_rid(rid)
+    rid = _known_rid(rid)
     job = job if isinstance(job, dict) else _job_of(rid)
     query, parameters, submitted_at = _recovered(rid, job)
     try:
@@ -358,6 +368,8 @@ def blast_collect(rid: str, job: Optional[dict] = None) -> dict:
         wait = _retry_after(exc)
         if wait is not None:
             return {"retry_after": wait}
+        if _is_transient_ncbi_error(exc):
+            return {"transient_error": str(exc)}
         raise ValueError(str(exc)) from exc
     return _finish(run, rid, job)
 

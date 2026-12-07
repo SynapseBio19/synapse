@@ -312,6 +312,29 @@ describe("failures", () => {
     expect(store.jobs[0].state).toBe("DONE");
   });
 
+  it("retries a transient error on collection at the next minute within the same budget", async () => {
+    const { engine, store } = setup({
+      blast_status: () => ({ status: "READY" }),
+      blast_collect: (_a, n) => (n <= 2 ? { transient_error: "NCBI BLAST HTTP error 503: down" } : { result_id: "blast-3", module: "blast", data: {} }),
+    });
+    await store.start(REQUEST);
+    await clock.advance(5 * 60_000);
+    expect(engine.at("blast_collect")).toEqual([67, 127, 187]);
+    expect(store.result?.result_id).toBe("blast-3");
+    expect(store.jobs[0].state).toBe("DONE");
+  });
+
+  it("ends the search when collection errors outlast the retries in a row", async () => {
+    const { engine, store } = setup({
+      blast_status: () => ({ status: "READY" }),
+      blast_collect: () => ({ transient_error: "NCBI BLAST HTTP error 503: down" }),
+    });
+    await store.start(REQUEST);
+    await clock.advance(10 * 60_000);
+    expect(engine.at("blast_collect")).toEqual([67, 127, 187, 247]);
+    expect(store.jobs[0]).toMatchObject({ state: "ERROR", message: "NCBI BLAST HTTP error 503: down" });
+  });
+
   it("follows the relay's retry_after on collection", async () => {
     const { engine, store } = setup({
       blast_status: () => ({ status: "READY" }),
@@ -396,6 +419,18 @@ describe("a reload", () => {
     await clock.advance(0);
     expect(engine.calls.filter((c) => c.fn === "blast_status").map((c) => c.args.rid).sort()).toEqual(["A1", "B2"]);
     expect(engine.at("blast_status")).toEqual([500, 500]);
+  });
+
+  it("shows a NOTE naming the request IDs that are checked again", async () => {
+    const { session } = await import("../../src/app/state/session.svelte");
+    session.notices = [];
+    const { engine, store } = setup();
+    engine.jobs = [jobOf({ rid: "A1" }), jobOf({ rid: "B2" }), jobOf({ rid: "C3", state: "DONE" })];
+    await store.resumeAll();
+    const note = session.notices.find((n) => n.text.includes("A1, B2"));
+    expect(note?.level).toBe("note");
+    expect(note?.text).toContain("Only the request ID is sent");
+    expect(note?.text).not.toContain("C3");
   });
 
   it("does not wait for searches that are done, stopped or failed", async () => {

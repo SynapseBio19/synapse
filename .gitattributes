@@ -23,3 +23,8 @@ tests/fixtures/clinvar/*.json -text
 # Recorded literature and BLAST responses (web/tests/fixtures/network/README.md): keep byte-exact.
 web/tests/fixtures/network/literature/* -text
 web/tests/fixtures/network/blast/* -text
+
+# Terminal screens captured from the old menus (tests/test_blast_menu_output.py): the CR bytes are engine data.
+tests/fixtures/blast_menu/* -text
+# Terminal screens captured from the old menus (tests/test_literature_menu_output.py): keep byte-exact.
+tests/fixtures/literature_menu/* -text
