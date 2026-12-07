@@ -32,6 +32,7 @@
   } from "./persistence/projectFile";
   import { session, type RecordInfo } from "./state/session.svelte";
   import { variants } from "./state/variants.svelte";
+  import "./state/blast.svelte"; // registers the re-arming of BLAST waits after a restore
 
   let device: "unknown" | "phone" | "computer" = $state("unknown");
   let status: EngineStatus = $state("loading");

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
 
 from analyses._blast.config import DEFAULT_EVIDENCE_EVALUE_THRESHOLD
 from analyses._blast.models import BlastAnalysisError, BlastHit, BlastRun, HitEvidence, rank_hits
+from analyses._blast.parsing import _infer_scientific_name_from_definition
 
 
 # ============================================================================
@@ -121,6 +123,49 @@ def group_hits_by_taxonomy(hits: Sequence[BlastHit]) -> Dict[str, int]:
         for name in names:
             groups[name] = groups.get(name, 0) + 1
     return dict(sorted(groups.items(), key=lambda item: (-item[1], item[0])))
+
+def taxonomy_source(hit: BlastHit) -> str:
+    """Return how Synapse obtained the displayed taxonomy label."""
+    if hit.taxonomy_ids:
+        return "NCBI BLAST taxonomy fields"
+    if hit.scientific_names:
+        return "NCBI BLAST scientific-name field"
+    if _infer_scientific_name_from_definition(hit.definition):
+        return "inferred from BLAST hit definition"
+    return "not available"
+
+
+@dataclass
+class TaxonomyOverview:
+    """The numbers of the taxonomic overview (the terminal's BLAST menu [8]): hits analyzed, hits with an organism
+    label (`identified`), hits without (`unknown`), labels inferred from a hit definition (`inferred`) and the hits
+    per organism (`groups`, most hits first)."""
+
+    hits_analyzed: int
+    identified: int
+    unknown: int
+    inferred: int
+    groups: Dict[str, int]
+
+
+def taxonomy_overview(hits: Sequence[BlastHit]) -> TaxonomyOverview:
+    """Count the organism labels of ``hits``; moved unchanged from ``ui/blast_menu.py``."""
+    identified = sum(1 for hit in hits if hit.scientific_names)
+    inferred = sum(
+        1
+        for hit in hits
+        if hit.scientific_names
+        and not hit.taxonomy_ids
+        and taxonomy_source(hit) == "inferred from BLAST hit definition"
+    )
+    return TaxonomyOverview(
+        hits_analyzed=len(hits),
+        identified=identified,
+        unknown=len(hits) - identified,
+        inferred=inferred,
+        groups=group_hits_by_taxonomy(hits),
+    )
+
 
 def alignment_text(
     hit: BlastHit,

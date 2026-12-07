@@ -18,18 +18,26 @@ from analyses.blast import (  # noqa: F401
     BlastParameters,
     BlastQuery,
     BlastRun,
+    COMPARE_NEEDS_SECOND_RUN,
     DATABASES,
     DEFAULT_LOCAL_DB_ROOT,
     DEFAULT_MAX_HITS,
+    INFERRED_TAXONOMY_NOTE,
+    INFERRED_TAXONOMY_QUALIFIER,
     LOCAL_DATABASE_CATALOG,
     LOCAL_DB_ROOT_ENV,
     LocalBlastDatabase,
     LocalBlastDatabaseManager,
     LocalBlastEngine,
     NCBIBlastClient,
+    NO_HITS_NOTE,
+    NO_TAXONOMY_NOTE,
     PROGRAMS,
+    REMOTE_CONFIRM_QUESTION,
+    REMOTE_PRIVACY_NOTICE,
+    RESUME_NOTICE,
+    RESUME_QUESTION,
     _evalue_text,
-    _infer_scientific_name_from_definition,
     alignment_text,
     build_evidence_profile,
     build_orf_query,
@@ -45,6 +53,7 @@ from analyses.blast import (  # noqa: F401
     programs_for_query_type,
     rank_hits,
     run_self_test,
+    taxonomy_overview,
 )
 from analyses.blast import (
     check_download_space,
@@ -54,17 +63,6 @@ from analyses.blast import (
 )
 from ui import style
 from ui.style import minor_rule
-
-
-def _taxonomy_source(hit: BlastHit) -> str:
-    """Return how Synapse obtained the displayed taxonomy label."""
-    if hit.taxonomy_ids:
-        return "NCBI BLAST taxonomy fields"
-    if hit.scientific_names:
-        return "NCBI BLAST scientific-name field"
-    if _infer_scientific_name_from_definition(hit.definition):
-        return "inferred from BLAST hit definition"
-    return "not available"
 
 
 def print_hit_summary(run: BlastRun, *, limit: int = 15) -> None:
@@ -817,12 +815,8 @@ def blast_menu(
                 else:
                     normalized = parameters.normalized()
                     style.section("PRIVACY NOTICE")
-                    print(
-                        "The query sequence will be sent to NCBI (blast.ncbi.nlm.nih.gov) "
-                        "and processed on NCBI servers. Do not submit confidential or "
-                        "unpublished sequences unless this is acceptable."
-                    )
-                    if not style.confirm("Send this query to NCBI?"):
+                    print(REMOTE_PRIVACY_NOTICE)
+                    if not style.confirm(REMOTE_CONFIRM_QUESTION):
                         style.note("Remote search cancelled.")
                         continue
                     print("\nSubmitting BLAST search to NCBI...")
@@ -840,7 +834,7 @@ def blast_menu(
                 print_hit_summary(last_run)
                 if not last_run.hits:
                     print()
-                    style.note("No hits were returned. This is a valid BLAST result; it does not indicate that the query is biologically irrelevant.")
+                    style.note(NO_HITS_NOTE)
 
             except (BlastAnalysisError, AssertionError) as exc:
                 style.error(f"{exc}")
@@ -934,29 +928,21 @@ def blast_menu(
                 style.pause()
                 continue
 
-            groups = group_hits_by_taxonomy(last_run.hits)
+            overview = taxonomy_overview(last_run.hits)
+            groups = overview.groups
+            inferred = overview.inferred
             style.section('TAXONOMIC OVERVIEW')
 
-            identified = sum(1 for hit in last_run.hits if hit.scientific_names)
-            unknown = len(last_run.hits) - identified
-            inferred = sum(
-                1
-                for hit in last_run.hits
-                if hit.scientific_names
-                and not hit.taxonomy_ids
-                and _taxonomy_source(hit) == "inferred from BLAST hit definition"
-            )
-
-            style.field('Hits analyzed', f"{len(last_run.hits)}")
-            style.field('Taxa identified', f"{identified}")
-            style.field('Unknown', f"{unknown}")
+            style.field('Hits analyzed', f"{overview.hits_analyzed}")
+            style.field('Taxa identified', f"{overview.identified}")
+            style.field('Unknown', f"{overview.unknown}")
             if inferred:
                 style.field('Definition-inferred', f"{inferred} "
-                    "(not an authoritative taxonomy assignment)")
+                    f"{INFERRED_TAXONOMY_QUALIFIER}")
             print()
 
             if not groups:
-                style.note("No taxonomy labels were available from this result set.")
+                style.note(NO_TAXONOMY_NOTE)
             else:
                 print(style.columns(("Taxon / organism", "Hits"), (40,)))
                 print(minor_rule())
@@ -965,9 +951,7 @@ def blast_menu(
 
             if inferred:
                 print()
-                style.note("Some organism names were inferred conservatively "
-                    "from BLAST hit definitions because explicit taxonomy "
-                    "fields were not present in the returned result.")
+                style.note(INFERRED_TAXONOMY_NOTE)
 
         elif choice == "9":
             if not last_run:
@@ -976,10 +960,7 @@ def blast_menu(
                 continue
 
             if comparison_run is None:
-                print(
-                    "A second BLAST run is required. "
-                    "Run another search first."
-                )
+                print(COMPARE_NEEDS_SECOND_RUN)
                 continue
 
             comparison = compare_blast_runs(comparison_run, last_run)
@@ -1052,18 +1033,13 @@ def blast_menu(
         elif choice == "2":
             # P1-7: collect a search submitted earlier instead of repeating it.
             style.section("RESUME A PREVIOUS SEARCH")
-            print(
-                "Enter the request ID (RID) of a search submitted earlier. Only "
-                "the RID is sent to NCBI; the query sequence is not transmitted "
-                "again. NCBI keeps a request ID for a limited time, so an older "
-                "one may have expired."
-            )
+            print(RESUME_NOTICE)
             rid = style.ask('Request ID (RID)')
             if not rid:
                 style.error("No request ID supplied.")
                 continue
 
-            if not style.confirm(f"Contact NCBI for request {rid}?"):
+            if not style.confirm(RESUME_QUESTION.format(rid=rid)):
                 style.note("Resume cancelled.")
                 continue
 

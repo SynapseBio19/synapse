@@ -34,6 +34,16 @@ describe("db", () => {
     expect(await db.loadSession()).toEqual(withSet);
   });
 
+  it("keeps the BLAST jobs of an autosaved session", async () => {
+    const job = {
+      rid: "HDHFY8D5014", program: "blastn", database: "nt", query_name: "q", query_sha256: "00", submitted_at: null,
+      rtoe: 67, state: "WAITING" as const, next_check_at: 5, message: "", parameters: null, source: { record: 0 },
+    };
+    const withJobs = { ...state(1), blast_jobs: [job] };
+    await db.saveSession(withJobs);
+    expect(await db.loadSession()).toEqual(withJobs);
+  });
+
   it("stamps version 1 and returns the plain state", async () => {
     await db.saveSession(state(1));
     const raw = await new Promise<any>((resolve) => {

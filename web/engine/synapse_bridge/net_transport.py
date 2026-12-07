@@ -27,6 +27,7 @@ OpenRequest = Callable[[str, str, dict[str, str], "bytes | None", float], "tuple
 DEFAULT_TIMEOUT_SECONDS = 30.0
 
 _installed: dict[str, Any] | None = None
+_endpoints: dict[str, str] = {}
 
 
 class _Response:
@@ -112,6 +113,8 @@ def install_transport(open_request: OpenRequest, endpoints: dict[str, str]) -> N
 
     if _installed is None:
         _installed = {"urllib": urllib.request.urlopen, "ncbi": ncbi.urlopen}
+    _endpoints.clear()
+    _endpoints.update(endpoints)
     replacement = _make_urlopen(open_request, dict(endpoints))
     urllib.request.urlopen = replacement
     ncbi.urlopen = replacement
@@ -127,6 +130,19 @@ def uninstall_transport() -> None:
     urllib.request.urlopen = _installed["urllib"]
     ncbi.urlopen = _installed["ncbi"]
     _installed = None
+    _endpoints.clear()
+
+
+def endpoint_for(url: str) -> "str | None":
+    """The URL that `url` is sent to by the installed transport, or None when it is not mapped (or none is installed).
+
+    The BLAST bridge asks for NCBI's URL: it is mapped only when a relay is configured, and the web app does not
+    send a search to NCBI directly.
+    """
+    if _installed is None:
+        return None
+    target = _rewrite(url, _endpoints)
+    return None if target == url else target
 
 
 def _parse_headers(raw: str) -> dict[str, str]:

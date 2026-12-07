@@ -72,6 +72,8 @@ export async function loadSession(): Promise<SessionState | null> {
     declared: stored.declared ?? {},
     // The Variants workspace's replay log; sessions saved before it existed have none.
     ...(stored.variant_set === undefined ? {} : { variant_set: stored.variant_set }),
+    // The BLAST searches of the session; sessions saved before BLAST existed have none.
+    ...(stored.blast_jobs === undefined ? {} : { blast_jobs: stored.blast_jobs }),
   };
 }
 

@@ -12,6 +12,7 @@ from . import modules_variant  # noqa: F401 - registers the Variants functions
 from . import modules_crispr  # noqa: F401 - registers the CRISPR (Limited) functions
 from . import modules_report  # noqa: F401 - registers the Reports functions
 from . import modules_literature  # noqa: F401 - registers the Literature functions (the network worker's search)
+from . import modules_blast  # noqa: F401 - registers the BLAST functions (submit, status, collect, views)
 from . import digests  # noqa: F401 - registers result_digest (browser identity test)
 from .dispatch import handle, register
 from .views import result_view

@@ -90,3 +90,53 @@ text of `export_results`; the web adds nothing and strips nothing (the run id an
 (the first six words of the header, without `topology=`, `len=`, `length=` and numbers) when the header has words, and
 `orf` = "rank R frame F" when an ORF is selected. Only the header text and the ORF label are used; no sequence leaves the
 program, and the suggestion is never submitted without the user's confirmation.
+
+## BLAST
+
+Terminal entry: choice 9 (DNA record) or 2 (protein record) of the menus in `synapse_gen/app.py` calls
+`ui/blast_menu.py` `blast_menu(sequence, sequence_name, selected_orf, sequence_type)`; `store_blast_run` stores the returned
+run in the pipeline. The web app searches NCBI only (through the relay, Task 4); local BLAST+ needs executables and databases
+on disk, which a browser does not have. The bridge is `web/engine/synapse_bridge/modules_blast.py` (analysis worker; it reads
+the session's records, ORF and pipeline) and calls `NCBIBlastClient`, `core.api.export_blast` (new), the engine's tables and
+the functions below. All waiting is the page's (`web/src/app/state/blast.svelte.ts`): the engine's clients are built with
+`min_request_interval=0` and `max_wait=0`, so Python never sleeps, and the relay keeps NCBI's limits.
+
+### The fourteen entries of `blast_menu`
+
+| # | Terminal entry | Web | Source of each value |
+|---|---|---|---|
+| 1 | Run BLAST Search | Search form (Task 8) | Query: `blast_query(source)` = `build_query` / `build_orf_query` (name, type, length, SHA-256, compatible programs from `programs_for_query_type`). Engine: remote only. Programs, remote databases, defaults: `blast_options()` from `PROGRAMS`, `DATABASES` and `BlastParameters()`. Submission: `blast_submit` (`check_program_query_type`, `BlastParameters.normalized()`, `NCBIBlastClient.submit`). Waiting, status and collection: the job loop with `blast_status` and `blast_collect` (= `NCBIBlastClient.resume`). The terminal's Load FASTA File source is not offered: a FASTA file is loaded as records like every sequence. |
+| 2 | Resume Search by Request ID (RID) | Resume form (Task 8) | `blast_resume_rid(rid, consent)` registers the job after the confirmation "Contact NCBI for request <RID>?" (`RESUME_QUESTION`); only the RID is sent, by the loop's status and collect calls. The notice above the question is `RESUME_NOTICE`. The query and parameters are read from NCBI's XML (`describe_run_from_xml`), as in the terminal. |
+| 3 | Search Configuration | Search form defaults | `blast_options()`: `programs` (`PROGRAMS`: query and database type, description), `defaults` (`BlastParameters()`: E-value, maximum target sequences, word size), `status_retries` (`STATUS_RETRIES`), `poll_interval` (`NCBI_MIN_POLL_INTERVAL_SECONDS`). CPU threads, filtering and the local database root belong to the local engine and are not shown. |
+| 4 | BLAST Database Manager | Terminal only | Downloads, verifies, creates and removes local databases on disk. |
+| 5 | Result Summary | Result view (Task 8) | `blast_collect` view: query and metadata (`to_jsonable(run)`), `summary.hit_count` and `summary.significant_hit_count` (`run.hit_count`, `run.significant_hit_count`), ranked hits `ranked_hits` (`rank_hits`, each hit as `hit_to_dict`: best identity, coverage, E-value, bit score), read with `page(result_id, "ranked_hits", ...)`. The terminal prints the first 15; the page may show more. |
+| 6 | Hit Detail & Alignment | Hit view | `blast_hit(result_id, rank)`: the hit (`hit_to_dict`), its evidence (`calculate_evidence_score`), `taxonomy_source`, and for every HSP `alignment_text(hit, hsp_number=...)`. The terminal offers the first 20 ranked hits and prints the best HSP's alignment; the page lists all hits and every HSP. |
+| 7 | Evidence Profile | Evidence view | `evidence_profile` of the view = `build_evidence_profile(run)` (score, band and the engine's notes per hit), `page(result_id, "evidence_profile", ...)`. Moved: nothing (already engine code). |
+| 8 | Taxonomic Overview | Taxonomy view | `blast_taxonomy(result_id)` = `analyses._blast.evidence.taxonomy_overview`: moved out of `ui/blast_menu.py` (hits analyzed, taxa identified, unknown, definition-inferred, hits per organism) together with `taxonomy_source`; the notes are `NO_TAXONOMY_NOTE`, `INFERRED_TAXONOMY_QUALIFIER`, `INFERRED_TAXONOMY_NOTE` in `analyses/_blast/info.py`. Proof: `tests/test_blast_menu_output.py` against `tests/fixtures/blast_menu/*.txt`, captured from commit 9a563dc before the move. **Open point for the owner:** the terminal's "Definition-inferred" count requires a hit with a scientific name and no taxonomy ID whose label would be inferred from its definition, but the inference applies only to hits without a name, so the count is always 0. Moved unchanged. |
+| 9 | Compare BLAST Runs | Compare view | `blast_compare(result_id)` = `compare_blast_runs(previous run, current run)` (common accessions, unique to A and B, identity and coverage differences); the previous run is the one collected before the current one in this session. Without it the page shows `COMPARE_NEEDS_SECOND_RUN`. |
+| 10 | Export Results | Export buttons | `blast_export(result_id, fmt)` for json, csv and txt = `core.api.export_blast(run, fmt)`: the text of the file `export_json`, `export_csv` and `export_text` write (csv with its byte order mark and CRLF; txt with the report's CRLF; json with LF), as a windowed download `synapse_blast_<YYYYMMDD_HHMMSS>.<fmt>`. |
+| 11 | Full BLAST Report | Report view | The txt export is `build_text_report(run)`; the page shows it from `blast_export(result_id, "txt")`. |
+| 12 | BLAST Self-Test | Self-test | `blast_self_test()`: `run_self_test_checks()` (new; `run_self_test` prints from it, output unchanged): name, result and detail of each check. None uses the network. |
+| 13 | Supported Programs & Databases | Programs and databases | `blast_options()`: `programs`, `remote_databases` (`DATABASES`). The local catalog (`LOCAL_DATABASE_CATALOG`) is terminal only. |
+| 14 | Database Status | Terminal only | The status of local databases on disk. |
+
+### Differences from the terminal (intended)
+
+| Terminal | Web | Why |
+|---|---|---|
+| `NCBIBlastClient.run` sleeps `max(rtoe, 60)` seconds, then polls every 60 seconds inside Python. | `blast_submit` makes the Put request; the page waits `max(rtoe, poll_interval)` seconds, asks `blast_status` once per `poll_interval` seconds (or the relay's `retry_after`) and calls `blast_collect` when READY. No maximum wait: NCBI queues can take an hour; "Stop waiting" keeps the request ID. | A browser tab cannot block, and the page can show progress and stop. |
+| The privacy notice and "Send this query to NCBI?" are printed before a search. | The page shows `texts.privacy_notice` / `texts.confirm_question` (`REMOTE_PRIVACY_NOTICE`, `REMOTE_CONFIRM_QUESTION`); `blast_submit` refuses without `consent=True` ("Nothing was sent. The query must be confirmed first." and the notice), `blast_resume_rid` without consent. Nothing is sent before the user confirms. | The user's confirmation precedes every transmission. |
+| NCBI is contacted directly. | Only through the relay. Without a configured relay the bridge refuses: "NCBI BLAST is not available in this web app yet: no relay is configured." (`blast_options().relay_configured` is false). | The browser cannot call NCBI (no CORS); the relay also keeps NCBI's limits and the contact e-mail (configuration, not stored here). |
+| The remote client adds the warning "No contact email was configured ..." to a run without an e-mail. | Not added: the relay holds the contact address. | The page has none to configure. |
+| A relay or NCBI answer 429 is an error. | A relay answer 429 with `Retry-After` is `{"retry_after": seconds}`; the page shows "NCBI searches are busy; trying again in N minutes" (N = the seconds rounded up to whole minutes; "1 minute" for one) and submits again. | The relay spaces submissions and status requests. |
+| A status request that fails is retried inside `await_ready`. | `blast_status` answers `{"transient_error": message}` for a connection error, timeout or 429/5xx; the loop retries at the next poll up to `STATUS_RETRIES` times in a row, then ends the job with the engine's message. FAILED and UNKNOWN end it with `status_ended_message` (the sentence `await_ready` raises; moved into `analyses/_blast/ncbi.py` unchanged). | The engine's own rules, with the waiting in JavaScript. |
+| The run is stored with `store_blast_run` (the metadata as parameters, the limitation sentence). | The same: `session.pipeline.store("blast", run, parameters=asdict(run.metadata), limitations=[BLAST_LIMITATION])`, only when the search was made for the selected record (or its selected ORF) or by request ID. `BLAST_LIMITATION` moved into `analyses/_blast/info.py`; `store_blast_run` uses it (test: same parameters and limitations). | One text. |
+| A search in progress is lost when the program ends (the RID is printed in the result only). | Jobs `{rid, program, database, query_name, query_sha256, submitted_at, rtoe, state, next_check_at, message, parameters, source}` are in `session_state()["blast_jobs"]` (project file `session.blast_jobs`, optional; schema version unchanged), saved with the autosave and restored; the loop re-arms its waits at `next_check_at`. After a reload the query is rebuilt from `source` when its SHA-256 still matches, else the engine reads it from NCBI's XML. A finished result is not stored: the job stays DONE and the page can collect it again while NCBI keeps the RID. | A search can outlive the tab. |
+| `blast_menu` keeps `last_run` and `comparison_run`. | The session keeps the newest BLAST result and the one before it (for the comparison). | As the terminal. |
+
+### Fixed phrases (engine constants, `analyses/_blast/info.py`)
+
+`REMOTE_PRIVACY_NOTICE`, `REMOTE_CONFIRM_QUESTION`, `RESUME_NOTICE`, `RESUME_QUESTION`, `BLAST_LIMITATION`, `NO_HITS_NOTE`,
+`COMPARE_NEEDS_SECOND_RUN`, `NO_TAXONOMY_NOTE`, `INFERRED_TAXONOMY_QUALIFIER`, `INFERRED_TAXONOMY_NOTE` (public as
+`analyses.blast.<NAME>`); `ui/blast_menu.py` prints from them (output proven unchanged) and `blast_options()["texts"]` returns
+them, so the page types none of the sentences except the busy text of the job loop.

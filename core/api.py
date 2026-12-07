@@ -908,11 +908,35 @@ def export_literature(run: Any, fmt: str) -> str:
     return data.decode("utf-8")
 
 
+def export_blast(run: Any, fmt: str) -> str:
+    """The text a BLAST export file holds, for ``fmt`` in json, csv or txt.
+
+    It is exactly what ``analyses.blast.export_json``, ``export_csv`` or ``export_text`` writes (the file is written
+    to a temporary folder and read back as UTF-8): the csv keeps its byte order mark and its "\r\n", the text
+    report keeps the "\r\n" it ends its lines with, and the json, which a platform may write with "\r\n" for
+    "\n", is mapped back to "\n". An unknown format raises ``ValueError``.
+    """
+    import tempfile
+    from pathlib import Path
+
+    from analyses.blast import export_csv, export_json, export_text
+
+    writers = {"json": export_json, "csv": export_csv, "txt": export_text}
+    if not isinstance(fmt, str) or fmt not in writers:
+        raise ValueError("Supported BLAST export formats: json, csv, txt.")
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(writers[fmt](run, Path(folder) / f"blast.{fmt}"))
+        data = path.read_bytes()
+    if fmt == "json":
+        data = data.replace(b"\r\n", b"\n")
+    return data.decode("utf-8")
+
+
 __all__ = [
     "load_records", "sequence_overview", "find_motif", "find_orfs", "analyze_rna", "analyze_protein_from_cds",
     "analyze_protein", "restriction_digest", "design_primers", "compare_sequences", "analyze_vcf",
     "design_crispr_guides", "plan_cloning", "filter_variants", "mutation_report", "blast_search",
-    "blast_resume", "literature_search", "export_literature", "cross_check_variants",
+    "blast_resume", "export_blast", "literature_search", "export_literature", "cross_check_variants",
     "design_primers_for_restriction_site", "binding_features", "rna_secondary_structure", "analyze_primer",
     "analyze_variants", "compare_variant_sets", "export_variants",
 ]

@@ -171,6 +171,32 @@ class UninstallTests(TransportTestCase):
         self.assertIs(urllib.request.urlopen, original)
 
 
+class EndpointForTests(TransportTestCase):
+    NCBI = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
+
+    def test_a_listed_url_gives_its_replacement(self):
+        self.install(ok(b""))
+        self.assertEqual(net_transport.endpoint_for(self.NCBI), RELAY)
+
+    def test_an_unlisted_url_gives_none(self):
+        self.install(ok(b""))
+        self.assertIsNone(net_transport.endpoint_for("https://example.test/other"))
+
+    def test_without_endpoints_there_is_none(self):
+        self.install(ok(b""), endpoints={})
+        self.assertIsNone(net_transport.endpoint_for(self.NCBI))
+
+    def test_nothing_installed_gives_none_and_uninstall_forgets(self):
+        self.assertIsNone(net_transport.endpoint_for(self.NCBI))
+        self.install(ok(b""))
+        net_transport.uninstall_transport()
+        self.assertIsNone(net_transport.endpoint_for(self.NCBI))
+
+    def test_the_query_string_is_not_part_of_the_answer(self):
+        self.install(ok(b""))
+        self.assertEqual(net_transport.endpoint_for(self.NCBI + "?CMD=Get"), RELAY + "?CMD=Get")
+
+
 class TimeoutDetectionTests(unittest.TestCase):
     def test_a_named_timeout_error_is_a_timeout(self):
         class JsError(Exception):

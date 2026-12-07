@@ -6,6 +6,7 @@ import {
   parseProjectFile,
   projectFileName,
   sha256Hex,
+  type BlastJob,
   type SessionState,
 } from "../../src/app/persistence/projectFile";
 
@@ -78,6 +79,44 @@ describe("project file", () => {
       f.session.variant_set = bad;
       const attempt = parseProjectFile(JSON.stringify(f));
       await expect(attempt).rejects.toThrow("session.variant_set");
+      await expect(attempt).rejects.toThrow("damaged");
+    }
+  });
+
+  it("round-trips the BLAST jobs and keeps older files (without them) valid", async () => {
+    const jobs: BlastJob[] = [
+      {
+        rid: "HDHFY8D5014", program: "blastn", database: "refseq_genomic", query_name: "lacZ_fragment",
+        query_sha256: "ab".repeat(32), submitted_at: "2026-12-01T10:00:00+00:00", rtoe: 67, state: "WAITING",
+        next_check_at: 1_764_583_267_000, message: "", parameters: { evalue: 10, max_target_seqs: 5, word_size: null },
+        source: { record: 0 },
+      },
+      {
+        rid: "RESUMED_1", program: null, database: null, query_name: null, query_sha256: null, submitted_at: null,
+        rtoe: null, state: "ERROR", next_check_at: null, message: "NCBI said no.", parameters: null, source: null,
+      },
+    ];
+    const schema = JSON.parse(readFileSync("../docs/superpowers/specs/project-file.schema.json", "utf8"));
+    const withJobs = await buildProjectFile({ ...state, blast_jobs: jobs }, meta);
+    expect(withJobs.session.blast_jobs).toEqual(jobs);
+    expect(validate(schema, withJobs, schema)).toEqual([]);
+    const parsed = await parseProjectFile(JSON.stringify(withJobs), "0.2.0.dev0");
+    expect(parsed.state).toEqual({ ...state, blast_jobs: jobs });
+    expect(parsed.notices).toEqual([]);
+    const without = await buildProjectFile(state, meta);
+    expect("blast_jobs" in without.session).toBe(false);
+    const older = await parseProjectFile(JSON.stringify(without), "0.2.0.dev0");
+    expect("blast_jobs" in older.state).toBe(false);
+    expect(older.state).toEqual(state);
+  });
+
+  it("refuses damaged BLAST jobs, naming the field", async () => {
+    const good = await buildProjectFile({ ...state, blast_jobs: [] }, meta);
+    for (const bad of ["x", {}, [1], [{ state: "WAITING" }], [{ rid: "a b", state: "WAITING" }], [{ rid: "A1", state: "DANCING" }]]) {
+      const f = JSON.parse(JSON.stringify(good));
+      f.session.blast_jobs = bad;
+      const attempt = parseProjectFile(JSON.stringify(f));
+      await expect(attempt).rejects.toThrow("session.blast_jobs");
       await expect(attempt).rejects.toThrow("damaged");
     }
   });

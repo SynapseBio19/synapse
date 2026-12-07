@@ -790,7 +790,8 @@ def _test_taxonomy_grouping_with_fallback() -> None:
     _assert(groups.get("Unknown / not provided") == 1, "Unknown taxonomy count failed")
 
 
-def run_self_test(verbose: bool = True) -> bool:
+def run_self_test_checks() -> List[SelfTestResult]:
+    """Run every self-test check and return the results in order (what ``run_self_test`` prints)."""
     tests = [
         ("sequence_validation", _test_sequence_validation),
         ("type_inference", _test_type_inference),
@@ -835,6 +836,12 @@ def run_self_test(verbose: bool = True) -> bool:
             results.append(SelfTestResult(name, True))
         except Exception as exc:
             results.append(SelfTestResult(name, False, str(exc)))
+
+    return results
+
+
+def run_self_test(verbose: bool = True) -> bool:
+    results = run_self_test_checks()
 
     if verbose:
         print(header_text('BLAST self-test'))

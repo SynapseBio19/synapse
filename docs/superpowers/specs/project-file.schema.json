@@ -53,6 +53,28 @@
             },
             "epoch": { "type": "integer", "description": "The record-selection epoch of the session when it was saved. Absent in older files." }
           }
+        },
+        "blast_jobs": {
+          "type": "array",
+          "description": "Optional (files written before BLAST existed have none). The NCBI BLAST searches of the session, in submission order: a search that was submitted keeps its request ID so that a reopened project asks NCBI for it again instead of submitting it twice (NCBI keeps a request ID only for a limited time). The query sequence is not stored here; it is rebuilt from `source` when its SHA-256 still matches.",
+          "items": {
+            "type": "object",
+            "required": ["rid", "state"],
+            "properties": {
+              "rid": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+              "program": { "type": ["string", "null"] },
+              "database": { "type": ["string", "null"] },
+              "query_name": { "type": ["string", "null"] },
+              "query_sha256": { "type": ["string", "null"] },
+              "submitted_at": { "type": ["string", "null"], "description": "ISO 8601 timestamp of the submission; null for a search resumed by its request ID." },
+              "rtoe": { "type": ["integer", "null"], "description": "NCBI's estimated time of execution in seconds." },
+              "state": { "enum": ["WAITING", "DONE", "ERROR", "STOPPED"] },
+              "next_check_at": { "type": ["integer", "null"], "description": "When the next status request is due, in milliseconds since the epoch." },
+              "message": { "type": "string", "description": "The engine's sentence for an ERROR." },
+              "parameters": { "type": ["object", "null"], "description": "evalue, max_target_seqs and word_size of the search." },
+              "source": { "type": ["object", "null"], "description": "Where the query came from: {\"record\": index} or {\"selected_orf\": true}." }
+            }
+          }
         }
       }
     },

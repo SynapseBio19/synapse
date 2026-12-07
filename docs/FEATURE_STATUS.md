@@ -372,7 +372,7 @@ relative to size; the 28 self-tests are the module's own fixtures.
 | 6 | Hit Detail & Alignment | `print_hit_detail`, `alignment_text` | Implemented | Execution-tested | Not applicable | |
 | — | Query coverage | `BlastHSP.query_coverage`, `BlastHit.best_coverage_percent` | Implemented | Execution-tested | **Independently validated** | Union of HSP query intervals / query length (NCBI "Query cover"); 51/51 and 50/51 verified. P0-1 confirmed on real output. |
 | 7 | Evidence Profile | `calculate_evidence_score`, `build_evidence_profile`, `HitEvidence` | Implemented | Execution-tested | Not applicable | Bands gated at E ≤ 1e-3 (`DEFAULT_EVIDENCE_EVALUE_THRESHOLD`, configurable); `NOT_SIGNIFICANT` otherwise. |
-| 8 | Taxonomic Overview | `group_hits_by_taxonomy`, `_taxonomy_source`, `_infer_scientific_name_from_definition` | Implemented | Execution-tested | Not applicable | Definition-line fallback is self-tested. |
+| 8 | Taxonomic Overview | `group_hits_by_taxonomy`, `taxonomy_overview`, `taxonomy_source`, `_infer_scientific_name_from_definition` | Implemented | Execution-tested | Not applicable | Definition-line fallback is self-tested. |
 | 9 | Compare BLAST Runs | `compare_blast_runs`, `BlastComparison` | Implemented | Execution-tested | Not applicable | |
 | 10 | Export Results | `export_json`, `export_csv`, `export_text`, `run_to_dict`, `run_to_json` | Implemented | Execution-tested | Not applicable | |
 | 11 | Full BLAST Report | `build_text_report` | Implemented | **Execution-tested** | Not applicable | Rendered from the real run. |

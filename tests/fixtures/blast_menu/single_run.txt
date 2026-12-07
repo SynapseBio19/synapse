@@ -1,0 +1,148 @@
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         demo
+Query source:          Selected Synapse Sequence
+Query length:          20 nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+RESUME A PREVIOUS SEARCH
+----------------------------------------------------------------------
+Enter the request ID (RID) of a search submitted earlier. Only the RID is sent to NCBI; the query sequence is not transmitted again. NCBI keeps a request ID for a limited time, so an older one may have expired.
+OK: Resumed request RIDA: 0 hit(s) for query_A (20 dna).
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+A second BLAST run is required. Run another search first.
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+TAXONOMIC OVERVIEW
+----------------------------------------------------------------------
+Hits analyzed:         0
+Taxa identified:       0
+Unknown:               0
+
+NOTE: No taxonomy labels were available from this result set.
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------

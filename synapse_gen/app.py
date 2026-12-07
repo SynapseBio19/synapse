@@ -143,14 +143,13 @@ def store_blast_run(pipeline, blast_run):
         return
     from dataclasses import asdict as _asdict
 
+    from analyses.blast import BLAST_LIMITATION
+
     pipeline.store(
         "blast",
         blast_run,
         parameters=_asdict(blast_run.metadata),
-        limitations=[
-            "BLAST hits show sequence similarity; they do "
-            "not prove function, orthology or identity.",
-        ],
+        limitations=[BLAST_LIMITATION],
     )
 
 

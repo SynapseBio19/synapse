@@ -47,6 +47,15 @@ def _is_transient_ncbi_error(error: BaseException) -> bool:
     return isinstance(cause, (URLError, TimeoutError, OSError))
 
 
+def status_ended_message(rid: str, status: str) -> str:
+    """The sentence for a request that NCBI reports as FAILED or UNKNOWN (also read by the web app's job loop)."""
+    return (
+        f"NCBI BLAST request {rid} ended with status {status}. "
+        "NCBI keeps a request ID only for a limited time, so an "
+        "older RID may simply have expired."
+    )
+
+
 # ============================================================================
 # NCBI BLAST API
 # ============================================================================
@@ -297,11 +306,7 @@ class NCBIBlastClient:
             if status == "READY":
                 return
             if status in {"FAILED", "UNKNOWN"}:
-                raise BlastAnalysisError(
-                    f"NCBI BLAST request {rid} ended with status {status}. "
-                    "NCBI keeps a request ID only for a limited time, so an "
-                    "older RID may simply have expired."
-                )
+                raise BlastAnalysisError(status_ended_message(rid, status))
             if time.monotonic() - start >= max_wait:
                 raise BlastAnalysisError(
                     f"BLAST request {rid} exceeded the maximum wait time "

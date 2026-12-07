@@ -13,6 +13,30 @@ export interface VariantStep {
   epoch?: number;
 }
 
+/** The states of a BLAST job; the page's job loop sets them and the engine saves them (`blast_job_update`). */
+export const BLAST_JOB_STATES = ["WAITING", "DONE", "ERROR", "STOPPED"] as const;
+export type BlastJobState = (typeof BLAST_JOB_STATES)[number];
+
+/**
+ * One NCBI BLAST search of the session (the engine's `session.blast_jobs`). A search resumed by its request ID alone
+ * has no program, database, query or parameters (null). `next_check_at` is the time (ms) the next status request is
+ * due, so a reload does not ask NCBI sooner than the loop would have.
+ */
+export interface BlastJob {
+  rid: string;
+  program: string | null;
+  database: string | null;
+  query_name: string | null;
+  query_sha256: string | null;
+  submitted_at: string | null;
+  rtoe: number | null;
+  state: BlastJobState;
+  next_check_at: number | null;
+  message: string;
+  parameters: Record<string, unknown> | null;
+  source: Record<string, unknown> | null;
+}
+
 /** What the engine bridge's session_state returns; the restore state of the session. */
 export interface SessionState {
   records: { filename: string; text: string }[];
@@ -23,6 +47,8 @@ export interface SessionState {
   declared: Record<string, string>;
   /** The Variants workspace as its replay log; absent in files written before it existed. */
   variant_set?: { log: VariantStep[]; epoch?: number };
+  /** The BLAST searches of the session; absent in files written before BLAST existed. */
+  blast_jobs?: BlastJob[];
 }
 
 export interface ResultMeta {
@@ -44,6 +70,7 @@ export interface ProjectFile {
     params: Record<string, unknown>;
     declared: Record<string, string>;
     variant_set?: { log: VariantStep[]; epoch?: number };
+    blast_jobs?: BlastJob[];
   };
   results: ResultMeta[];
 }
@@ -86,6 +113,7 @@ export async function buildProjectFile(state: SessionState, meta: ProjectMeta): 
       params: state.params,
       declared: state.declared,
       ...(state.variant_set === undefined ? {} : { variant_set: state.variant_set }),
+      ...(state.blast_jobs === undefined ? {} : { blast_jobs: state.blast_jobs }),
     },
     results: meta.results ?? [],
   };
@@ -181,6 +209,24 @@ export async function parseProjectFile(
     // `epoch` tells the replay which record selection the steps ran in; older files have none.
     variantSet = { log: set.log as VariantStep[], ...(Number.isInteger(set.epoch) ? { epoch: set.epoch as number } : {}) };
   }
+  // Optional: files written before BLAST existed have no blast_jobs. A job needs its request ID and a known state.
+  let blastJobs: BlastJob[] | undefined;
+  if (session.blast_jobs !== undefined) {
+    const jobs = session.blast_jobs;
+    if (
+      !Array.isArray(jobs) ||
+      !jobs.every(
+        (job) =>
+          isObject(job) &&
+          typeof job.rid === "string" &&
+          /^[A-Za-z0-9_-]+$/.test(job.rid) &&
+          (BLAST_JOB_STATES as readonly unknown[]).includes(job.state),
+      )
+    ) {
+      throw damaged("session.blast_jobs");
+    }
+    blastJobs = jobs as BlastJob[];
+  }
   return {
     state: {
       records,
@@ -189,6 +235,7 @@ export async function parseProjectFile(
       params: session.params,
       declared: session.declared as Record<string, string>,
       ...(variantSet === undefined ? {} : { variant_set: variantSet }),
+      ...(blastJobs === undefined ? {} : { blast_jobs: blastJobs }),
     },
     notices,
   };

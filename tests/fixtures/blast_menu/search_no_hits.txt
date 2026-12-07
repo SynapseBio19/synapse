@@ -1,0 +1,123 @@
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         demo
+Query source:          Selected Synapse Sequence
+Query length:          20 nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+QUERY SOURCE
+[1] Selected Synapse Sequence
+[2] Load FASTA File
+
+[0] Cancel
+----------------------------------------------------------------------
+
+SEARCH ENGINE
+[1] Local BLAST+
+[2] NCBI BLAST
+
+[0] Cancel
+----------------------------------------------------------------------
+
+BLAST PROGRAM
+[1] BLASTN - Nucleotide query against a nucleotide database.
+[2] BLASTX - Six-frame translated nucleotide query against protein.
+[3] TBLASTX - Translated nucleotide query against translated nucleotide sequences.
+
+[0] Cancel
+----------------------------------------------------------------------
+
+NCBI REMOTE DATABASE
+[1] core_nt - NCBI core nucleotide collection (NCBI's default since 2024).
+[2] nt - NCBI nucleotide collection.
+[3] refseq_rna - NCBI RefSeq RNA collection.
+[4] refseq_genomic - NCBI RefSeq genomic collection.
+
+[0] Cancel
+----------------------------------------------------------------------
+
+PRIVACY NOTICE
+----------------------------------------------------------------------
+The query sequence will be sent to NCBI (blast.ncbi.nlm.nih.gov) and processed on NCBI servers. Do not submit confidential or unpublished sequences unless this is acceptable.
+
+Submitting BLAST search to NCBI...
+The search may take several seconds or longer.
+
+OK: BLAST search completed.
+
+======================================================================
+BLAST RESULT SUMMARY
+======================================================================
+Query:                 query_A
+Type:                  DNA
+Length:                20
+Program:               blastn
+Database:              nt
+RID:                   RIDS
+Hits:                  0
+Significant hits:      0
+----------------------------------------------------------------------
+Rank  Accession         Identity  Coverage  E-value    Bit score
+----------------------------------------------------------------------
+
+NOTE: No hits were returned. This is a valid BLAST result; it does not indicate that the query is biologically irrelevant.
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         demo
+Query source:          Selected Synapse Sequence
+Query length:          20 nt
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------

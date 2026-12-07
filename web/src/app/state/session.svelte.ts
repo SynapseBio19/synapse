@@ -313,6 +313,8 @@ export class Session {
   onFirstLoad: ((record: RecordInfo) => void) | null = null;
   /** Called with the engine's session state after every successful load, selection or run (the autosave). */
   onState: ((state: SessionState) => void) | null = null;
+  /** Called after a saved session (the autosave or a project file) was restored, so a module re-arms its timers. */
+  restoredHooks: (() => void)[] = [];
 
   private client: SessionClient | null;
   private pending = $state(0);
@@ -718,6 +720,19 @@ export class Session {
       this.report(error);
       return { value: null, cancelled: (error as { kind?: string } | undefined)?.kind === "cancelled" };
     }
+  }
+
+  /**
+   * One engine call whose failure the caller handles itself (no notice): the BLAST job loop shows the engine's
+   * sentence on the job. A call that changes what the session saves (`changes`) is followed by the new session state
+   * for the autosave and the restore path. Rejects with the engine's error (`kind` "cancelled" after a cancel).
+   */
+  async rawCall<T>(fn: string, args: object = {}, changes = false): Promise<T> {
+    const client = this.requireClient();
+    if (!client) throw new Error("The engine is not available.");
+    const value = await this.call<T>(client, fn, args);
+    if (changes) await this.syncRestoreState();
+    return value;
   }
 
   /** The ORF search parameters the engine has stored (the last search, or a restored session's); {} if none. */
@@ -1159,6 +1174,7 @@ export class Session {
       for (const text of restored.warnings ?? []) this.addNotice({ level: "warning", text });
       if (this.selected) this.presentType(this.selected);
       await this.syncRestoreState();
+      for (const hook of this.restoredHooks) hook();
       await this.autoRun();
       return true;
     } catch (error) {
@@ -1170,6 +1186,7 @@ export class Session {
       client.setRestoreState(undefined);
       // Whatever the failed restore left in the engine goes too.
       await this.call(client, "restore", { state: { records: [], selected_record: null, selected_orf_key: null, params: {}, declared: {} } }).catch(() => undefined);
+      for (const hook of this.restoredHooks) hook();
       this.addNotice({
         level: "error",
         text: `The saved session could not be restored: ${messageOf(error)} Synapse starts with an empty session.`,

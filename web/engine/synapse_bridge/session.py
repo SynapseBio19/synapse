@@ -58,6 +58,10 @@ class Session:
     # Counts every record selection (`_select_record` builds a new pipeline each time). A variant step is logged with
     # the epoch it ran in, so a replay maps and stores only what the live pipeline of the same epoch still holds.
     selection_epoch: int = 0
+    # The NCBI BLAST jobs of the session (modules_blast.py): `{rid, program, database, query_name, query_sha256,
+    # submitted_at, rtoe, state, next_check_at, message, parameters, source}`, JSON-safe, in submission order. They
+    # belong to the session, not to a record, and are saved and restored with it.
+    blast_jobs: list = field(default_factory=list)
 
 
 session = Session()
@@ -451,6 +455,7 @@ def session_state() -> dict:
         "params": to_jsonable(session.params),
         "declared": {str(index): declared for index, declared in session.declared.items()},
         "variant_set": {"log": list(session.variant_set["log"]), "epoch": session.selection_epoch},
+        "blast_jobs": [dict(job) for job in session.blast_jobs],
     }
 
 
@@ -491,6 +496,9 @@ def restore(state: dict) -> dict:
     if isinstance(saved.get("epoch"), int) and not isinstance(saved.get("epoch"), bool):
         session.selection_epoch = saved["epoch"]
     warnings.extend(modules_variant.replay(saved.get("log")))
+    from . import modules_blast
+
+    session.blast_jobs = modules_blast.restored_jobs(state.get("blast_jobs"), warnings)
     return {
         # Taken after the declarations, so a declared type is part of the record infos.
         "records": [_record_info(index, record) for index, record in enumerate(session.records)],

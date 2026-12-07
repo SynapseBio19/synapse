@@ -1,0 +1,494 @@
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         demo
+Query source:          Selected Synapse Sequence
+Query length:          20 nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+RESUME A PREVIOUS SEARCH
+----------------------------------------------------------------------
+Enter the request ID (RID) of a search submitted earlier. Only the RID is sent to NCBI; the query sequence is not transmitted again. NCBI keeps a request ID for a limited time, so an older one may have expired.
+OK: Resumed request RIDB: 3 hit(s) for query_B (20 dna).
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_B
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+RESUME A PREVIOUS SEARCH
+----------------------------------------------------------------------
+Enter the request ID (RID) of a search submitted earlier. Only the RID is sent to NCBI; the query sequence is not transmitted again. NCBI keeps a request ID for a limited time, so an older one may have expired.
+OK: Resumed request RIDA: 5 hit(s) for query_A (20 dna).
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+======================================================================
+BLAST RESULT SUMMARY
+======================================================================
+Query:                 query_A
+Type:                  DNA
+Length:                20
+Program:               blastn
+Database:              nt
+RID:                   RIDA
+Hits:                  5
+Significant hits:      4
+----------------------------------------------------------------------
+Rank  Accession         Identity  Coverage  E-value    Bit score
+----------------------------------------------------------------------
+1     TEST001           95.00%    100.00%   1e-25      100.00
+2     NC_000913         95.00%    100.00%   1e-25      90.00
+3     XM_1              95.00%    100.00%   1e-25      80.00
+4     NM_2              95.00%    100.00%   1e-25      70.00
+5     NM_3              0.00%     0.00%     n/a        0.00
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+RANKED HITS
+[1] TEST001 | 95.00% identity | 100.00% coverage
+[2] NC_000913 | 95.00% identity | 100.00% coverage
+[3] XM_1 | 95.00% identity | 100.00% coverage
+[4] NM_2 | 95.00% identity | 100.00% coverage
+[5] NM_3 | 0.00% identity | 0.00% coverage
+
+[0] Cancel
+----------------------------------------------------------------------
+
+======================================================================
+BLAST HIT DETAIL
+======================================================================
+Accession:             TEST001
+Hit ID:                ref|TEST001|
+Definition:            Example reference sequence
+Subject length:        120
+HSPs:                  1
+
+HSP 1: identity=95.00% | coverage=100.00% | E-value=1e-25 | bit score=100.00
+
+Query           1  ATGCGTACGTACGTACGTAC  20      
+                  |||||||||||||||||||
+Subject        10  ATGCGTACGTACGTACGTAT  29
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+EVIDENCE PROFILE
+----------------------------------------------------------------------
+1. TEST001: 97.75/100 | VERY_STRONG_SEQUENCE_EVIDENCE
+    - Evidence profile summarizes sequence-level BLAST output.
+    - It is not a probability, experimental efficacy score or functional annotation.
+    - Bands require E-value <= 0.001 (configurable convention, not a universal threshold).
+2. NC_000913: 97.75/100 | VERY_STRONG_SEQUENCE_EVIDENCE
+    - Evidence profile summarizes sequence-level BLAST output.
+    - It is not a probability, experimental efficacy score or functional annotation.
+    - Bands require E-value <= 0.001 (configurable convention, not a universal threshold).
+3. XM_1: 97.75/100 | VERY_STRONG_SEQUENCE_EVIDENCE
+    - Evidence profile summarizes sequence-level BLAST output.
+    - It is not a probability, experimental efficacy score or functional annotation.
+    - Bands require E-value <= 0.001 (configurable convention, not a universal threshold).
+4. NM_2: 97.75/100 | VERY_STRONG_SEQUENCE_EVIDENCE
+    - Evidence profile summarizes sequence-level BLAST output.
+    - It is not a probability, experimental efficacy score or functional annotation.
+    - Bands require E-value <= 0.001 (configurable convention, not a universal threshold).
+5. NM_3: 0.00/100 | NO_ALIGNMENT
+    - No HSP was returned for this hit.
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+
+TAXONOMIC OVERVIEW
+----------------------------------------------------------------------
+Hits analyzed:         5
+Taxa identified:       3
+Unknown:               2
+
+Taxon / organism                         Hits
+----------------------------------------------------------------------
+Unknown / not provided                   2
+Escherichia coli                         1
+Homo sapiens                             1
+Nicrophorus vespilloides                 1
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+A second BLAST run is required. Run another search first.
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------
+======================================================================
+SYNAPSE BLAST REPORT
+======================================================================
+Query:                 query_A
+Query type:            DNA
+Query length:          20
+Query source:          Selected Synapse Sequence
+Feature type:          sequence
+Program:               blastn
+Database:              nt
+RID:                   RIDA
+Hits:                  5
+Significant hits:      4
+
+TOP HITS
+----------------------------------------------------------------------
+[1] TEST001
+    Definition: Example reference sequence
+    Identity:   95.00%
+    Coverage:   100.00%
+    E-value:    1e-25
+    Bit score:  100.00
+
+[2] NC_000913
+    Definition: Escherichia coli str. K-12
+    Identity:   95.00%
+    Coverage:   100.00%
+    E-value:    1e-25
+    Bit score:  90.00
+
+[3] XM_1
+    Definition: PREDICTED: Nicrophorus vespilloides protein UBASH3A homolog
+    Identity:   95.00%
+    Coverage:   100.00%
+    E-value:    1e-25
+    Bit score:  80.00
+
+[4] NM_2
+    Definition: Example mRNA
+    Identity:   95.00%
+    Coverage:   100.00%
+    E-value:    1e-25
+    Bit score:  70.00
+
+[5] NM_3
+    Definition: No alignment kept
+    Identity:   0.00%
+    Coverage:   0.00%
+    E-value:    n/a
+    Bit score:  0.00
+
+SCIENTIFIC INTERPRETATION NOTES
+----------------------------------------------------------------------
+- BLAST reports local sequence similarity and statistical significance.
+- A high-scoring hit does not by itself prove biological identity or function.
+- Interpretation depends on database composition, search parameters and query context.
+
+RUN METADATA
+----------------------------------------------------------------------
+{
+  "rid": "RIDA",
+  "submitted_at_utc": "2026-01-01T00:00:00+00:00",
+  "completed_at_utc": "2026-01-01T00:05:00+00:00",
+  "program": "blastn",
+  "database": "nt",
+  "database_type": "nucleotide",
+  "query_name": "query_A",
+  "query_length": 20,
+  "query_source": "Selected Synapse Sequence",
+  "parameters": {
+    "program": "blastn",
+    "database": "nt",
+    "evalue": 10.0,
+    "max_target_seqs": 50,
+    "word_size": null,
+    "gap_open": null,
+    "gap_extend": null,
+    "matrix": null,
+    "filter_query": null,
+    "num_threads": null,
+    "task": null,
+    "tool": "Synapse",
+    "email": ""
+  },
+  "ncbi_status": "READY",
+  "ncbi_version": "BLASTN 2.17.0+",
+  "ncbi_database_reported": "nt",
+  "warnings": [],
+  "engine": "NCBI Remote",
+  "local_database_path": null,
+  "reported_parameters": {
+    "expect": "10"
+  },
+  "database_details": {
+    "reported_name": "nt",
+    "sequence_count": 1000,
+    "total_length": 1000000,
+    "note": "BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs."
+  }
+}
+
+======================================================================
+BLAST SEARCH
+======================================================================
+Query context:         query_A
+Query source:          Selected Synapse Sequence
+Query length:          20 dna
+Last engine:           NCBI Remote
+Last database:         nt
+
+SEARCH
+[1] Run BLAST Search
+[2] Resume Search by Request ID (RID)
+[3] Search Configuration
+[4] BLAST Database Manager
+
+RESULT ANALYSIS
+[5] Result Summary
+[6] Hit Detail & Alignment
+[7] Evidence Profile
+[8] Taxonomic Overview
+[9] Compare BLAST Runs
+
+OUTPUT
+[10] Export Results
+[11] Full BLAST Report
+
+SYSTEM
+[12] BLAST Self-Test
+[13] Supported Programs & Databases
+[14] Database Status
+
+[0] Back
+----------------------------------------------------------------------

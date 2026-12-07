@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 from analyses._literature.export import export_results
+from analyses import blast as B
 from analyses._literature.models import LiteratureArticle, LiteratureQuery, LiteratureSearchRun
 from core import api
 
@@ -60,6 +61,51 @@ class ExportLiteratureTest(unittest.TestCase):
 
     def test_exported_in_all(self):
         self.assertIn("export_literature", api.__all__)
+
+
+def blast_run() -> B.BlastRun:
+    """A run parsed from the engine's own sample XML (the same document the engine's self-test parses)."""
+    query = B.build_query("ATGCGTACGTACGTACGTAC", name="qé", sequence_type="DNA")
+    return B.parse_blast_xml(B.SAMPLE_XML, query=query, rid="RID1", parameters=B.BlastParameters(),
+                             submitted_at="2026-01-01T00:00:00+00:00", completed_at="2026-01-01T00:05:00+00:00")
+
+
+def written_blast(run: B.BlastRun, suffix: str) -> bytes:
+    writers = {"json": B.export_json, "csv": B.export_csv, "txt": B.export_text}
+    with tempfile.TemporaryDirectory() as folder:
+        return Path(writers[suffix](run, Path(folder) / f"out.{suffix}")).read_bytes()
+
+
+class ExportBlastTest(unittest.TestCase):
+    def test_equals_the_engine_file_text_for_all_three_formats(self):
+        run = blast_run()
+        for fmt in ("json", "csv", "txt"):
+            with self.subTest(fmt=fmt):
+                data = written_blast(run, fmt)
+                if fmt == "json":
+                    data = data.replace(b"\r\n", b"\n")
+                self.assertEqual(api.export_blast(run, fmt), data.decode("utf-8"))
+
+    def test_json_and_txt_are_the_engines_own_texts(self):
+        run = blast_run()
+        self.assertEqual(api.export_blast(run, "json"), B.run_to_json(run))
+        self.assertEqual(api.export_blast(run, "txt"), B.build_text_report(run))
+
+    def test_csv_keeps_the_byte_order_mark_and_crlf(self):
+        text = api.export_blast(blast_run(), "csv")
+        self.assertTrue(text.startswith("﻿rank,accession"))
+        self.assertIn("\r\n", text)
+
+    def test_unknown_format_is_refused(self):
+        for fmt in ("xml", "", "CSV", "../x"):
+            with self.subTest(fmt=fmt):
+                with self.assertRaisesRegex(ValueError, "Supported BLAST export formats: json, csv, txt"):
+                    api.export_blast(blast_run(), fmt)
+        with self.assertRaisesRegex(ValueError, "Supported BLAST export formats: json, csv, txt"):
+            api.export_blast(blast_run(), None)  # type: ignore[arg-type]
+
+    def test_exported_in_all(self):
+        self.assertIn("export_blast", api.__all__)
 
 
 if __name__ == "__main__":
