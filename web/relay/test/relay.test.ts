@@ -6,7 +6,7 @@ import { MemoryGate, NcbiGateObject } from "../src/gate";
 import { handle, type Env } from "../src/handler";
 
 const ORIGIN = "https://synapse.test";
-const ENV: Env = { NCBI_URL: "https://ncbi.test/Blast.cgi", TOOL: "synapse-test", EMAIL: "", ALLOWED_ORIGINS: `${ORIGIN}, https://other.test` };
+const ENV: Env = { NCBI_URL: "https://ncbi.test/Blast.cgi", TOOL: "synapse-test", EMAIL: "", ALLOWED_ORIGINS: `${ORIGIN}, https://synapse-gen.com` };
 const SEQUENCE = "ACGTACGTTTGACCA";
 
 type Seen = { url: string; method: string; body: string };
@@ -43,6 +43,25 @@ describe("relay rules", () => {
     expect([wrong.status, none.status]).toEqual([403, 403]);
     expect(wrong.headers.get("Access-Control-Allow-Origin")).toBeNull();
     expect(seen).toEqual([]);
+  });
+
+  it("accepts the real origin and localhost or 127.0.0.1 with a port, and rejects look-alikes", async () => {
+    const { seen, call } = setup();
+    const ask = (origin: string) => call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=XML", { headers: { Origin: origin } }));
+    for (const good of ["https://synapse-gen.com", "http://localhost:4321", "http://127.0.0.1:8080", "http://localhost:1"]) {
+      expect((await ask(good)).status, good).toBe(200);
+    }
+    const sent = seen.length;
+    for (const bad of [
+      "https://synapse-gen.com.evil.com", "http://localhost.evil.com", "https://xsynapse-gen.com", "http://localhost", "http://127.0.0.1",
+      "https://localhost:4321", "http://localhost:4321.evil.com", "http://localhost:123456", "http://evil.com/http://localhost:4321", "http://localhost:4321/",
+    ]) {
+      const refused = await ask(bad);
+      expect(refused.status, bad).toBe(403);
+      expect(refused.headers.get("Vary")).toBe("Origin");
+      expect(refused.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    }
+    expect(seen.length).toBe(sent);
   });
 
   it("answers a preflight with CORS headers for an allowed origin", async () => {
@@ -87,6 +106,97 @@ describe("relay rules", () => {
     const exact = await call(put({ QUERY: "A".repeat(99_000) }));
     expect(exact.status).toBe(200);
     expect(seen).toHaveLength(1);
+  });
+
+  it("applies the status rule to every Get that is not a result fetch", async () => {
+    const { seen, call, advance } = setup(() => new Response("\n\tStatus=WAITING\n"));
+    const plain = () => call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X", { headers: { Origin: ORIGIN } }));
+    expect((await plain()).status).toBe(200);
+    advance(5_000);
+    expect((await plain()).status).toBe(429);
+    const other = () => call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_OBJECT=Alignment", { headers: { Origin: ORIGIN } }));
+    expect((await other()).status).toBe(429);
+    expect(seen).toHaveLength(1);
+    // A result fetch (FORMAT_TYPE, no SearchInfo) is not a status request.
+    const result = () => call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=XML", { headers: { Origin: ORIGIN } }));
+    expect((await result()).status).toBe(200);
+    expect((await result()).status).toBe(200);
+    // SearchInfo together with FORMAT_TYPE is still a status request.
+    const both = await call(new Request("https://relay.test/Blast.cgi?CMD=Get&RID=X&FORMAT_TYPE=XML&FORMAT_OBJECT=SearchInfo", { headers: { Origin: ORIGIN } }));
+    expect(both.status).toBe(429);
+  });
+
+  it("rejects a duplicate CMD, RID, FORMAT_OBJECT or FORMAT_TYPE with 400, in the query and the body", async () => {
+    const { seen, call } = setup();
+    const get = (query: string) => call(new Request(`https://relay.test/Blast.cgi?${query}`, { headers: { Origin: ORIGIN } }));
+    expect((await get("CMD=Get&CMD=Put")).status).toBe(400);
+    expect((await get("CMD=Get&RID=A&RID=B")).status).toBe(400);
+    expect((await get("CMD=Get&RID=A&FORMAT_OBJECT=SearchInfo&FORMAT_OBJECT=Other")).status).toBe(400);
+    expect((await get("CMD=Get&RID=A&FORMAT_TYPE=XML&FORMAT_TYPE=Text")).status).toBe(400);
+    const post = (body: string, query = "") => call(new Request(`https://relay.test/Blast.cgi${query}`, { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/x-www-form-urlencoded" }, body }));
+    expect((await post("CMD=Put&CMD=Get&QUERY=ACGT")).status).toBe(400);
+    expect((await post("CMD=Put&QUERY=ACGT", "?CMD=Get")).status).toBe(400);
+    expect(seen).toEqual([]);
+  });
+
+  it("validates the RID", async () => {
+    const { seen, call } = setup();
+    const get = (rid: string) => call(new Request(`https://relay.test/Blast.cgi?CMD=Get&RID=${rid}&FORMAT_TYPE=XML`, { headers: { Origin: ORIGIN } }));
+    expect((await get("A".repeat(2048))).status).toBe(400);
+    expect((await get("A".repeat(41))).status).toBe(400);
+    expect((await get("A%26CMD%3DPut")).status).toBe(400);
+    expect((await get("")).status).toBe(400);
+    expect((await call(new Request("https://relay.test/Blast.cgi?CMD=Get&FORMAT_TYPE=XML", { headers: { Origin: ORIGIN } }))).status).toBe(400);
+    expect(seen).toEqual([]);
+    expect((await get("A".repeat(40))).status).toBe(200);
+    expect((await get("HDHFY8D5014_a-B")).status).toBe(200);
+  });
+
+  it("reads the body as a stream and stops at 100 kB, with or without a Content-Length", async () => {
+    const make = (bytes: number, headers: Record<string, string> = {}, chunk = 10_000) => {
+      let left = bytes;
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (left <= 0) return controller.close();
+          const size = Math.min(chunk, left);
+          left -= size;
+          controller.enqueue(new TextEncoder().encode("A".repeat(size)));
+        },
+      });
+      return new Request("https://relay.test/Blast.cgi", {
+        method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/x-www-form-urlencoded", ...headers }, body: stream, duplex: "half",
+      } as RequestInit);
+    };
+    const prefix = "CMD=Put&QUERY=";
+    const { seen, call, advance } = setup();
+    expect((await call(make(100_000 - 0, {}))).status).toBe(400); // exactly 100,000 bytes of "AAAA": accepted by the size rule, no CMD here
+    const body = (bytes: number) => prefix + "A".repeat(bytes - prefix.length);
+    const plain = (bytes: number, headers: Record<string, string> = {}) => new Request("https://relay.test/Blast.cgi", {
+      method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/x-www-form-urlencoded", ...headers }, body: body(bytes),
+    });
+    expect((await call(plain(100_000))).status).toBe(200);
+    advance(11_000);
+    expect((await call(plain(100_001))).status).toBe(413);
+    expect((await call(make(500_000))).status).toBe(413);
+    expect((await call(make(500_000, { "Content-Length": "10" }))).status).toBe(413);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("answers two simultaneous submissions with one success and one 429", async () => {
+    const { seen, call } = setup();
+    const results = await Promise.all([call(put()), call(put())]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 429]);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("marks responses nosniff", async () => {
+    const { call } = setup();
+    for (const response of [
+      await call(put()),
+      await call(put()),
+      await call(new Request("https://relay.test/Blast.cgi", { headers: { Origin: "https://evil.test" } })),
+      await call(new Request("https://relay.test/Blast.cgi", { method: "OPTIONS", headers: { Origin: ORIGIN } })),
+    ]) expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
   });
 
   it("sets TOOL to the configured value and replaces the client's", async () => {

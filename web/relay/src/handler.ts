@@ -11,8 +11,42 @@ export type Log = (line: string) => void;
 export const MAX_BODY_BYTES = 100_000;
 const PATH = "/Blast.cgi";
 
+const BASE_HEADERS = { "X-Content-Type-Options": "nosniff", Vary: "Origin" };
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/;
+const RID_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
+/** Parameters the relay decides on; each may appear once only. */
+const GUARDED = ["CMD", "RID", "FORMAT_OBJECT", "FORMAT_TYPE"];
+
+/** The configured origins exactly, or http://localhost / http://127.0.0.1 with a port (for development). */
+function originAllowed(origin: string | null, configured: string): origin is string {
+  if (!origin) return false;
+  return LOCAL_ORIGIN.test(origin) || configured.split(",").map((item) => item.trim()).filter(Boolean).includes(origin);
+}
+
+/** Reads a request body, stopping as soon as it passes the limit; null when it is too large. */
+async function readLimited(request: Request): Promise<Uint8Array | null> {
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) { body.set(part, offset); offset += part.byteLength; }
+  return body;
+}
+
 function reply(status: number, text: string, origin: string | null, extra: Record<string, string> = {}): Response {
-  const headers: Record<string, string> = { "Content-Type": "text/plain; charset=utf-8", ...extra };
+  const headers: Record<string, string> = { ...BASE_HEADERS, "Content-Type": "text/plain; charset=utf-8", ...extra };
   if (origin) Object.assign(headers, corsHeaders(origin));
   return new Response(text, { status, headers });
 }
@@ -23,7 +57,7 @@ function corsHeaders(origin: string): Record<string, string> {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Expose-Headers": "Retry-After",
-    Vary: "Origin",
+    ...BASE_HEADERS,
   };
 }
 
@@ -45,8 +79,7 @@ export async function handle(
 
 async function route(request: Request, env: Env, gate: Gate, now: () => number, fetchImpl: typeof fetch): Promise<Response> {
   const origin = request.headers.get("Origin");
-  const allowed = env.ALLOWED_ORIGINS.split(",").map((item) => item.trim()).filter(Boolean);
-  if (!origin || !allowed.includes(origin)) return reply(403, "Origin not allowed.", null);
+  if (!originAllowed(origin, env.ALLOWED_ORIGINS)) return reply(403, "Origin not allowed.", null);
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...corsHeaders(origin), "Access-Control-Max-Age": "86400" } });
   if (new URL(request.url).pathname !== PATH) return reply(404, "Not found.", origin);
@@ -56,13 +89,17 @@ async function route(request: Request, env: Env, gate: Gate, now: () => number, 
   const overClient = await gate.client(ip, now());
   if (overClient) return limited(origin, overClient.retryAfter, "requests");
 
-  const params = new URLSearchParams(new URL(request.url).search);
+  const pairs: [string, string][] = [...new URL(request.url).searchParams];
   if (request.method === "POST") {
     if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) return reply(413, "Request too large.", origin);
-    const body = new Uint8Array(await request.arrayBuffer());
-    if (body.byteLength > MAX_BODY_BYTES) return reply(413, "Request too large.", origin);
-    for (const [name, value] of new URLSearchParams(new TextDecoder().decode(body))) params.set(name, value);
+    const body = await readLimited(request);
+    if (body === null) return reply(413, "Request too large.", origin);
+    pairs.push(...new URLSearchParams(new TextDecoder().decode(body)));
   }
+  for (const name of GUARDED) {
+    if (pairs.filter(([key]) => key === name).length > 1) return reply(400, `${name} may appear only once.`, origin);
+  }
+  const params = new URLSearchParams(pairs);
 
   const command = params.get("CMD");
   if (command !== "Put" && command !== "Get") return reply(400, "CMD must be Put or Get.", origin);
@@ -71,17 +108,22 @@ async function route(request: Request, env: Env, gate: Gate, now: () => number, 
   if (command === "Put") {
     const wait = await gate.submission(now());
     if (wait) return limited(origin, wait.retryAfter, "submissions");
-  } else if (params.get("FORMAT_OBJECT") === "SearchInfo") {
+  } else {
     rid = params.get("RID");
-    if (!rid) return reply(400, "RID is required.", origin);
-    const decision = await gate.status(rid, now());
-    if (decision.kind === "cached") {
-      return new Response(`\n\tStatus=${decision.status}\n`, {
-        status: 200,
-        headers: { "Content-Type": "text/html; charset=UTF-8", "X-Relay-Cache": "terminal-status", ...corsHeaders(origin) },
-      });
+    if (rid === null || !RID_PATTERN.test(rid)) return reply(400, "RID is missing or invalid.", origin);
+    // Only a plain result fetch (FORMAT_TYPE, no SearchInfo) skips the status rule; everything else is a status request.
+    const resultFetch = params.has("FORMAT_TYPE") && params.get("FORMAT_OBJECT") !== "SearchInfo";
+    if (resultFetch) rid = null;
+    else {
+      const decision = await gate.status(rid, now());
+      if (decision.kind === "cached") {
+        return new Response(`\n\tStatus=${decision.status}\n`, {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=UTF-8", "X-Relay-Cache": "terminal-status", ...corsHeaders(origin) },
+        });
+      }
+      if (decision.kind === "limited") return limited(origin, decision.retryAfter, "status requests");
     }
-    if (decision.kind === "limited") return limited(origin, decision.retryAfter, "status requests");
   }
 
   params.set("TOOL", env.TOOL);

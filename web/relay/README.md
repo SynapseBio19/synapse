@@ -15,9 +15,12 @@ paths `404`, other methods `405`, a `CMD` other than `Put`/`Get` `400`, bodies o
 ## What the relay stores and logs
 
 - Stored: rate-limit timestamps (last submission; last status request per RID; per-client request times, keyed by a
-  short one-way hash of the address and dropped after a minute) and terminal statuses by RID (dropped after an hour).
-- Never stored or logged: the sequence, any request or response body, the query string. The log has one line per
-  request: method, path, status code.
+  short one-way hash of the address, i.e. pseudonymised, not anonymous, and dropped after a minute) and terminal statuses by RID (dropped after an hour).
+- Never stored or logged: the sequence, any request or response body, the query string. The relay's own log hook
+  receives one line per request (method, path, status code); the Node dev server prints it, the Worker passes none, and
+  `wrangler.toml` turns Cloudflare's persisted logs and invocation logs off (`[observability]`). If you switch logging
+  on later, keep it free of bodies and query strings. The settings follow Cloudflare's documented wrangler options;
+  they were not verified by a deploy.
 
 ## Development
 
@@ -28,7 +31,8 @@ From `web/`: `npm run relay:dev -- <port> <NCBI Blast.cgi URL>` starts the Node 
 
 1. Create a Cloudflare account (the free plan is enough).
 2. In `web/relay`: `npx wrangler login`.
-3. Edit `ALLOWED_ORIGINS` in `wrangler.toml` to the site's origin.
+3. `ALLOWED_ORIGINS` in `wrangler.toml` is already `https://synapse-gen.com`; nothing to change. (The relay also accepts
+   `http://localhost:<port>` and `http://127.0.0.1:<port>`, for development.)
 4. `npx wrangler secret put EMAIL` and enter the project's contact e-mail (it is never written to a file).
 5. `npx wrangler deploy`. Wrangler prints the Worker's URL.
 6. Put that URL, ending in `/Blast.cgi`, into `PUBLIC_BLAST_RELAY_URL` for the site build.

@@ -7,8 +7,15 @@ compatibility_date = "2026-11-01"
 [vars]
 NCBI_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 TOOL = "synapse"
-# Comma-separated origins of the page that may use the relay.
-ALLOWED_ORIGINS = "https://synapse.example"
+# Comma-separated origins of the page that may use the relay (http://localhost:<port> and http://127.0.0.1:<port> are always accepted, for development).
+ALLOWED_ORIGINS = "https://synapse-gen.com"
+
+# Nothing is logged by the platform either: no persisted logs, no invocation logs.
+[observability]
+enabled = false
+
+[observability.logs]
+invocation_logs = false
 
 [[durable_objects.bindings]]
 name = "GATE"

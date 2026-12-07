@@ -15,6 +15,15 @@ const env = { NCBI_URL: ncbiUrl, TOOL: "synapse-dev", EMAIL: process.env.RELAY_E
 const gate = new MemoryGate();
 
 const server = createServer(async (req, res) => {
+  try {
+    await serve(req, res);
+  } catch {
+    if (!res.headersSent) res.writeHead(500, { "Content-Type": "text/plain" });
+    res.end("Relay error.");
+  }
+});
+
+async function serve(req, res) {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(name, value);
   headers.set("CF-Connecting-IP", req.socket.remoteAddress ?? "unknown");
@@ -23,6 +32,6 @@ const server = createServer(async (req, res) => {
   const response = await handle(request, env, gate, () => Date.now(), fetch, (line) => console.log(line));
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(Buffer.from(await response.arrayBuffer()));
-});
+}
 
 server.listen(Number(portArg), "127.0.0.1", () => console.log(`relay listening on ${server.address().port}`));

@@ -56,9 +56,30 @@ async function tag(ip: string): Promise<string> {
 /** The gate logic, written once over a `Store`. */
 export class StoreGate implements Gate {
   private readonly store: Store;
+  private tail: Promise<unknown> = Promise.resolve();
   constructor(store: Store) { this.store = store; }
 
-  async client(ip: string, now: number): Promise<{ retryAfter: number } | null> {
+  /** Runs calls one after the other, so each check-and-set is atomic. */
+  private serial<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.tail.then(work, work);
+    this.tail = result.catch(() => undefined);
+    return result;
+  }
+
+  client(ip: string, now: number): Promise<{ retryAfter: number } | null> {
+    return this.serial(() => this.clientNow(ip, now));
+  }
+  submission(now: number): Promise<{ retryAfter: number } | null> {
+    return this.serial(() => this.submissionNow(now));
+  }
+  status(rid: string, now: number): Promise<StatusDecision> {
+    return this.serial(() => this.statusNow(rid, now));
+  }
+  terminal(rid: string, status: string, now: number): Promise<void> {
+    return this.serial(() => this.terminalNow(rid, status, now));
+  }
+
+  private async clientNow(ip: string, now: number): Promise<{ retryAfter: number } | null> {
     await this.prune(now);
     const key = `ip:${await tag(ip)}`;
     const stamps = ((await this.store.get(key)) as number[] | undefined ?? []).filter((t) => now - t < CLIENT_WINDOW_MS);
@@ -71,14 +92,14 @@ export class StoreGate implements Gate {
     return null;
   }
 
-  async submission(now: number): Promise<{ retryAfter: number } | null> {
+  private async submissionNow(now: number): Promise<{ retryAfter: number } | null> {
     const last = (await this.store.get("submission")) as number | undefined;
     if (last !== undefined && now - last < SUBMISSION_GAP_MS) return { retryAfter: seconds(SUBMISSION_GAP_MS - (now - last)) };
     await this.store.put("submission", now);
     return null;
   }
 
-  async status(rid: string, now: number): Promise<StatusDecision> {
+  private async statusNow(rid: string, now: number): Promise<StatusDecision> {
     const terminal = (await this.store.get(`done:${rid}`)) as { status: string; at: number } | undefined;
     if (terminal && now - terminal.at < TERMINAL_TTL_MS) return { kind: "cached", status: terminal.status };
     const last = (await this.store.get(`status:${rid}`)) as number | undefined;
@@ -87,7 +108,7 @@ export class StoreGate implements Gate {
     return { kind: "forward" };
   }
 
-  async terminal(rid: string, status: string, now: number): Promise<void> {
+  private async terminalNow(rid: string, status: string, now: number): Promise<void> {
     await this.store.put(`done:${rid}`, { status, at: now });
   }
 
