@@ -296,7 +296,14 @@ text = export["text"]["first"]
 while len(text) < export["text"]["total"]:
     text += call("text_window", result_id=export["text_result_id"], field="text", start=len(text), length=20000)["text"]
 net_transport.uninstall_transport()
+labels = call("literature_sources_info")["labels"]
+# What the terminal prints for the first article: Python's own str(float) and f"{x:.0%}".
+first_metadata = articles[0]["metadata"]
+completeness = first_metadata.get("metadata_completeness")
 print(json.dumps({
+    "relevance_text": f"{articles[0]['relevance_score']} / 100 ({labels['relevance']})",
+    "completeness_text": None if completeness is None else f"{completeness:.0%} ({labels['completeness']})",
+    "labels": labels,
     "context": context, "message": view["data"]["message"], "titles": [a["title"] for a in articles],
     "scores": [a["relevance_score"] for a in articles], "source_status": run["source_status"], "errors": run["errors"],
     "unique": run["total_results_after_deduplication"], "before": run["total_results_before_deduplication"],

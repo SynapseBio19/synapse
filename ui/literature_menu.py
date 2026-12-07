@@ -23,6 +23,9 @@ from analyses.literature import (  # noqa: F401
     sort_articles,
     self_test,
 )
+from analyses._literature.info import (
+    ARTICLE_LIMITATION, COMPLETENESS_NOTE, FUTURE_DATE_FLAG, FUTURE_PUBLICATION_DATE_FLAG, RELEVANCE_NOTE,
+)
 from ui import style
 from ui.style import minor_rule
 
@@ -43,12 +46,12 @@ def print_results(run: LiteratureSearchRun, limit: int = 10) -> None:
 
     for index, article in enumerate(run.articles[:limit], 1):
 
-        date_flag = " [REVIEW: FUTURE PUBLICATION DATE]" if article.metadata.get("date_validation") == "FUTURE_DATE_REVIEW" else ""
+        date_flag = f" {FUTURE_PUBLICATION_DATE_FLAG}" if article.metadata.get("date_validation") == "FUTURE_DATE_REVIEW" else ""
         print(f"{index}. {article.title}{date_flag}")
 
-        print(f"   Relevance: {article.relevance_score if article.relevance_score is not None else 'N/A'} / 100 (text match; not study quality)")
+        print(f"   Relevance: {article.relevance_score if article.relevance_score is not None else 'N/A'} / 100 ({RELEVANCE_NOTE})")
         if article.metadata.get("metadata_completeness") is not None:
-            print(f"   Metadata completeness: {article.metadata['metadata_completeness']:.0%} (bibliographic fields only)")
+            print(f"   Metadata completeness: {article.metadata['metadata_completeness']:.0%} ({COMPLETENESS_NOTE})")
         missing_core = article.metadata.get("missing_core_metadata", [])
         if missing_core:
             print(f"   Missing metadata: {', '.join(missing_core)}")
@@ -63,7 +66,7 @@ def print_results(run: LiteratureSearchRun, limit: int = 10) -> None:
 
         date_display = article.publication_date or "Not available"
         if article.metadata.get("date_validation") == "FUTURE_DATE_REVIEW":
-            date_display += " [REVIEW: FUTURE DATE]"
+            date_display += f" {FUTURE_DATE_FLAG}"
         print(f"   Journal: {article.journal or 'Not available'} | Date: {date_display}")
 
         print(f"   DOI: {article.doi or 'Not available'} | PMID: {article.pmid or 'Not available'}")
@@ -117,7 +120,7 @@ def print_article_detail(run: LiteratureSearchRun, article_index: int) -> None:
 
     date_display = article.publication_date or "Not available"
     if article.metadata.get("date_validation") == "FUTURE_DATE_REVIEW":
-        date_display += " [REVIEW: FUTURE DATE]"
+        date_display += f" {FUTURE_DATE_FLAG}"
     style.field('Publication date', f"{date_display}")
     if article.metadata.get("date_validation_note"):
         style.warning(f"Date validation: {article.metadata['date_validation_note']}")
@@ -130,9 +133,9 @@ def print_article_detail(run: LiteratureSearchRun, article_index: int) -> None:
 
     style.field('Citation count', f"{article.citation_count if article.citation_count is not None else 'Not available'}")
 
-    style.field('Relevance', f"{article.relevance_score if article.relevance_score is not None else 'Not scored'} / 100 (text match; not study quality)")
+    style.field('Relevance', f"{article.relevance_score if article.relevance_score is not None else 'Not scored'} / 100 ({RELEVANCE_NOTE})")
     if article.metadata.get("metadata_completeness") is not None:
-        style.field('Metadata completeness', f"{article.metadata['metadata_completeness']:.0%} (bibliographic fields only)")
+        style.field('Metadata completeness', f"{article.metadata['metadata_completeness']:.0%} ({COMPLETENESS_NOTE})")
     if article.metadata.get("missing_core_metadata"):
         style.field('Missing core metadata', f"{', '.join(article.metadata['missing_core_metadata'])}")
 
@@ -160,7 +163,7 @@ def print_article_detail(run: LiteratureSearchRun, article_index: int) -> None:
     print(", ".join(_normalize_keywords(article.keywords)) or "Not available")
 
     print()
-    style.note("Scientific limitation: metadata and relevance are not an appraisal of study quality or validity.")
+    style.note(ARTICLE_LIMITATION)
 
 
 def _interactive_menu(context: Optional[dict[str, Any]] = None) -> None:

@@ -12,7 +12,10 @@ import unittest
 from unittest import mock
 
 from analyses._literature.context import build_sequence_literature_context
-from analyses._literature.info import LIMITATION_NOTES, SOURCES_TEXT
+from analyses._literature.info import (
+    ARTICLE_LIMITATION, COMPLETENESS_NOTE, FUTURE_DATE_FLAG, FUTURE_PUBLICATION_DATE_FLAG, LIMITATION_NOTES,
+    RELEVANCE_NOTE, SOURCES_TEXT,
+)
 from core import api
 from core.report import to_jsonable
 from synapse_bridge import net_transport
@@ -239,7 +242,9 @@ class ExportTest(LiteratureCase):
 class SourcesInfoTest(unittest.TestCase):
     def test_is_the_text_the_terminal_prints(self):
         info = call("literature_sources_info")
-        self.assertEqual(info, {"sources": SOURCES_TEXT, "notes": list(LIMITATION_NOTES)})
+        self.assertEqual(info, {"sources": SOURCES_TEXT, "notes": list(LIMITATION_NOTES), "labels": {
+        "relevance": RELEVANCE_NOTE, "completeness": COMPLETENESS_NOTE, "future_date": FUTURE_DATE_FLAG,
+        "future_publication_date": FUTURE_PUBLICATION_DATE_FLAG, "article_limitation": ARTICLE_LIMITATION}})
         self.assertEqual(len(info["notes"]), 3)
 
 

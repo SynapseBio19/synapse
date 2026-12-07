@@ -114,11 +114,16 @@ export async function startStandins(options: StandinOptions = {}): Promise<Stand
   const literatureLog: string[] = [];
   let literatureDelay = 0;
   let literatureFailure: string | null = null;
-  const literature = createServer(async (req, res) => {
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const pause = (ms: number) => new Promise<void>((resolve) => {
+    const timer = setTimeout(() => { timers.delete(timer); resolve(); }, ms);
+    timers.add(timer);
+  });
+  const serveLiterature = async (req: IncomingMessage, res: ServerResponse) => {
     if (req.method === "OPTIONS") return reply(res, 204, "text/plain", "");
     const incoming = new URL(req.url ?? "/", "http://127.0.0.1");
     literatureLog.push(incoming.pathname + incoming.search);
-    if (literatureDelay > 0) await new Promise((resolve) => setTimeout(resolve, literatureDelay));
+    if (literatureDelay > 0) await pause(literatureDelay);
     if (literatureFailure !== null && incoming.pathname.includes(literatureFailure)) {
       return reply(res, 503, "text/plain", "Service unavailable");
     }
@@ -129,6 +134,13 @@ export async function startStandins(options: StandinOptions = {}): Promise<Stand
     const entry = recording.literature[key];
     if (!entry) return reply(res, 404, "text/plain", "No recording for this request.");
     reply(res, entry.status, entry.content_type, fixture(entry.file));
+  };
+  // A request that fails or whose connection was closed during the delay must not become an unhandled rejection.
+  const literature = createServer((req, res) => {
+    serveLiterature(req, res).catch(() => {
+      if (!res.headersSent) reply(res, 500, "text/plain", "Stand-in error.");
+      else res.destroy();
+    });
   });
 
   let calls: NcbiCalls = { log: [], put: 0, status: 0, xml: 0, total: 0 };
@@ -170,7 +182,7 @@ export async function startStandins(options: StandinOptions = {}): Promise<Stand
     throw error;
   }
 
-  const closeServer = (server: Server) => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); });
+  const closeServer = (server: Server) => new Promise<void>((resolve) => { for (const timer of timers) clearTimeout(timer); timers.clear(); server.closeAllConnections(); server.close(() => resolve()); });
   return {
     literatureBase: `http://127.0.0.1:${literaturePort}`,
     ncbiBase: `http://127.0.0.1:${ncbiPort}`,

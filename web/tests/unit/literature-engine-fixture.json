@@ -9,7 +9,14 @@
    "Relevance scores measure query-text matching only; they are not evidence quality.",
    "Source coverage, indexing delay, API availability, and metadata completeness vary.",
    "Abstracts and full text may be unavailable or restricted by copyright/licensing."
-  ]
+  ],
+  "labels": {
+   "relevance": "text match; not study quality",
+   "completeness": "bibliographic fields only",
+   "future_date": "[REVIEW: FUTURE DATE]",
+   "future_publication_date": "[REVIEW: FUTURE PUBLICATION DATE]",
+   "article_limitation": "Scientific limitation: metadata and relevance are not an appraisal of study quality or validity."
+  }
  },
  "search": {
   "parameters": {
@@ -45,9 +52,9 @@
      "sort_by": "relevance",
      "biological_context": {}
     },
-    "run_id": "LIT-20261207T154747-813955Z",
-    "started_at_utc": "2026-12-07T15:47:47.814012+00:00",
-    "completed_at_utc": "2026-12-07T15:47:51.920651+00:00",
+    "run_id": "LIT-20261207T161541-688622Z",
+    "started_at_utc": "2026-12-07T16:15:41.688661+00:00",
+    "completed_at_utc": "2026-12-07T16:15:45.782485+00:00",
     "articles": {
      "total": 13,
      "first": [
@@ -1071,9 +1078,9 @@
      "sort_by": "relevance",
      "biological_context": {}
     },
-    "run_id": "LIT-20261207T154751-949839Z",
-    "started_at_utc": "2026-12-07T15:47:51.949860+00:00",
-    "completed_at_utc": "2026-12-07T15:48:01.313173+00:00",
+    "run_id": "LIT-20261207T161545-805911Z",
+    "started_at_utc": "2026-12-07T16:15:45.805923+00:00",
+    "completed_at_utc": "2026-12-07T16:15:55.185717+00:00",
     "articles": {
      "total": 10,
      "first": [

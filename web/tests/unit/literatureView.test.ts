@@ -150,7 +150,7 @@ describe("nothing is sent before the dialog's confirmation", () => {
   });
 
   it("keeps a query the user typed when the record changes, and offers no search without a query or a source", async () => {
-    const { network } = attach();
+    const { network, analysis } = attach();
     const form = await open();
     const query = within(form).getByLabelText("Search query") as HTMLInputElement;
     const button = within(form).getByRole("button", { name: "Search literature" }) as HTMLButtonElement;
@@ -158,6 +158,12 @@ describe("nothing is sent before the dialog's confirmation", () => {
     expect(button.disabled).toBe(true);
     await fireEvent.input(query, { target: { value: "BRCA1 DNA repair" } });
     expect(button.disabled).toBe(false);
+    // Another record is selected: the suggestion is asked again but the typed query stays.
+    const before = analysis.filter((c) => c.fn === "literature_context").length;
+    session.selected = { ...PUC, index: 1, identifier: "OTHER", sha256: "sha-other" };
+    await waitFor(() => expect(analysis.filter((c) => c.fn === "literature_context").length).toBe(before + 1));
+    await Promise.resolve();
+    expect(query.value).toBe("BRCA1 DNA repair");
     for (const name of ["PubMed", "Europe PMC", "OpenAlex"]) await fireEvent.click(within(form).getByLabelText(name));
     expect(button.disabled).toBe(true);
     await fireEvent.click(within(form).getByLabelText("PubMed"));
@@ -168,6 +174,23 @@ describe("nothing is sent before the dialog's confirmation", () => {
 });
 
 describe("frame and results", () => {
+  it("shows an ERROR notice when the engine's source texts cannot be read", async () => {
+    attach();
+    session.attach({
+      async call(fn: string) {
+        if (fn === "literature_sources_info") throw new EngineError("internal", "boom");
+        if (fn === "literature_context") return structuredClone(fixture.context);
+        return {};
+      },
+      cancel: async () => undefined,
+      setRestoreState: () => undefined,
+    });
+    render(LiteratureView);
+    await screen.findByRole("form", { name: "Literature search settings" });
+    await fireEvent.click(screen.getByRole("tab", { name: "Data Sources & Scientific Limitations" }));
+    expect((await screen.findByText(/could not be read from the engine/)).textContent).toContain("ERROR");
+  });
+
   it("has the terminal's menu entries as tabs and shows the engine's sources and limitations", async () => {
     attach();
     await open();
@@ -189,8 +212,10 @@ describe("frame and results", () => {
     expect(screen.getByTestId("ranking-caution").textContent).toBe("Rankings are a starting point for reading, not a judgement of quality.");
     expect(RANKING_CAUTION).toBe("Rankings are a starting point for reading, not a judgement of quality.");
     const first = screen.getAllByRole("listitem").filter((li) => li.classList.contains("article"))[0];
-    expect(first.textContent).toContain(`Relevance: ${pyFloat(articles[0].relevance_score)} / 100 (text match; not study quality)`);
-    expect(first.textContent).toContain(`Metadata completeness: ${completenessText(articles[0].metadata.metadata_completeness)} (bibliographic fields only)`);
+    expect(first.textContent).toContain(`Relevance: ${pyFloat(articles[0].relevance_score)} / 100 (${fixture.sources.labels.relevance})`);
+    expect(first.textContent).toContain(`Metadata completeness: ${completenessText(articles[0].metadata.metadata_completeness)} (${fixture.sources.labels.completeness})`);
+    // The engine's limitations of the result are shown beside the results.
+    for (const limitation of fixture.search.limitations) expect(screen.getByText(limitation)).toBeTruthy();
     const run = (fixture.search.data as any).run;
     const status = screen.getByRole("table", { name: "Source status" });
     for (const [source, text] of Object.entries(run.source_status)) expect(within(status).getByRole("row", { name: `${source} ${text}` })).toBeTruthy();

@@ -8,7 +8,7 @@
   import Notice from "../../components/Notice.svelte";
   import { formatInt } from "../../format/numbers";
   import {
-    cancelSearch, closeArticle, exportSearch, literature as st, loadSuggestion, runOf,
+    cancelSearch, closeArticle, exportSearch, literature as st, loadInfo, loadSuggestion, runOf,
   } from "../../state/literature.svelte";
   import { session } from "../../state/session.svelte";
   import ArticleDetail from "./ArticleDetail.svelte";
@@ -20,6 +20,10 @@
   const uid = $props.id();
   const run = $derived(runOf(st.view));
   const view = $derived(st.view);
+
+  $effect(() => {
+    untrack(() => void loadInfo());
+  });
 
   // The suggestion follows the selected record and ORF until the user writes a query of their own.
   $effect(() => {
@@ -46,7 +50,7 @@
 
 <ModuleFrame
   tabs={LITERATURE_TABS} open={LITERATURE_TABS.map((t) => t.id)} current={st.tab}
-  onTab={(id) => (st.tab = id as LiteratureTab)} status="idle" view={null} onRunAgain={() => undefined}
+  onTab={(id) => (st.tab = id as LiteratureTab)} status={st.status === "done" ? "done" : "idle"} view={st.view} onRunAgain={() => undefined}
 >
   {#snippet body(id)}
     {#if id === "search"}

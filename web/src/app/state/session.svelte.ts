@@ -240,6 +240,14 @@ export type DeclaredType = "DNA" | "RNA" | "PROTEIN";
 export interface LiteratureSources {
   sources: string;
   notes: string[];
+  /** The fixed phrases of the terminal's result screens (relevance, completeness, future-date flags, limitation). */
+  labels: {
+    relevance: string;
+    completeness: string;
+    future_date: string;
+    future_publication_date: string;
+    article_limitation: string;
+  };
 }
 
 /** What the session needs of the network client. */

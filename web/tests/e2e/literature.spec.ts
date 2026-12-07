@@ -47,9 +47,6 @@ async function axe(page: Page) {
   expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 }
 
-/** Python's `str(float)` for the engine's two-decimal scores (JSON keeps no ".0"). */
-const pyFloat = (x: number) => (Number.isInteger(x) ? `${x}.0` : String(x));
-
 async function search(page: Page, form: ReturnType<Page["locator"]>) {
   await form.getByLabel("Search query").fill(QUERY);
   await form.getByRole("button", { name: "Search literature" }).click();
@@ -84,8 +81,12 @@ test("a search over the recorded responses lists the engine's articles in its or
   const shown = await list.getByRole("heading", { level: 3 }).allTextContents();
   expect(shown.slice(0, 3).map((t) => t.replace(/^\s*\d+\.\s*/, "").trim())).toEqual(native.titles.slice(0, 3));
   await expect(main.getByTestId("article-count")).toHaveText(`${native.titles.length} of ${native.titles.length} shown`);
-  await expect(list.getByRole("listitem").first()).toContainText(`Relevance: ${pyFloat(native.scores[0])} / 100 (text match; not study quality)`);
+  await expect(list.getByRole("listitem").first()).toContainText(`Relevance: ${native.relevance_text}`);
+  expect(native.completeness_text).not.toBeNull();
+  await expect(list.getByRole("listitem").first()).toContainText(`Metadata completeness: ${native.completeness_text}`);
   await expect(main.getByTestId("ranking-caution")).toHaveText("Rankings are a starting point for reading, not a judgement of quality.");
+  // The engine's limitations of the result are shown beside the results.
+  for (const limitation of native.limitations) await expect(main.getByText(limitation)).toBeVisible();
   const status = main.getByRole("table", { name: "Source status" });
   for (const [source, text] of Object.entries(native.source_status)) await expect(status.getByRole("row", { name: `${source} ${text}` })).toBeVisible();
   await expect(main.getByTestId("literature-kpis")).toContainText(String(native.unique));
@@ -94,6 +95,8 @@ test("a search over the recorded responses lists the engine's articles in its or
   // The article detail is the engine's record.
   await main.getByRole("button", { name: "Article detail 1", exact: true }).click();
   await expect(main.getByTestId("article-facts")).toContainText(native.first.title);
+  await expect(main.getByTestId("article-facts")).toContainText(`Relevance${native.relevance_text}`);
+  await expect(main.getByText(native.labels.article_limitation)).toBeVisible();
   await axe(page);
   await main.getByRole("button", { name: "Back to results" }).click();
 

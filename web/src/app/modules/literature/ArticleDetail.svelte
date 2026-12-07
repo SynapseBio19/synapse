@@ -2,6 +2,7 @@
 <script lang="ts">
   // One article in full (the terminal's `print_article_detail`), as the engine's record.
   import Notice from "../../components/Notice.svelte";
+  import { literature as st } from "../../state/literature.svelte";
   import {
     completenessText, componentText, futureDate, openAccessText, pyFloat, type Article,
   } from "./literatureFormat";
@@ -20,13 +21,13 @@
   <dt>Title</dt><dd>{article.title}</dd>
   <dt>Authors</dt><dd>{article.authors.join(", ") || "Not available"}</dd>
   <dt>Journal</dt><dd>{or(article.journal)}</dd>
-  <dt>Publication date</dt><dd>{or(article.publication_date)}{flagged ? " [REVIEW: FUTURE DATE]" : ""}</dd>
+  <dt>Publication date</dt><dd>{or(article.publication_date)}{flagged && st.info ? ` ${st.info.labels.future_date}` : ""}</dd>
   <dt>DOI</dt><dd>{or(article.doi)}</dd>
   <dt>PMID</dt><dd>{or(article.pmid)} | PMCID: {or(article.pmcid)}</dd>
   <dt>Open access</dt><dd>{openAccessText(article.is_open_access)}</dd>
   <dt>Citation count</dt><dd>{article.citation_count !== null ? article.citation_count : "Not available"}</dd>
-  <dt>Relevance</dt><dd>{article.relevance_score !== null ? pyFloat(article.relevance_score) : "Not scored"} / 100 (text match; not study quality)</dd>
-  {#if completeness !== null}<dt>Metadata completeness</dt><dd>{completenessText(completeness)} (bibliographic fields only)</dd>{/if}
+  <dt>Relevance</dt><dd>{article.relevance_score !== null ? pyFloat(article.relevance_score) : "Not scored"} / 100{st.info ? ` (${st.info.labels.relevance})` : ""}</dd>
+  {#if completeness !== null}<dt>Metadata completeness</dt><dd>{completenessText(completeness)}{st.info ? ` (${st.info.labels.completeness})` : ""}</dd>{/if}
   {#if missing.length > 0}<dt>Missing core metadata</dt><dd>{missing.join(", ")}</dd>{/if}
   <dt>Publication type(s)</dt><dd>{article.publication_types.join(", ") || "Not available from retrieved metadata"}</dd>
   <dt>Sources</dt><dd>{Object.keys(article.source_ids).join(", ") || "Not available"}</dd>
@@ -46,7 +47,7 @@
 <p class="text">{article.abstract || "Abstract not available from the retrieved sources."}</p>
 <h3>Keywords / subject terms</h3>
 <p class="text">{article.keywords.join(", ") || "Not available"}</p>
-<Notice level="note" text="Scientific limitation: metadata and relevance are not an appraisal of study quality or validity." />
+{#if st.info}<Notice level="note" text={st.info.labels.article_limitation} />{/if}
 
 <style>
   .title { font-size: 16px; margin: 10px 0 8px; }

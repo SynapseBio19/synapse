@@ -1,21 +1,19 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   // The terminal's "Data Sources & Scientific Limitations": the engine's own texts (bridge `literature_sources_info`).
-  import { session, type LiteratureSources } from "../../state/session.svelte";
-
-  let info: LiteratureSources | null = $state(null);
-  $effect(() => {
-    if (!info) void session.literatureSources().then((loaded) => (info = loaded));
-  });
+  import Notice from "../../components/Notice.svelte";
+  import { literature as st } from "../../state/literature.svelte";
 </script>
 
-{#if info}
+{#if st.info}
   <section aria-label="Data sources and scientific limitations" data-testid="sources-info">
-    <dl class="facts"><dt>Sources</dt><dd>{info.sources}</dd></dl>
+    <dl class="facts"><dt>Sources</dt><dd>{st.info.sources}</dd></dl>
     <ul class="notes">
-      {#each info.notes as note}<li>{note}</li>{/each}
+      {#each st.info.notes as note}<li>{note}</li>{/each}
     </ul>
   </section>
+{:else if st.infoFailed}
+  <Notice level="error" text="The description of the sources could not be read from the engine." />
 {:else}
   <p class="muted">Loading the engine's description of the sources…</p>
 {/if}

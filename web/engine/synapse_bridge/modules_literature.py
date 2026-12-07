@@ -17,7 +17,10 @@ from datetime import datetime
 from typing import Any, Optional
 
 from analyses._literature.context import build_sequence_literature_context
-from analyses._literature.info import LIMITATION_NOTES, SOURCES_TEXT
+from analyses._literature.info import (
+    ARTICLE_LIMITATION, COMPLETENESS_NOTE, FUTURE_DATE_FLAG, FUTURE_PUBLICATION_DATE_FLAG, LIMITATION_NOTES,
+    RELEVANCE_NOTE, SOURCES_TEXT,
+)
 from analyses._literature.ranking import sort_articles
 from core import api
 from core.report import to_jsonable
@@ -48,8 +51,11 @@ def _run(result_id: str) -> Any:
 
 @register("literature_sources_info")
 def literature_sources_info() -> dict:
-    """The terminal's "Data sources and scientific limitations" texts (`analyses._literature.info`), for either worker."""
-    return {"sources": SOURCES_TEXT, "notes": list(LIMITATION_NOTES)}
+    """The terminal's "Data sources and scientific limitations" texts (`analyses._literature.info`), for either worker,
+    and the fixed phrases of its result screens (`labels`) so that the page never types them."""
+    return {"sources": SOURCES_TEXT, "notes": list(LIMITATION_NOTES), "labels": {
+        "relevance": RELEVANCE_NOTE, "completeness": COMPLETENESS_NOTE, "future_date": FUTURE_DATE_FLAG,
+        "future_publication_date": FUTURE_PUBLICATION_DATE_FLAG, "article_limitation": ARTICLE_LIMITATION}}
 
 
 @register("literature_context")

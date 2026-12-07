@@ -7,7 +7,7 @@ import {
   DEFAULT_MAX_RESULTS, DEFAULT_SOURCES, EXPORTS, PROVIDERS, selectedProviders,
   type Article, type ExportFormat, type LiteratureContext, type LiteratureRun, type LiteratureTab, type SortId,
 } from "../modules/literature/literatureFormat";
-import { readWindowedText, session, type ResultView, type RunStatus, type WindowedText } from "./session.svelte";
+import { readWindowedText, session, type LiteratureSources, type ResultView, type RunStatus, type WindowedText } from "./session.svelte";
 
 /** The articles are shown a page at a time; the rest of a long list is read from the worker on demand. */
 export const PAGE_SIZE = 25;
@@ -23,6 +23,10 @@ const initial = () => ({
   /** True once the user typed in the query box; the suggestion then no longer replaces it. */
   queryTouched: false,
   suggestion: null as LiteratureContext | null,
+  /** The engine's texts (sources, limitations, fixed phrases of the result screens); null until loaded. */
+  info: null as LiteratureSources | null,
+  /** The engine's texts could not be read. */
+  infoFailed: false,
   sources: initialSources(),
   maxResults: DEFAULT_MAX_RESULTS,
   dateFrom: "",
@@ -65,10 +69,22 @@ export function canSearch(): boolean {
 }
 
 /** Takes the engine's suggestion for the selected record and ORF; it fills the query box until the user types. */
+let suggestionRun = 0;
 export async function loadSuggestion(): Promise<void> {
+  const mine = ++suggestionRun;
   const context = await session.literatureContext();
+  // A later call (another record or ORF) owns the suggestion; an older answer arriving late is dropped.
+  if (mine !== suggestionRun) return;
   literature.suggestion = context;
   if (!literature.queryTouched) literature.query = context?.suggested_query ?? "";
+}
+
+/** The engine's own texts of the sources, the limitations and the fixed phrases of the result screens. */
+export async function loadInfo(): Promise<void> {
+  if (literature.info) return;
+  const info = await session.literatureSources();
+  literature.info = info;
+  literature.infoFailed = info === null;
 }
 
 /** The "Search literature" button: only opens the consent dialog; nothing is sent. */

@@ -34,18 +34,18 @@
     {#each visible as article, index (index)}
       <li class="article">
         <h3>
-          <span class="number">{index + 1}.</span> {article.title}{#if futureDate(article)} <span class="flag">[REVIEW: FUTURE PUBLICATION DATE]</span>{/if}
+          <span class="number">{index + 1}.</span> {article.title}{#if futureDate(article)} <span class="flag">{st.info?.labels.future_publication_date ?? ""}</span>{/if}
         </h3>
         <p>
-          Relevance: {article.relevance_score !== null ? pyFloat(article.relevance_score) : "N/A"} / 100 (text match; not study quality)
+          Relevance: {article.relevance_score !== null ? pyFloat(article.relevance_score) : "N/A"} / 100{#if st.info}{" "}({st.info.labels.relevance}){/if}
         </p>
         {#if completeness(article) !== null}
-          <p>Metadata completeness: {completenessText(completeness(article)!)} (bibliographic fields only)</p>
+          <p>Metadata completeness: {completenessText(completeness(article)!)} {#if st.info}({st.info.labels.completeness}){/if}</p>
         {/if}
         {#if missing(article).length > 0}<p>Missing metadata: {missing(article).join(", ")}</p>{/if}
         <p>Authors: {authorsLine(article.authors)}</p>
         <p>
-          Journal: {or(article.journal)} | Date: {or(article.publication_date)}{#if futureDate(article)} [REVIEW: FUTURE DATE]{/if}
+          Journal: {or(article.journal)} | Date: {or(article.publication_date)}{#if futureDate(article) && st.info} {st.info.labels.future_date}{/if}
         </p>
         <p>DOI: {or(article.doi)} | PMID: {or(article.pmid)}</p>
         <p>Abstract: {abstractExcerpt(article.abstract)}</p>
