@@ -1,0 +1,19 @@
+# Deploy with `npx wrangler deploy` from web/relay (see README.md). No secrets in this file:
+# EMAIL is set with `npx wrangler secret put EMAIL`.
+name = "synapse-blast-relay"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+NCBI_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
+TOOL = "synapse"
+# Comma-separated origins of the page that may use the relay.
+ALLOWED_ORIGINS = "https://synapse.example"
+
+[[durable_objects.bindings]]
+name = "GATE"
+class_name = "NcbiGateObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NcbiGateObject"]
