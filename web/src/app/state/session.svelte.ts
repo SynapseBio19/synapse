@@ -209,6 +209,12 @@ export interface SelfTestData {
 export type RunStatus = "idle" | "running" | "done" | "cancelled" | "error";
 export type DeclaredType = "DNA" | "RNA" | "PROTEIN";
 
+/** What the session needs of the network client. */
+export interface NetworkCaller {
+  call<T = unknown>(fn: string, args?: object): Promise<T>;
+  cancel(): Promise<void>;
+}
+
 export interface SessionClient {
   call(fn: string, args?: object): Promise<unknown>;
   cancel(): Promise<unknown>;
@@ -311,6 +317,13 @@ export class Session {
 
   attach(client: SessionClient | null): void {
     this.client = client;
+  }
+
+  /** The network worker's client (literature, BLAST): no worker runs until its first call. */
+  network: NetworkCaller | null = null;
+
+  attachNetwork(network: NetworkCaller | null): void {
+    this.network = network;
   }
 
   // Notices always read the current list, so a late update never overwrites a newer one.

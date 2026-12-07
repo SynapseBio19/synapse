@@ -171,5 +171,24 @@ class UninstallTests(TransportTestCase):
         self.assertIs(urllib.request.urlopen, original)
 
 
+class TimeoutDetectionTests(unittest.TestCase):
+    def test_a_named_timeout_error_is_a_timeout(self):
+        class JsError(Exception):
+            name = "TimeoutError"
+
+        self.assertTrue(net_transport.is_timeout(JsError("The operation was aborted.")))
+
+    def test_the_message_text_is_the_fallback(self):
+        self.assertTrue(net_transport.is_timeout(Exception("request timed out")))
+        self.assertTrue(net_transport.is_timeout(Exception("Timeout while waiting")))
+
+    def test_other_failures_are_not_timeouts(self):
+        class JsError(Exception):
+            name = "NetworkError"
+
+        self.assertFalse(net_transport.is_timeout(JsError("Failed to execute 'send'")))
+        self.assertFalse(net_transport.is_timeout(OSError("refused")))
+
+
 if __name__ == "__main__":
     unittest.main()

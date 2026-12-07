@@ -4,6 +4,7 @@
   import Shell from "./components/Shell.svelte";
   import { isComputer, readDeviceEnv } from "./device/gate";
   import { EngineClient } from "./engine/client";
+  import { NetworkClient } from "./engine/networkClient";
   import type { EngineStatus } from "./engine/protocol";
   import RecordSwitcher from "./components/RecordSwitcher.svelte";
   import StartPage from "./components/StartPage.svelte";
@@ -175,6 +176,10 @@
       () => new Worker(new URL("./engine/engine.worker.ts", import.meta.url), { type: "module" }),
     );
     session.attach(client);
+    const network = new NetworkClient(
+      () => new Worker(new URL("./engine/network.worker.ts", import.meta.url), { type: "module" }),
+    );
+    session.attachNetwork(network);
     // After the first load the app opens a module, as the terminal does: the overview for
     // nucleotide records, the Protein module for a protein record.
     // The start page itself is closed by load() when the load finishes.
@@ -185,6 +190,7 @@
     if (import.meta.env.DEV || new URLSearchParams(location.search).get("test") === "1") {
       (window as unknown as { __engine: EngineClient; __session: typeof session }).__engine = client;
       (window as unknown as { __session: typeof session }).__session = session;
+      (window as unknown as { __network: NetworkClient }).__network = network;
     }
     // The restore call waits in the engine queue until the engine has booted.
     client.boot().catch(() => undefined);

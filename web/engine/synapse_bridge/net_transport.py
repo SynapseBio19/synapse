@@ -140,9 +140,28 @@ def _parse_headers(raw: str) -> dict[str, str]:
     return headers
 
 
+def is_timeout(exc: BaseException) -> bool:
+    """True when a JavaScript exception from a synchronous XMLHttpRequest is a timeout.
+
+    The browser names it: a DOMException with `name == "TimeoutError"`. The message text is the fallback.
+    """
+    if getattr(exc, "name", None) == "TimeoutError":
+        return True
+    text = str(exc)
+    return "Timeout" in text or "timed out" in text
+
+
+# Turns the response text of an "x-user-defined" request (one character per byte, 0xF700 + byte) into bytes.
+_DECODE_JS = (
+    "(text) => { const n = text.length; const out = new Uint8Array(n);"
+    " for (let i = 0; i < n; i += 1) out[i] = text.charCodeAt(i) & 0xff; return out; }"
+)
+
+
 def pyodide_open_request(method: str, url: str, headers: dict[str, str], body: "bytes | None", timeout: float) -> "tuple[int, dict[str, str], bytes]":
     """The default `open_request` in Pyodide: a synchronous XMLHttpRequest (valid in a Web Worker)."""
     from js import XMLHttpRequest  # type: ignore[import-not-found]  # only exists in Pyodide
+    from pyodide.code import run_js  # type: ignore[import-not-found]
     from pyodide.ffi import to_js  # type: ignore[import-not-found]
 
     xhr = XMLHttpRequest.new()
@@ -161,12 +180,10 @@ def pyodide_open_request(method: str, url: str, headers: dict[str, str], body: "
     try:
         xhr.send(None if body is None else to_js(body))
     except Exception as exc:
-        text = str(exc)
-        if "Timeout" in text or "timed out" in text:
-            raise TimeoutError(text) from exc
-        raise OSError(text) from exc
+        if is_timeout(exc):
+            raise TimeoutError(str(exc)) from exc
+        raise OSError(str(exc)) from exc
     if xhr.status == 0:
         raise OSError("The network request failed.")
-    text = xhr.responseText or ""
-    payload = bytes(ord(ch) & 0xFF for ch in text)
+    payload = bytes(run_js(_DECODE_JS)(xhr.responseText or "").to_py())
     return int(xhr.status), _parse_headers(str(xhr.getAllResponseHeaders())), payload

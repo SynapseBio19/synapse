@@ -10,6 +10,8 @@ export default defineConfig({
   webServer: {
     command: "npm run build && npm run preview",
     url: "http://localhost:4321",
+    // A test build: the test endpoint map is honoured only when this is set (a production build ignores it).
+    env: { PUBLIC_SYNAPSE_TEST_BUILD: "1" },
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
   },
