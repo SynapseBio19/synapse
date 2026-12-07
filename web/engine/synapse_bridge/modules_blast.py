@@ -26,7 +26,9 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import Any, Optional
 
+from analyses._blast.display import evidence_score_text, hit_texts, hsp_line
 from analyses._blast.config import DATABASES, NCBI_BLAST_URL, NCBI_MIN_POLL_INTERVAL_SECONDS, PROGRAMS
+from analyses._blast.info import NO_HITS_AVAILABLE
 from analyses._blast.models import BlastAnalysisError, BlastParameters, BlastQuery, BlastRun
 from analyses._blast.ncbi import STATUS_RETRIES, _is_transient_ncbi_error, status_ended_message
 from analyses.blast import (
@@ -202,7 +204,7 @@ def blast_options() -> dict:
             "resume_notice": RESUME_NOTICE, "resume_question": RESUME_QUESTION, "limitation": BLAST_LIMITATION,
             "no_hits": NO_HITS_NOTE, "compare_needs_second_run": COMPARE_NEEDS_SECOND_RUN,
             "no_taxonomy": NO_TAXONOMY_NOTE, "inferred_qualifier": INFERRED_TAXONOMY_QUALIFIER,
-            "inferred_taxonomy": INFERRED_TAXONOMY_NOTE, "no_relay": NO_RELAY,
+            "inferred_taxonomy": INFERRED_TAXONOMY_NOTE, "no_relay": NO_RELAY, "no_hits_available": NO_HITS_AVAILABLE,
         },
     }
 
@@ -341,9 +343,14 @@ def _shown_hit(hit: Any) -> dict:
     """A hit as the engine's `hit_to_dict` with the E-values as the terminal prints them (`_evalue_text`, three
     significant figures, `n/a` when absent): `best_evalue_text` and `evalue_text` in each HSP."""
     data = hit_to_dict(hit)
-    data["best_evalue_text"] = _evalue_text(hit.best_evalue)
+    texts = hit_texts(hit)
+    data["best_evalue_text"] = texts["evalue"]
+    data["best_identity_text"] = texts["identity"]
+    data["best_coverage_text"] = texts["coverage"]
+    data["best_bit_score_text"] = texts["bit_score"]
     for shown, hsp in zip(data["hsps"], hit.hsps):
         shown["evalue_text"] = _evalue_text(hsp.evalue)
+        shown["line"] = hsp_line(hsp)
     return data
 
 
@@ -351,6 +358,7 @@ def _shown_evidence(item: Any) -> dict:
     """An evidence profile entry (`asdict`) with `evalue_text`, the E-value as the terminal prints it."""
     data = asdict(item)
     data["evalue_text"] = _evalue_text(item.evalue)
+    data["evidence_score_text"] = evidence_score_text(item)
     return data
 
 
@@ -542,7 +550,14 @@ def blast_compare(result_id: str) -> dict:
     if previous is None:
         return {"available": False}
     comparison = compare_blast_runs(previous, run)
-    return {"available": True, **to_jsonable(comparison)}
+    data = to_jsonable(comparison)
+    # The differences (A minus B, percentage points) with four decimals, as texts, for the table.
+    data["differences"] = [
+        {"accession": accession, "identity": f"{comparison.identity_differences[accession]:.4f}",
+         "coverage": f"{comparison.coverage_differences[accession]:.4f}"}
+        for accession in comparison.common_accessions
+    ]
+    return {"available": True, **data}
 
 
 @register("blast_export")

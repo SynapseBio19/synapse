@@ -280,3 +280,27 @@ test("a reload while a search is waiting resumes it; only the request ID is sent
   await main.getByRole("button", { name: "Collect again" }).click();
   await expect(main.getByTestId("blast-kpis")).toBeVisible({ timeout: 60_000 });
 });
+
+test("a fourth result fetch within the hour is answered 429: the job shows the busy text", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openPuc19(page);
+  const { main, form } = await openBlast(page);
+  await fill(form);
+  await send(page, form);
+  await expect(main.getByTestId("blast-rid")).toHaveText(native.rid, { timeout: 60_000 });
+  await wait(page, native.rtoe * 1000);
+  await expect(main.getByTestId("blast-ncbi-status")).toHaveText("WAITING", { timeout: 60_000 });
+  await wait(page, 60_000);
+  await expect(main.getByTestId("blast-kpis")).toBeVisible({ timeout: 60_000 });
+  expect(standins.ncbiCalls().xml).toBe(1);
+  // The relay allows three result fetches per request ID and hour: two more succeed, the next is asked to wait.
+  for (const fetched of [2, 3]) {
+    await main.getByRole("button", { name: "Collect again" }).click();
+    await expect.poll(() => standins.ncbiCalls().xml, { timeout: 60_000 }).toBe(fetched);
+    await expect(main.getByTestId("blast-state")).toHaveText("Finished", { timeout: 60_000 });
+  }
+  await main.getByRole("button", { name: "Collect again" }).click();
+  await expect(main.getByTestId("blast-job-busy")).toHaveText(/^NCBI searches are busy; trying again in \d+ minutes?$/, { timeout: 60_000 });
+  expect(standins.ncbiCalls().xml).toBe(3);
+  await axe(page);
+});

@@ -88,7 +88,8 @@
    "no_taxonomy": "No taxonomy labels were available from this result set.",
    "inferred_qualifier": "(not an authoritative taxonomy assignment)",
    "inferred_taxonomy": "Some organism names were inferred conservatively from BLAST hit definitions because explicit taxonomy fields were not present in the returned result.",
-   "no_relay": "NCBI BLAST is not available in this web app yet: no relay is configured."
+   "no_relay": "NCBI BLAST is not available in this web app yet: no relay is configured.",
+   "no_hits_available": "No BLAST hits available."
   }
  },
  "query": {
@@ -107,7 +108,7 @@
  "submitted": {
   "rid": "HDHFY8D5014",
   "rtoe": 67,
-  "submitted_at": "2026-12-07T19:07:24+00:00",
+  "submitted_at": "2026-12-07T19:57:25+00:00",
   "query_name": "lacZ_fragment",
   "query_sha256": "9fe363650b84075fcd5dabefd6f493b3e47c8266bb1b82302ce42ee3a4753996"
  },
@@ -116,8 +117,8 @@
   "module": "blast",
   "parameters": {
    "rid": "HDHFY8D5014",
-   "submitted_at_utc": "2026-12-07T19:07:24+00:00",
-   "completed_at_utc": "2026-12-07T19:07:24+00:00",
+   "submitted_at_utc": "2026-12-07T19:57:25+00:00",
+   "completed_at_utc": "2026-12-07T19:57:25+00:00",
    "program": "blastn",
    "database": "refseq_genomic",
    "database_type": "nucleotide",
@@ -163,12 +164,12 @@
   "input_description": "lacZ_fragment",
   "synapse_version": "0.2.0.dev0",
   "python_version": "3.14.6",
-  "created_at": "2026-12-07T19:07:24+00:00",
+  "created_at": "2026-12-07T19:57:25+00:00",
   "data": {
    "metadata": {
     "rid": "HDHFY8D5014",
-    "submitted_at_utc": "2026-12-07T19:07:24+00:00",
-    "completed_at_utc": "2026-12-07T19:07:24+00:00",
+    "submitted_at_utc": "2026-12-07T19:57:25+00:00",
+    "completed_at_utc": "2026-12-07T19:57:25+00:00",
     "program": "blastn",
     "database": "refseq_genomic",
     "database_type": "nucleotide",
@@ -300,7 +301,8 @@
         "gap_percent": 0.0,
         "query_coverage": 33.333333333333336,
         "alignment_nongap_percent": 100.0,
-        "evalue_text": "1e-25"
+        "evalue_text": "1e-25",
+        "line": "HSP 1: identity=95.00% | coverage=33.33% | E-value=1e-25 | bit score=100.00"
        }
       ],
       "scientific_names": [],
@@ -312,7 +314,10 @@
       "best_coverage_percent": 33.333333333333336,
       "best_hsp_coverage_percent": 33.333333333333336,
       "total_alignment_length": 20,
-      "best_evalue_text": "1e-25"
+      "best_evalue_text": "1e-25",
+      "best_identity_text": "95.00%",
+      "best_coverage_text": "33.33%",
+      "best_bit_score_text": "100.00"
      }
     ]
    },
@@ -334,7 +339,8 @@
        "It is not a probability, experimental efficacy score or functional annotation.",
        "Bands require E-value <= 0.001 (configurable convention, not a universal threshold)."
       ],
-      "evalue_text": "1e-25"
+      "evalue_text": "1e-25",
+      "evidence_score_text": "74.42/100"
      }
     ]
    }
@@ -371,7 +377,8 @@
      "gap_percent": 0.0,
      "query_coverage": 33.333333333333336,
      "alignment_nongap_percent": 100.0,
-     "evalue_text": "1e-25"
+     "evalue_text": "1e-25",
+     "line": "HSP 1: identity=95.00% | coverage=33.33% | E-value=1e-25 | bit score=100.00"
     }
    ],
    "scientific_names": [],
@@ -383,7 +390,10 @@
    "best_coverage_percent": 33.333333333333336,
    "best_hsp_coverage_percent": 33.333333333333336,
    "total_alignment_length": 20,
-   "best_evalue_text": "1e-25"
+   "best_evalue_text": "1e-25",
+   "best_identity_text": "95.00%",
+   "best_coverage_text": "33.33%",
+   "best_bit_score_text": "100.00"
   }
  ],
  "evidence_profile": [
@@ -402,7 +412,8 @@
     "It is not a probability, experimental efficacy score or functional annotation.",
     "Bands require E-value <= 0.001 (configurable convention, not a universal threshold)."
    ],
-   "evalue_text": "1e-25"
+   "evalue_text": "1e-25",
+   "evidence_score_text": "74.42/100"
   }
  ],
  "hit": {
@@ -437,7 +448,8 @@
      "gap_percent": 0.0,
      "query_coverage": 33.333333333333336,
      "alignment_nongap_percent": 100.0,
-     "evalue_text": "1e-25"
+     "evalue_text": "1e-25",
+     "line": "HSP 1: identity=95.00% | coverage=33.33% | E-value=1e-25 | bit score=100.00"
     }
    ],
    "scientific_names": [],
@@ -449,7 +461,10 @@
    "best_coverage_percent": 33.333333333333336,
    "best_hsp_coverage_percent": 33.333333333333336,
    "total_alignment_length": 20,
-   "best_evalue_text": "1e-25"
+   "best_evalue_text": "1e-25",
+   "best_identity_text": "95.00%",
+   "best_coverage_text": "33.33%",
+   "best_bit_score_text": "100.00"
   },
   "evidence": {
    "hit_id": "ref|TEST001|",
@@ -466,7 +481,8 @@
     "It is not a probability, experimental efficacy score or functional annotation.",
     "Bands require E-value <= 0.001 (configurable convention, not a universal threshold)."
    ],
-   "evalue_text": "1e-25"
+   "evalue_text": "1e-25",
+   "evidence_score_text": "74.42/100"
   },
   "taxonomy_source": "not available",
   "alignments": [
@@ -496,8 +512,8 @@
   "json": {
    "filename_suffix": ".json",
    "total": 3822,
-   "first": "{\n  \"metadata\": {\n    \"rid\": \"HDHFY8D5014\",\n    \"submitted_at_utc\": \"2026-12-07T19:07:24+00:00\",\n    \"completed_at_utc\": \"2026-12-07T19:07:24+00:00\",\n    \"program\": \"blastn\",\n    \"database\": \"refseq_genomic\",\n    \"database_type\": \"nucleotide\",\n    \"query_name\": \"lacZ_fragment\",\n    \"query_length\": 60,\n    \"query_source\": \"Selected Synapse Sequence\",\n    \"parameters\": {\n      \"program\": \"blastn\",\n      \"database\": \"refseq_genomic\",\n      \"evalue\": 10.0,\n      \"max_target_seqs\": 5,\n      \"word_size\": null,\n      \"gap_open\": null,\n      \"gap_extend\": null,\n      \"matrix\": null,\n      \"filter_query\": null,\n      \"num_threads\": null,\n      \"task\": null,\n      \"tool\": \"Synapse\",\n      \"email\": \"\"\n    },\n    \"ncbi_status\": \"READY\",\n    \"ncbi_version\": \"BLASTN 2.17.0+\",\n    \"ncbi_database_reported\": \"nt\",\n    \"warnings\": [],\n    \"engine\": \"NCBI Remote\",\n    \"local_database_path\": null,\n    \"reported_parameters\": {\n      \"expect\": \"10\"\n    },\n    \"database_details\": {\n      \"reported_name\": \"nt\",\n      \"sequence_count\": 1000,\n      \"total_length\": 1000000,\n      \"note\": \"BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs.\"\n    }\n  },\n  \"query\": {\n    \"name\": \"lacZ_fragment\",\n    \"sequence\": \"CCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGC\",\n    \"sequence_type\": \"DNA\",\n    \"source\": \"Selected Synapse Sequence\",\n    \"region_start\": 1,\n    \"region_end\": 60,\n    \"feature_type\": \"sequence\",\n    \"feature_name\": null,\n    \"notes\": [],\n    \"reported_length\": null\n  },\n  \"hits\": [\n    {\n      \"hit_id\": \"ref|TEST001|\",\n      \"accession\": \"TEST001\",\n      \"definition\": \"Example reference sequence\",\n      \"length\": 120,\n      \"hsps\": [\n        {\n          \"number\": 1,\n          \"bit_score\": 100.0,\n          \"raw_score\": 110.0,\n          \"evalue\": 1e-25,\n          \"query_start\": 1,\n          \"query_end\": 20,\n          \"subject_start\": 10,\n          \"subject_end\": 29,\n          \"query_frame\": 1,\n          \"subject_frame\": 1,\n          \"identity\": 19,\n          \"positive\": 19,\n          \"gaps\": 0,\n          \"alignment_length\": 20,\n          \"query_sequence\": \"ATGCGTACGTACGTACGTAC\",\n          \"subject_sequence\": \"ATGCGTACGTACGTACGTAT\",\n          \"midline\": \"|||||||||||||||||||\",\n          \"query_length\": 60,\n          \"identity_percent\": 95.0,\n          \"positive_percent\": 95.0,\n          \"gap_percent\": 0.0,\n          \"query_coverage\": 33.333333333333336,\n          \"alignment_nongap_percent\": 100.0\n        }\n      ],\n      \"scientific_names\": [],\n      \"taxonomy_ids\": [],\n      \"query_length\": 60,\n      \"best_bit_score\": 100.0,\n      \"best_evalue\": 1e-25,\n      \"best_identity_percent\": 95.0,\n      \"best_coverage_percent\": 33.333333333333336,\n      \"best_hsp_coverage_percent\": 33.333333333333336,\n      \"total_alignment_length\": 20\n    }\n  ],\n  \"database_statistics\": {\n    \"db-num\": 1000,\n    \"db-len\": 1000000\n  },\n  \"interpretation_notes\": [\n    \"BLAST reports local sequence similarity and statistical significance.\",\n    \"A high-scoring hit does not by itself prove biological identity or function.\",\n    \"Interpretation depends on database composition, search parameters and query context.\"\n  ],\n  \"evidence_profile\": [\n    {\n      \"hit_id\": \"ref|TEST001|\",\n      \"accession\": \"TEST001\",\n      \"identity_percent\": 95.0,\n      \"query_coverage_percent\": 33.333,\n      \"evalue\": 1e-25,\n      \"bit_score\": 100.0,\n      \"alignment_length\": 20,\n      \"evidence_score\": 74.42,\n      \"evidence_band\": \"MODERATE_SEQUENCE_EVIDENCE\",\n      \"notes\": [\n        \"Evidence profile summarizes sequence-level BLAST output.\",\n        \"It is not a probability, experimental efficacy score or functional annotation.\",\n        \"Bands require E-value <= 0.001 (configurable convention, not a universal threshold).\"\n      ]\n    }\n  ]\n}",
-   "text": "{\n  \"metadata\": {\n    \"rid\": \"HDHFY8D5014\",\n    \"submitted_at_utc\": \"2026-12-07T19:07:24+00:00\",\n    \"completed_at_utc\": \"2026-12-07T19:07:24+00:00\",\n    \"program\": \"blastn\",\n    \"database\": \"refseq_genomic\",\n    \"database_type\": \"nucleotide\",\n    \"query_name\": \"lacZ_fragment\",\n    \"query_length\": 60,\n    \"query_source\": \"Selected Synapse Sequence\",\n    \"parameters\": {\n      \"program\": \"blastn\",\n      \"database\": \"refseq_genomic\",\n      \"evalue\": 10.0,\n      \"max_target_seqs\": 5,\n      \"word_size\": null,\n      \"gap_open\": null,\n      \"gap_extend\": null,\n      \"matrix\": null,\n      \"filter_query\": null,\n      \"num_threads\": null,\n      \"task\": null,\n      \"tool\": \"Synapse\",\n      \"email\": \"\"\n    },\n    \"ncbi_status\": \"READY\",\n    \"ncbi_version\": \"BLASTN 2.17.0+\",\n    \"ncbi_database_reported\": \"nt\",\n    \"warnings\": [],\n    \"engine\": \"NCBI Remote\",\n    \"local_database_path\": null,\n    \"reported_parameters\": {\n      \"expect\": \"10\"\n    },\n    \"database_details\": {\n      \"reported_name\": \"nt\",\n      \"sequence_count\": 1000,\n      \"total_length\": 1000000,\n      \"note\": \"BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs.\"\n    }\n  },\n  \"query\": {\n    \"name\": \"lacZ_fragment\",\n    \"sequence\": \"CCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGC\",\n    \"sequence_type\": \"DNA\",\n    \"source\": \"Selected Synapse Sequence\",\n    \"region_start\": 1,\n    \"region_end\": 60,\n    \"feature_type\": \"sequence\",\n    \"feature_name\": null,\n    \"notes\": [],\n    \"reported_length\": null\n  },\n  \"hits\": [\n    {\n      \"hit_id\": \"ref|TEST001|\",\n      \"accession\": \"TEST001\",\n      \"definition\": \"Example reference sequence\",\n      \"length\": 120,\n      \"hsps\": [\n        {\n          \"number\": 1,\n          \"bit_score\": 100.0,\n          \"raw_score\": 110.0,\n          \"evalue\": 1e-25,\n          \"query_start\": 1,\n          \"query_end\": 20,\n          \"subject_start\": 10,\n          \"subject_end\": 29,\n          \"query_frame\": 1,\n          \"subject_frame\": 1,\n          \"identity\": 19,\n          \"positive\": 19,\n          \"gaps\": 0,\n          \"alignment_length\": 20,\n          \"query_sequence\": \"ATGCGTACGTACGTACGTAC\",\n          \"subject_sequence\": \"ATGCGTACGTACGTACGTAT\",\n          \"midline\": \"|||||||||||||||||||\",\n          \"query_length\": 60,\n          \"identity_percent\": 95.0,\n          \"positive_percent\": 95.0,\n          \"gap_percent\": 0.0,\n          \"query_coverage\": 33.333333333333336,\n          \"alignment_nongap_percent\": 100.0\n        }\n      ],\n      \"scientific_names\": [],\n      \"taxonomy_ids\": [],\n      \"query_length\": 60,\n      \"best_bit_score\": 100.0,\n      \"best_evalue\": 1e-25,\n      \"best_identity_percent\": 95.0,\n      \"best_coverage_percent\": 33.333333333333336,\n      \"best_hsp_coverage_percent\": 33.333333333333336,\n      \"total_alignment_length\": 20\n    }\n  ],\n  \"database_statistics\": {\n    \"db-num\": 1000,\n    \"db-len\": 1000000\n  },\n  \"interpretation_notes\": [\n    \"BLAST reports local sequence similarity and statistical significance.\",\n    \"A high-scoring hit does not by itself prove biological identity or function.\",\n    \"Interpretation depends on database composition, search parameters and query context.\"\n  ],\n  \"evidence_profile\": [\n    {\n      \"hit_id\": \"ref|TEST001|\",\n      \"accession\": \"TEST001\",\n      \"identity_percent\": 95.0,\n      \"query_coverage_percent\": 33.333,\n      \"evalue\": 1e-25,\n      \"bit_score\": 100.0,\n      \"alignment_length\": 20,\n      \"evidence_score\": 74.42,\n      \"evidence_band\": \"MODERATE_SEQUENCE_EVIDENCE\",\n      \"notes\": [\n        \"Evidence profile summarizes sequence-level BLAST output.\",\n        \"It is not a probability, experimental efficacy score or functional annotation.\",\n        \"Bands require E-value <= 0.001 (configurable convention, not a universal threshold).\"\n      ]\n    }\n  ]\n}"
+   "first": "{\n  \"metadata\": {\n    \"rid\": \"HDHFY8D5014\",\n    \"submitted_at_utc\": \"2026-12-07T19:57:25+00:00\",\n    \"completed_at_utc\": \"2026-12-07T19:57:25+00:00\",\n    \"program\": \"blastn\",\n    \"database\": \"refseq_genomic\",\n    \"database_type\": \"nucleotide\",\n    \"query_name\": \"lacZ_fragment\",\n    \"query_length\": 60,\n    \"query_source\": \"Selected Synapse Sequence\",\n    \"parameters\": {\n      \"program\": \"blastn\",\n      \"database\": \"refseq_genomic\",\n      \"evalue\": 10.0,\n      \"max_target_seqs\": 5,\n      \"word_size\": null,\n      \"gap_open\": null,\n      \"gap_extend\": null,\n      \"matrix\": null,\n      \"filter_query\": null,\n      \"num_threads\": null,\n      \"task\": null,\n      \"tool\": \"Synapse\",\n      \"email\": \"\"\n    },\n    \"ncbi_status\": \"READY\",\n    \"ncbi_version\": \"BLASTN 2.17.0+\",\n    \"ncbi_database_reported\": \"nt\",\n    \"warnings\": [],\n    \"engine\": \"NCBI Remote\",\n    \"local_database_path\": null,\n    \"reported_parameters\": {\n      \"expect\": \"10\"\n    },\n    \"database_details\": {\n      \"reported_name\": \"nt\",\n      \"sequence_count\": 1000,\n      \"total_length\": 1000000,\n      \"note\": \"BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs.\"\n    }\n  },\n  \"query\": {\n    \"name\": \"lacZ_fragment\",\n    \"sequence\": \"CCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGC\",\n    \"sequence_type\": \"DNA\",\n    \"source\": \"Selected Synapse Sequence\",\n    \"region_start\": 1,\n    \"region_end\": 60,\n    \"feature_type\": \"sequence\",\n    \"feature_name\": null,\n    \"notes\": [],\n    \"reported_length\": null\n  },\n  \"hits\": [\n    {\n      \"hit_id\": \"ref|TEST001|\",\n      \"accession\": \"TEST001\",\n      \"definition\": \"Example reference sequence\",\n      \"length\": 120,\n      \"hsps\": [\n        {\n          \"number\": 1,\n          \"bit_score\": 100.0,\n          \"raw_score\": 110.0,\n          \"evalue\": 1e-25,\n          \"query_start\": 1,\n          \"query_end\": 20,\n          \"subject_start\": 10,\n          \"subject_end\": 29,\n          \"query_frame\": 1,\n          \"subject_frame\": 1,\n          \"identity\": 19,\n          \"positive\": 19,\n          \"gaps\": 0,\n          \"alignment_length\": 20,\n          \"query_sequence\": \"ATGCGTACGTACGTACGTAC\",\n          \"subject_sequence\": \"ATGCGTACGTACGTACGTAT\",\n          \"midline\": \"|||||||||||||||||||\",\n          \"query_length\": 60,\n          \"identity_percent\": 95.0,\n          \"positive_percent\": 95.0,\n          \"gap_percent\": 0.0,\n          \"query_coverage\": 33.333333333333336,\n          \"alignment_nongap_percent\": 100.0\n        }\n      ],\n      \"scientific_names\": [],\n      \"taxonomy_ids\": [],\n      \"query_length\": 60,\n      \"best_bit_score\": 100.0,\n      \"best_evalue\": 1e-25,\n      \"best_identity_percent\": 95.0,\n      \"best_coverage_percent\": 33.333333333333336,\n      \"best_hsp_coverage_percent\": 33.333333333333336,\n      \"total_alignment_length\": 20\n    }\n  ],\n  \"database_statistics\": {\n    \"db-num\": 1000,\n    \"db-len\": 1000000\n  },\n  \"interpretation_notes\": [\n    \"BLAST reports local sequence similarity and statistical significance.\",\n    \"A high-scoring hit does not by itself prove biological identity or function.\",\n    \"Interpretation depends on database composition, search parameters and query context.\"\n  ],\n  \"evidence_profile\": [\n    {\n      \"hit_id\": \"ref|TEST001|\",\n      \"accession\": \"TEST001\",\n      \"identity_percent\": 95.0,\n      \"query_coverage_percent\": 33.333,\n      \"evalue\": 1e-25,\n      \"bit_score\": 100.0,\n      \"alignment_length\": 20,\n      \"evidence_score\": 74.42,\n      \"evidence_band\": \"MODERATE_SEQUENCE_EVIDENCE\",\n      \"notes\": [\n        \"Evidence profile summarizes sequence-level BLAST output.\",\n        \"It is not a probability, experimental efficacy score or functional annotation.\",\n        \"Bands require E-value <= 0.001 (configurable convention, not a universal threshold).\"\n      ]\n    }\n  ]\n}",
+   "text": "{\n  \"metadata\": {\n    \"rid\": \"HDHFY8D5014\",\n    \"submitted_at_utc\": \"2026-12-07T19:57:25+00:00\",\n    \"completed_at_utc\": \"2026-12-07T19:57:25+00:00\",\n    \"program\": \"blastn\",\n    \"database\": \"refseq_genomic\",\n    \"database_type\": \"nucleotide\",\n    \"query_name\": \"lacZ_fragment\",\n    \"query_length\": 60,\n    \"query_source\": \"Selected Synapse Sequence\",\n    \"parameters\": {\n      \"program\": \"blastn\",\n      \"database\": \"refseq_genomic\",\n      \"evalue\": 10.0,\n      \"max_target_seqs\": 5,\n      \"word_size\": null,\n      \"gap_open\": null,\n      \"gap_extend\": null,\n      \"matrix\": null,\n      \"filter_query\": null,\n      \"num_threads\": null,\n      \"task\": null,\n      \"tool\": \"Synapse\",\n      \"email\": \"\"\n    },\n    \"ncbi_status\": \"READY\",\n    \"ncbi_version\": \"BLASTN 2.17.0+\",\n    \"ncbi_database_reported\": \"nt\",\n    \"warnings\": [],\n    \"engine\": \"NCBI Remote\",\n    \"local_database_path\": null,\n    \"reported_parameters\": {\n      \"expect\": \"10\"\n    },\n    \"database_details\": {\n      \"reported_name\": \"nt\",\n      \"sequence_count\": 1000,\n      \"total_length\": 1000000,\n      \"note\": \"BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs.\"\n    }\n  },\n  \"query\": {\n    \"name\": \"lacZ_fragment\",\n    \"sequence\": \"CCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGC\",\n    \"sequence_type\": \"DNA\",\n    \"source\": \"Selected Synapse Sequence\",\n    \"region_start\": 1,\n    \"region_end\": 60,\n    \"feature_type\": \"sequence\",\n    \"feature_name\": null,\n    \"notes\": [],\n    \"reported_length\": null\n  },\n  \"hits\": [\n    {\n      \"hit_id\": \"ref|TEST001|\",\n      \"accession\": \"TEST001\",\n      \"definition\": \"Example reference sequence\",\n      \"length\": 120,\n      \"hsps\": [\n        {\n          \"number\": 1,\n          \"bit_score\": 100.0,\n          \"raw_score\": 110.0,\n          \"evalue\": 1e-25,\n          \"query_start\": 1,\n          \"query_end\": 20,\n          \"subject_start\": 10,\n          \"subject_end\": 29,\n          \"query_frame\": 1,\n          \"subject_frame\": 1,\n          \"identity\": 19,\n          \"positive\": 19,\n          \"gaps\": 0,\n          \"alignment_length\": 20,\n          \"query_sequence\": \"ATGCGTACGTACGTACGTAC\",\n          \"subject_sequence\": \"ATGCGTACGTACGTACGTAT\",\n          \"midline\": \"|||||||||||||||||||\",\n          \"query_length\": 60,\n          \"identity_percent\": 95.0,\n          \"positive_percent\": 95.0,\n          \"gap_percent\": 0.0,\n          \"query_coverage\": 33.333333333333336,\n          \"alignment_nongap_percent\": 100.0\n        }\n      ],\n      \"scientific_names\": [],\n      \"taxonomy_ids\": [],\n      \"query_length\": 60,\n      \"best_bit_score\": 100.0,\n      \"best_evalue\": 1e-25,\n      \"best_identity_percent\": 95.0,\n      \"best_coverage_percent\": 33.333333333333336,\n      \"best_hsp_coverage_percent\": 33.333333333333336,\n      \"total_alignment_length\": 20\n    }\n  ],\n  \"database_statistics\": {\n    \"db-num\": 1000,\n    \"db-len\": 1000000\n  },\n  \"interpretation_notes\": [\n    \"BLAST reports local sequence similarity and statistical significance.\",\n    \"A high-scoring hit does not by itself prove biological identity or function.\",\n    \"Interpretation depends on database composition, search parameters and query context.\"\n  ],\n  \"evidence_profile\": [\n    {\n      \"hit_id\": \"ref|TEST001|\",\n      \"accession\": \"TEST001\",\n      \"identity_percent\": 95.0,\n      \"query_coverage_percent\": 33.333,\n      \"evalue\": 1e-25,\n      \"bit_score\": 100.0,\n      \"alignment_length\": 20,\n      \"evidence_score\": 74.42,\n      \"evidence_band\": \"MODERATE_SEQUENCE_EVIDENCE\",\n      \"notes\": [\n        \"Evidence profile summarizes sequence-level BLAST output.\",\n        \"It is not a probability, experimental efficacy score or functional annotation.\",\n        \"Bands require E-value <= 0.001 (configurable convention, not a universal threshold).\"\n      ]\n    }\n  ]\n}"
   },
   "csv": {
    "filename_suffix": ".csv",
@@ -508,8 +524,8 @@
   "txt": {
    "filename_suffix": ".txt",
    "total": 2285,
-   "first": "======================================================================\r\nSYNAPSE BLAST REPORT\r\n======================================================================\r\nQuery:                 lacZ_fragment\r\nQuery type:            DNA\r\nQuery length:          60\r\nQuery source:          Selected Synapse Sequence\r\nFeature type:          sequence\r\nProgram:               blastn\r\nDatabase:              refseq_genomic\r\nRID:                   HDHFY8D5014\r\nHits:                  1\r\nSignificant hits:      1\r\n\r\nTOP HITS\r\n----------------------------------------------------------------------\r\n[1] TEST001\r\n    Definition: Example reference sequence\r\n    Identity:   95.00%\r\n    Coverage:   33.33%\r\n    E-value:    1e-25\r\n    Bit score:  100.00\r\n\r\nSCIENTIFIC INTERPRETATION NOTES\r\n----------------------------------------------------------------------\r\n- BLAST reports local sequence similarity and statistical significance.\r\n- A high-scoring hit does not by itself prove biological identity or function.\r\n- Interpretation depends on database composition, search parameters and query context.\r\n\r\nRUN METADATA\r\n----------------------------------------------------------------------\r\n{\n  \"rid\": \"HDHFY8D5014\",\n  \"submitted_at_utc\": \"2026-12-07T19:07:24+00:00\",\n  \"completed_at_utc\": \"2026-12-07T19:07:24+00:00\",\n  \"program\": \"blastn\",\n  \"database\": \"refseq_genomic\",\n  \"database_type\": \"nucleotide\",\n  \"query_name\": \"lacZ_fragment\",\n  \"query_length\": 60,\n  \"query_source\": \"Selected Synapse Sequence\",\n  \"parameters\": {\n    \"program\": \"blastn\",\n    \"database\": \"refseq_genomic\",\n    \"evalue\": 10.0,\n    \"max_target_seqs\": 5,\n    \"word_size\": null,\n    \"gap_open\": null,\n    \"gap_extend\": null,\n    \"matrix\": null,\n    \"filter_query\": null,\n    \"num_threads\": null,\n    \"task\": null,\n    \"tool\": \"Synapse\",\n    \"email\": \"\"\n  },\n  \"ncbi_status\": \"READY\",\n  \"ncbi_version\": \"BLASTN 2.17.0+\",\n  \"ncbi_database_reported\": \"nt\",\n  \"warnings\": [],\n  \"engine\": \"NCBI Remote\",\n  \"local_database_path\": null,\n  \"reported_parameters\": {\n    \"expect\": \"10\"\n  },\n  \"database_details\": {\n    \"reported_name\": \"nt\",\n    \"sequence_count\": 1000,\n    \"total_length\": 1000000,\n    \"note\": \"BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs.\"\n  }\n}",
-   "text": "======================================================================\r\nSYNAPSE BLAST REPORT\r\n======================================================================\r\nQuery:                 lacZ_fragment\r\nQuery type:            DNA\r\nQuery length:          60\r\nQuery source:          Selected Synapse Sequence\r\nFeature type:          sequence\r\nProgram:               blastn\r\nDatabase:              refseq_genomic\r\nRID:                   HDHFY8D5014\r\nHits:                  1\r\nSignificant hits:      1\r\n\r\nTOP HITS\r\n----------------------------------------------------------------------\r\n[1] TEST001\r\n    Definition: Example reference sequence\r\n    Identity:   95.00%\r\n    Coverage:   33.33%\r\n    E-value:    1e-25\r\n    Bit score:  100.00\r\n\r\nSCIENTIFIC INTERPRETATION NOTES\r\n----------------------------------------------------------------------\r\n- BLAST reports local sequence similarity and statistical significance.\r\n- A high-scoring hit does not by itself prove biological identity or function.\r\n- Interpretation depends on database composition, search parameters and query context.\r\n\r\nRUN METADATA\r\n----------------------------------------------------------------------\r\n{\n  \"rid\": \"HDHFY8D5014\",\n  \"submitted_at_utc\": \"2026-12-07T19:07:24+00:00\",\n  \"completed_at_utc\": \"2026-12-07T19:07:24+00:00\",\n  \"program\": \"blastn\",\n  \"database\": \"refseq_genomic\",\n  \"database_type\": \"nucleotide\",\n  \"query_name\": \"lacZ_fragment\",\n  \"query_length\": 60,\n  \"query_source\": \"Selected Synapse Sequence\",\n  \"parameters\": {\n    \"program\": \"blastn\",\n    \"database\": \"refseq_genomic\",\n    \"evalue\": 10.0,\n    \"max_target_seqs\": 5,\n    \"word_size\": null,\n    \"gap_open\": null,\n    \"gap_extend\": null,\n    \"matrix\": null,\n    \"filter_query\": null,\n    \"num_threads\": null,\n    \"task\": null,\n    \"tool\": \"Synapse\",\n    \"email\": \"\"\n  },\n  \"ncbi_status\": \"READY\",\n  \"ncbi_version\": \"BLASTN 2.17.0+\",\n  \"ncbi_database_reported\": \"nt\",\n  \"warnings\": [],\n  \"engine\": \"NCBI Remote\",\n  \"local_database_path\": null,\n  \"reported_parameters\": {\n    \"expect\": \"10\"\n  },\n  \"database_details\": {\n    \"reported_name\": \"nt\",\n    \"sequence_count\": 1000,\n    \"total_length\": 1000000,\n    \"note\": \"BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs.\"\n  }\n}"
+   "first": "======================================================================\r\nSYNAPSE BLAST REPORT\r\n======================================================================\r\nQuery:                 lacZ_fragment\r\nQuery type:            DNA\r\nQuery length:          60\r\nQuery source:          Selected Synapse Sequence\r\nFeature type:          sequence\r\nProgram:               blastn\r\nDatabase:              refseq_genomic\r\nRID:                   HDHFY8D5014\r\nHits:                  1\r\nSignificant hits:      1\r\n\r\nTOP HITS\r\n----------------------------------------------------------------------\r\n[1] TEST001\r\n    Definition: Example reference sequence\r\n    Identity:   95.00%\r\n    Coverage:   33.33%\r\n    E-value:    1e-25\r\n    Bit score:  100.00\r\n\r\nSCIENTIFIC INTERPRETATION NOTES\r\n----------------------------------------------------------------------\r\n- BLAST reports local sequence similarity and statistical significance.\r\n- A high-scoring hit does not by itself prove biological identity or function.\r\n- Interpretation depends on database composition, search parameters and query context.\r\n\r\nRUN METADATA\r\n----------------------------------------------------------------------\r\n{\n  \"rid\": \"HDHFY8D5014\",\n  \"submitted_at_utc\": \"2026-12-07T19:57:25+00:00\",\n  \"completed_at_utc\": \"2026-12-07T19:57:25+00:00\",\n  \"program\": \"blastn\",\n  \"database\": \"refseq_genomic\",\n  \"database_type\": \"nucleotide\",\n  \"query_name\": \"lacZ_fragment\",\n  \"query_length\": 60,\n  \"query_source\": \"Selected Synapse Sequence\",\n  \"parameters\": {\n    \"program\": \"blastn\",\n    \"database\": \"refseq_genomic\",\n    \"evalue\": 10.0,\n    \"max_target_seqs\": 5,\n    \"word_size\": null,\n    \"gap_open\": null,\n    \"gap_extend\": null,\n    \"matrix\": null,\n    \"filter_query\": null,\n    \"num_threads\": null,\n    \"task\": null,\n    \"tool\": \"Synapse\",\n    \"email\": \"\"\n  },\n  \"ncbi_status\": \"READY\",\n  \"ncbi_version\": \"BLASTN 2.17.0+\",\n  \"ncbi_database_reported\": \"nt\",\n  \"warnings\": [],\n  \"engine\": \"NCBI Remote\",\n  \"local_database_path\": null,\n  \"reported_parameters\": {\n    \"expect\": \"10\"\n  },\n  \"database_details\": {\n    \"reported_name\": \"nt\",\n    \"sequence_count\": 1000,\n    \"total_length\": 1000000,\n    \"note\": \"BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs.\"\n  }\n}",
+   "text": "======================================================================\r\nSYNAPSE BLAST REPORT\r\n======================================================================\r\nQuery:                 lacZ_fragment\r\nQuery type:            DNA\r\nQuery length:          60\r\nQuery source:          Selected Synapse Sequence\r\nFeature type:          sequence\r\nProgram:               blastn\r\nDatabase:              refseq_genomic\r\nRID:                   HDHFY8D5014\r\nHits:                  1\r\nSignificant hits:      1\r\n\r\nTOP HITS\r\n----------------------------------------------------------------------\r\n[1] TEST001\r\n    Definition: Example reference sequence\r\n    Identity:   95.00%\r\n    Coverage:   33.33%\r\n    E-value:    1e-25\r\n    Bit score:  100.00\r\n\r\nSCIENTIFIC INTERPRETATION NOTES\r\n----------------------------------------------------------------------\r\n- BLAST reports local sequence similarity and statistical significance.\r\n- A high-scoring hit does not by itself prove biological identity or function.\r\n- Interpretation depends on database composition, search parameters and query context.\r\n\r\nRUN METADATA\r\n----------------------------------------------------------------------\r\n{\n  \"rid\": \"HDHFY8D5014\",\n  \"submitted_at_utc\": \"2026-12-07T19:57:25+00:00\",\n  \"completed_at_utc\": \"2026-12-07T19:57:25+00:00\",\n  \"program\": \"blastn\",\n  \"database\": \"refseq_genomic\",\n  \"database_type\": \"nucleotide\",\n  \"query_name\": \"lacZ_fragment\",\n  \"query_length\": 60,\n  \"query_source\": \"Selected Synapse Sequence\",\n  \"parameters\": {\n    \"program\": \"blastn\",\n    \"database\": \"refseq_genomic\",\n    \"evalue\": 10.0,\n    \"max_target_seqs\": 5,\n    \"word_size\": null,\n    \"gap_open\": null,\n    \"gap_extend\": null,\n    \"matrix\": null,\n    \"filter_query\": null,\n    \"num_threads\": null,\n    \"task\": null,\n    \"tool\": \"Synapse\",\n    \"email\": \"\"\n  },\n  \"ncbi_status\": \"READY\",\n  \"ncbi_version\": \"BLASTN 2.17.0+\",\n  \"ncbi_database_reported\": \"nt\",\n  \"warnings\": [],\n  \"engine\": \"NCBI Remote\",\n  \"local_database_path\": null,\n  \"reported_parameters\": {\n    \"expect\": \"10\"\n  },\n  \"database_details\": {\n    \"reported_name\": \"nt\",\n    \"sequence_count\": 1000,\n    \"total_length\": 1000000,\n    \"note\": \"BLAST XML does not state the database release date; the search timestamp identifies the database state for remote runs.\"\n  }\n}"
   }
  },
  "compare": {
@@ -526,7 +542,14 @@
   },
   "coverage_differences": {
    "TEST001": "NaN"
-  }
+  },
+  "differences": [
+   {
+    "accession": "TEST001",
+    "identity": "0.0000",
+    "coverage": "nan"
+   }
+  ]
  },
  "selftest": {
   "tests": [

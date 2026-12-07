@@ -1,21 +1,20 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   // The terminal's "Evidence Profile": for each hit the evidence score, its band and the engine's notes.
-  import { pyFixed } from "../../format/numbers";
-  import { EVALUE_HELP, type EvidenceItem } from "./blastFormat";
+    import { EVALUE_HELP, type EvidenceItem } from "./blastFormat";
 
-  let { items, total }: { items: EvidenceItem[]; total: number } = $props();
+  let { items, total, none }: { items: EvidenceItem[]; total: number; none: string } = $props();
 </script>
 
 {#if total === 0}
-  <p class="muted">No BLAST hits available.</p>
+  <p class="muted">{none}</p>
 {:else}
   <p class="help">{EVALUE_HELP}</p>
   <ol class="profile" aria-label="Evidence profile" data-testid="blast-evidence">
     {#each items as item, index (index)}
       <li>
-        <div class="head">{item.accession || item.hit_id}: {pyFixed(item.evidence_score, 2)}/100 | {item.evidence_band}</div>
-        <div class="facts">E-value {item.evalue_text} | identity {pyFixed(item.identity_percent, 2)}% | coverage {pyFixed(item.query_coverage_percent, 2)}%</div>
+        <div class="head">{item.accession || item.hit_id}: {item.evidence_score_text} | {item.evidence_band}</div>
+        <div class="facts">E-value {item.evalue_text}</div>
         {#if item.notes.length > 0}
           <ul>{#each item.notes as note}<li>{note}</li>{/each}</ul>
         {/if}

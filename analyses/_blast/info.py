@@ -30,6 +30,9 @@ BLAST_LIMITATION = (
     "not prove function, orthology or identity."
 )
 
+# The note of the hit detail and evidence screens when a run has no hits (ui/blast_menu.py).
+NO_HITS_AVAILABLE = "No BLAST hits available."
+
 NO_HITS_NOTE = (
     "No hits were returned. This is a valid BLAST result; it does not "
     "indicate that the query is biologically irrelevant."

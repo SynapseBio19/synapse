@@ -119,6 +119,10 @@ export class BlastStore {
   resultRid: string | null = $state(null);
   /** The last status NCBI reported for each request ID (WAITING, READY, ...), for the job panel. */
   statuses: Record<string, string> = $state.raw({});
+  /** Set while the relay asks to wait before a status request or a collection of this request ID: the text to show. */
+  waits: Record<string, { seconds: number; text: string }> = $state.raw({});
+  /** The store's clock as of its last tick (`startTicking`): what the job panel's elapsed and next-request times read. */
+  tickNow = $state(0);
 
   private readonly clock: Clock;
   private readonly engine: BlastEngine;
@@ -149,6 +153,36 @@ export class BlastStore {
     this.result = null;
     this.resultRid = null;
     this.statuses = {};
+    this.waits = {};
+  }
+
+  /** The store's own clock (the page's, or a test's). */
+  now(): number {
+    return this.clock.now();
+  }
+
+  /** Updates `tickNow` once a second on the store's clock until the returned function is called. */
+  startTicking(): () => void {
+    this.tickNow = this.clock.now();
+    let handle: unknown;
+    const tick = () => {
+      this.tickNow = this.clock.now();
+      handle = this.clock.setTimeout(tick, 1000);
+    };
+    handle = this.clock.setTimeout(tick, 1000);
+    return () => this.clock.clearTimeout(handle);
+  }
+
+  private wait(rid: string, retryAfter: number): number {
+    const seconds = Math.max(1, retryAfter);
+    this.waits = { ...this.waits, [rid]: { seconds, text: busyText(seconds) } };
+    return seconds * 1000;
+  }
+
+  private unwait(rid: string): void {
+    if (!(rid in this.waits)) return;
+    const { [rid]: _gone, ...rest } = this.waits;
+    this.waits = rest;
   }
 
   async loadOptions(): Promise<BlastOptions | null> {
@@ -294,6 +328,7 @@ export class BlastStore {
     const handle = this.timers.get(rid);
     if (handle !== undefined) this.clock.clearTimeout(handle);
     this.timers.delete(rid);
+    this.unwait(rid);
     this.generations.set(rid, (this.generations.get(rid) ?? 0) + 1);
   }
 
@@ -325,7 +360,8 @@ export class BlastStore {
       return this.fail(rid, messageOf(error));
     }
     if (!this.current(rid, generation)) return;
-    if (isWaiting(reply)) return this.schedule(rid, Math.max(1, reply.retry_after) * 1000);
+    if (isWaiting(reply)) return this.schedule(rid, this.wait(rid, reply.retry_after));
+    this.unwait(rid);
     if ("transient_error" in reply) return this.retryLater(rid, reply.transient_error);
     this.statuses = { ...this.statuses, [rid]: reply.status };
     if (reply.status === "READY") return this.collect(rid, generation); // the retries count errors of both requests
@@ -357,7 +393,8 @@ export class BlastStore {
       return this.fail(rid, messageOf(error));
     }
     if (!this.current(rid, generation)) return;
-    if (isWaiting(reply)) return this.schedule(rid, Math.max(1, reply.retry_after) * 1000);
+    if (isWaiting(reply)) return this.schedule(rid, this.wait(rid, reply.retry_after));
+    this.unwait(rid);
     if ("transient_error" in reply) return this.retryLater(rid, reply.transient_error);
     this.failures.delete(rid);
     this.result = reply;
@@ -367,6 +404,7 @@ export class BlastStore {
 
   private async fail(rid: string, message: string): Promise<void> {
     this.failures.delete(rid);
+    this.unwait(rid);
     await this.persist(rid, { state: "ERROR", message });
   }
 

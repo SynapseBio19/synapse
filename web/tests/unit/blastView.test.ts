@@ -6,11 +6,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BlastView from "../../src/app/modules/blast/BlastView.svelte";
 import {
-  BLAST_TABS, buttonOf, EVALUE_HELP, hspLine, numberText, resumeQuestion, TERMINAL_ONLY,
+  BLAST_TABS, buttonOf, EVALUE_HELP, resumeQuestion, TERMINAL_ONLY,
 } from "../../src/app/modules/blast/blastFormat";
 import { downloadText } from "../../src/app/modules/shared/download";
 import type { BlastJob } from "../../src/app/persistence/projectFile";
-import { blast } from "../../src/app/state/blast.svelte";
+import JobStatus from "../../src/app/modules/blast/JobStatus.svelte";
+import { blast, BlastStore, type Clock } from "../../src/app/state/blast.svelte";
 import { session, type RecordInfo, type ResultView } from "../../src/app/state/session.svelte";
 import fixture from "./blast-engine-fixture.json";
 
@@ -255,10 +256,11 @@ describe("the result", () => {
     const first = fixture.ranked_hits[0];
     const cells = within(rows[0]).getAllByRole("cell").map((c) => c.textContent!.trim());
     expect(cells[0]).toBe(first.accession);
-    expect(cells[1]).toBe(`${first.best_identity_percent.toFixed(2)}%`);
-    expect(cells[2]).toBe(`${first.best_coverage_percent.toFixed(2)}%`);
+    expect(cells[1]).toBe(first.best_identity_text);
+    expect(cells[2]).toBe(first.best_coverage_text);
     expect(cells[3]).toBe(first.best_evalue_text);
     expect(cells[3]).toBe("1e-25");
+    expect(cells[4]).toBe(first.best_bit_score_text);
     expect(cells[5]).toBe(fixture.evidence_profile[0].evidence_band);
     expect(screen.getByTestId("blast-kpis").textContent).toContain(RID);
     for (const limitation of fixture.view.limitations) expect(screen.getByText(limitation)).toBeTruthy();
@@ -271,7 +273,7 @@ describe("the result", () => {
     expect(calls.find((c) => c.fn === "blast_hit")!.args).toEqual({ result_id: fixture.view.result_id, rank: 1 });
     expect(facts.textContent).toContain(fixture.hit.hit.definition);
     expect(facts.textContent).toContain(fixture.hit.taxonomy_source);
-    for (const hsp of fixture.hit.hit.hsps) expect(screen.getByText(hspLine(hsp as any))).toBeTruthy();
+    for (const hsp of fixture.hit.hit.hsps) expect(screen.getByText(hsp.line)).toBeTruthy();
     for (const alignment of fixture.hit.alignments) {
       const pre = screen.getByLabelText(`Alignment of HSP ${alignment.number}`);
       expect(pre.textContent).toBe(alignment.text);
@@ -283,6 +285,7 @@ describe("the result", () => {
     await fireEvent.click(screen.getByRole("tab", { name: "Evidence Profile" }));
     const profile = await screen.findByTestId("blast-evidence");
     expect(profile.textContent).toContain(fixture.evidence_profile[0].evidence_band);
+    expect(profile.textContent).toContain(fixture.evidence_profile[0].evidence_score_text);
     for (const note of fixture.evidence_profile[0].notes) expect(profile.textContent).toContain(note);
     expect(screen.getByText(EVALUE_HELP)).toBeTruthy();
 
@@ -302,9 +305,8 @@ describe("the result", () => {
     const compare = fixture.compare as any;
     expect(facts.textContent).toContain(`Query A${compare.query_a}`);
     expect(facts.textContent).toContain(`Common hits${compare.common_accessions.length}`);
-    expect(screen.getByRole("row", { name: new RegExp(`^${compare.common_accessions[0]} `) })).toBeTruthy();
-    expect(numberText("NaN", 4)).toBe("nan");
-    expect(numberText(0.5, 4)).toBe("0.5000");
+    const row = compare.differences[0];
+    expect(screen.getByRole("row", { name: `${row.accession} ${row.identity} ${row.coverage}` })).toBeTruthy();
   });
 
   it("downloads each export as the engine wrote it, under its file name", async () => {
@@ -367,5 +369,107 @@ describe("the result", () => {
     expect(within(programs).getAllByRole("row")).toHaveLength(fixture.options.programs.length + 1);
     const databases = screen.getByRole("table", { name: "Remote databases" });
     for (const database of fixture.options.remote_databases) expect(within(databases).getByRole("row", { name: new RegExp(`^${database.name} `) })).toBeTruthy();
+  });
+});
+
+describe("dialog focus", () => {
+  it("is modal and gives the focus back to the button that opened it on Cancel, Escape and the confirming button", async () => {
+    attach();
+    const form = await open();
+    const opener = within(form).getByRole("button", { name: "Review and send" });
+    for (const close of ["Cancel", "Escape"]) {
+      opener.focus();
+      await fireEvent.click(opener);
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog.getAttribute("aria-modal")).toBe("true");
+      await waitFor(() => expect(document.activeElement).toBe(dialog));
+      // Tab stays inside: from the last button it goes to the first, Shift+Tab from the first to the last.
+      const buttons = within(dialog).getAllByRole("button");
+      buttons[buttons.length - 1].focus();
+      await fireEvent.keyDown(buttons[buttons.length - 1], { key: "Tab" });
+      expect(document.activeElement).toBe(buttons[0]);
+      await fireEvent.keyDown(buttons[0], { key: "Tab", shiftKey: true });
+      expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+      if (close === "Cancel") await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      else await fireEvent.keyDown(dialog, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(document.activeElement).toBe(opener);
+    }
+  });
+
+  it("gives the focus back after the resume dialog's confirmation too", async () => {
+    attach();
+    render(BlastView);
+    await fireEvent.click(await screen.findByRole("tab", { name: "Resume Search by Request ID" }));
+    const form = await screen.findByRole("form", { name: "Resume a BLAST search" });
+    await fireEvent.input(within(form).getByLabelText("Request ID (RID)"), { target: { value: "ABC123" } });
+    const opener = within(form).getByRole("button", { name: "Resume search" });
+    opener.focus();
+    await fireEvent.click(opener);
+    await fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+});
+
+class StepClock implements Clock {
+  t = 1_800_000_000_000;
+  private id = 0;
+  private timers: { id: number; at: number; fn: () => void }[] = [];
+  now() { return this.t; }
+  setTimeout(fn: () => void, ms: number) { this.id += 1; this.timers.push({ id: this.id, at: this.t + ms, fn }); return this.id; }
+  clearTimeout(handle: unknown) { this.timers = this.timers.filter((timer) => timer.id !== handle); }
+  advance(ms: number) {
+    const end = this.t + ms;
+    for (;;) {
+      const due = this.timers.filter((timer) => timer.at <= end).sort((a, b) => a.at - b.at)[0];
+      if (!due) break;
+      this.timers = this.timers.filter((timer) => timer !== due);
+      this.t = due.at;
+      due.fn();
+    }
+    this.t = end;
+  }
+}
+
+describe("the job panel's time is the store's clock", () => {
+  it("elapsed time and the next status request follow a fake store clock, not Date.now", async () => {
+    const clock = new StepClock();
+    const store = new BlastStore(clock, { call: async () => ({}) as never });
+    const submitted = new Date(clock.t - 5_000).toISOString();
+    store.jobs = [{
+      rid: RID, program: "blastn", database: "nt", query_name: "q", query_sha256: "00", submitted_at: submitted, rtoe: 67,
+      state: "WAITING", next_check_at: clock.t + 62_000, message: "", parameters: null, source: null,
+    }];
+    render(JobStatus, { store });
+    expect(screen.getByTestId("blast-elapsed").textContent).toBe("00:05");
+    expect(screen.getByTestId("blast-next").textContent).toBe(`${new Date(clock.t + 62_000).toISOString().slice(11, 19)} UTC`);
+    clock.advance(60_000);
+    await waitFor(() => expect(screen.getByTestId("blast-elapsed").textContent).toBe("01:05"));
+    store.reset();
+  });
+
+  it("shows the relay's busy text on the job when a collection is asked to wait", async () => {
+    const clock = new StepClock();
+    const job = {
+      rid: RID, program: "blastn", database: "nt", query_name: "q", query_sha256: "00", submitted_at: null, rtoe: null,
+      state: "DONE", next_check_at: null, message: "", parameters: null, source: null,
+    } as BlastJob;
+    const store = new BlastStore(clock, {
+      call: async (fn: string, args?: any) => {
+        if (fn === "blast_options") return structuredClone(fixture.options) as never;
+        if (fn === "blast_jobs") return [job] as never;
+        if (fn === "blast_status") return { status: "READY" } as never;
+        if (fn === "blast_collect") return { retry_after: 600 } as never;
+        return { ...job, ...args } as never;
+      },
+    });
+    store.jobs = [job];
+    await store.loadOptions();
+    render(JobStatus, { store });
+    await fireEvent.click(screen.getByRole("button", { name: "Collect again" }));
+    await waitFor(() => expect(store.jobs[0].state).toBe("WAITING"));
+    clock.advance(0);
+    expect((await screen.findByTestId("blast-job-busy")).textContent).toBe("NCBI searches are busy; trying again in 10 minutes");
+    store.reset();
   });
 });

@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Display helpers of the BLAST views: the terminal's entries as tabs and its number formats (ui/blast_menu.py,
 // `print_hit_summary`, `print_hit_detail`). Nothing here computes a scientific value; the hits, the E-value texts
-// (`best_evalue_text`, `evalue_text`: the engine's three significant figures), the evidence, the taxonomy, the
+// (`best_evalue_text`, `evalue_text`, `*_text`, `line`: the terminal's own formats, made by the engine), the evidence, the taxonomy, the
 // comparison, the alignments and the fixed phrases are the engine's.
-import { pyFixed } from "../../format/numbers";
-
 export type BlastTab =
   | "search" | "resume" | "summary" | "detail" | "evidence" | "taxonomy" | "compare" | "export" | "report" | "selftest"
   | "programs";
@@ -41,10 +39,9 @@ export type ExportFormat = (typeof EXPORTS)[number]["fmt"];
 
 export interface BlastHsp {
   number: number;
-  identity_percent: number;
-  query_coverage: number;
-  bit_score: number;
   evalue_text: string;
+  /** The terminal's HSP line of the hit detail. */
+  line: string;
 }
 
 /** One entry of the ranked list (`hit_to_dict` and the E-value text). */
@@ -53,9 +50,9 @@ export interface RankedHit {
   accession: string;
   definition: string;
   length: number;
-  best_identity_percent: number;
-  best_coverage_percent: number;
-  best_bit_score: number;
+  best_identity_text: string;
+  best_coverage_text: string;
+  best_bit_score_text: string;
   best_evalue_text: string;
   hsps: BlastHsp[];
   scientific_names: string[];
@@ -64,11 +61,9 @@ export interface RankedHit {
 export interface EvidenceItem {
   hit_id: string;
   accession: string;
-  identity_percent: number;
-  query_coverage_percent: number;
   evalue_text: string;
-  bit_score: number;
-  evidence_score: number;
+  /** The score as the terminal prints it, e.g. 97.75/100. */
+  evidence_score_text: string;
   evidence_band: string;
   notes: string[];
 }
@@ -99,8 +94,7 @@ export type CompareData =
     common_accessions: string[];
     unique_to_a: string[];
     unique_to_b: string[];
-    identity_differences: Record<string, number | string>;
-    coverage_differences: Record<string, number | string>;
+    differences: { accession: string; identity: string; coverage: string }[];
   };
 
 export interface SelfTestData {
@@ -130,16 +124,6 @@ export function resumeQuestion(template: string, rid: string): string {
   return template.replace("{rid}", rid);
 }
 
-/** The terminal's `{x:.2f}%`. */
-export function percent(x: number): string {
-  return `${pyFixed(x, 2)}%`;
-}
-
-/** The terminal's HSP line of `print_hit_detail`. */
-export function hspLine(hsp: BlastHsp): string {
-  return `HSP ${hsp.number}: identity=${percent(hsp.identity_percent)} | coverage=${percent(hsp.query_coverage)} | E-value=${hsp.evalue_text} | bit score=${pyFixed(hsp.bit_score, 2)}`;
-}
-
 /** Elapsed time as mm:ss (hh:mm:ss from an hour). */
 export function elapsedText(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -161,8 +145,3 @@ export const STATE_TEXT: Record<string, string> = {
   STOPPED: "Stopped waiting",
 };
 
-/** A fixed-decimal number the engine sent: a number as Python's `f"{x:.{digits}f}"`, a non-finite one as Python writes it. */
-export function numberText(value: number | string, digits: number): string {
-  if (typeof value === "number") return pyFixed(value, digits);
-  return { NaN: "nan", Infinity: "inf", "-Infinity": "-inf" }[value] ?? String(value);
-}

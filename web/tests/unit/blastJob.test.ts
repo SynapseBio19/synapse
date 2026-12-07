@@ -166,6 +166,30 @@ describe("the job loop's timing", () => {
     expect(store.statuses).toEqual({});
   });
 
+  it("shows the busy text for a collection the relay asks to wait for, tries again after its seconds and clears the text", async () => {
+    const { engine, store } = setup({
+      blast_status: () => ({ status: "READY" }),
+      blast_collect: (_a, n) => (n === 1 ? { retry_after: 90 } : { result_id: "blast-1", module: "blast", data: {} }),
+    });
+    await store.start(REQUEST);
+    await clock.advance(67_000);
+    expect(store.waits[RID]).toEqual({ seconds: 90, text: "NCBI searches are busy; trying again in 2 minutes" });
+    expect(store.jobs[0].state).toBe("WAITING");
+    await clock.advance(90_000);
+    expect(engine.count("blast_collect")).toBe(2);
+    expect(store.waits[RID]).toBeUndefined();
+    expect(store.jobs[0].state).toBe("DONE");
+  });
+
+  it("shows the busy text for a status request the relay asks to wait for", async () => {
+    const { store } = setup({ blast_status: (_a, n) => (n === 1 ? { retry_after: 30 } : { status: "WAITING" }) });
+    await store.start(REQUEST);
+    await clock.advance(67_000);
+    expect(store.waits[RID].text).toBe("NCBI searches are busy; trying again in 1 minute");
+    await clock.advance(30_000);
+    expect(store.waits[RID]).toBeUndefined();
+  });
+
   it("waits the poll interval when NCBI's estimate is shorter or missing", async () => {
     for (const rtoe of [5, null]) {
       const { engine, store } = setup({

@@ -80,9 +80,20 @@ def expected_shown_hit(hit):
     """The engine's `hit_to_dict` and the E-values as the terminal prints them (`_evalue_text`: `:.3g`, `n/a`)."""
     data = to_jsonable(B.hit_to_dict(hit))
     data["best_evalue_text"] = B._evalue_text(hit.best_evalue)
+    # The terminal's formats, written out here independently of the engine's functions.
+    data["best_identity_text"] = f"{hit.best_identity_percent:.2f}%"
+    data["best_coverage_text"] = f"{hit.best_coverage_percent:.2f}%"
+    data["best_bit_score_text"] = f"{hit.best_bit_score:.2f}"
     for shown, hsp in zip(data["hsps"], hit.hsps):
         shown["evalue_text"] = B._evalue_text(hsp.evalue)
+        shown["line"] = (f"HSP {hsp.number}: identity={hsp.identity_percent:.2f}% | coverage={hsp.query_coverage:.2f}% | "
+                         f"E-value={hsp.evalue:.3g} | bit score={hsp.bit_score:.2f}")
     return data
+
+
+def expected_shown_evidence(profile):
+    return to_jsonable(asdict(profile)) | {"evalue_text": B._evalue_text(profile.evalue),
+                                          "evidence_score_text": f"{profile.evidence_score:.2f}/100"}
 
 
 class BlastCase(unittest.TestCase):
@@ -374,7 +385,7 @@ class CollectTest(BlastCase):
         run = session_module.session.results[view["result_id"]].data
         self.assertEqual(all_items(view, "ranked_hits"), [expected_shown_hit(h) for h in B.rank_hits(run.hits)])
         self.assertEqual(all_items(view, "evidence_profile"), to_jsonable([
-            asdict(p) | {"evalue_text": B._evalue_text(p.evalue)} for p in B.build_evidence_profile(run)]))
+            expected_shown_evidence(p) for p in B.build_evidence_profile(run)]))
 
     def test_the_run_is_stored_like_the_terminals_store_blast_run(self):
         from core.pipeline import create_pipeline
@@ -459,8 +470,11 @@ class CollectTest(BlastCase):
                                   completed_at="2026-12-01T10:05:00+00:00")
         with mock.patch.object(B.NCBIBlastClient, "resume", lambda self, rid, **kw: other):
             second = call("blast_collect", rid="OTHER")
+        comparison = B.compare_blast_runs(first_run, other)
+        differences = [{"accession": a, "identity": f"{comparison.identity_differences[a]:.4f}",
+                        "coverage": f"{comparison.coverage_differences[a]:.4f}"} for a in comparison.common_accessions]
         self.assertEqual(call("blast_compare", result_id=second["result_id"]),
-                         {"available": True, **to_jsonable(B.compare_blast_runs(first_run, other))})
+                         {"available": True, **to_jsonable(comparison), "differences": differences})
 
     def test_collecting_the_same_search_again_is_not_a_second_run(self):
         submit()
@@ -483,7 +497,7 @@ class ViewsTest(BlastCase):
         hit = B.rank_hits(self.run.hits)[0]
         self.assertEqual(detail["hit"], expected_shown_hit(hit))
         evidence = B.build_evidence_profile(self.run)[0]
-        self.assertEqual(detail["evidence"], to_jsonable(asdict(evidence)) | {"evalue_text": B._evalue_text(evidence.evalue)})
+        self.assertEqual(detail["evidence"], expected_shown_evidence(evidence))
         self.assertEqual(detail["alignments"], [{"number": h.number, "text": B.alignment_text(hit, hsp_number=h.number)}
                                                 for h in hit.hsps])
         self.assertEqual(detail["taxonomy_source"], B.taxonomy_source(hit))

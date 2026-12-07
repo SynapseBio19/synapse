@@ -61,6 +61,8 @@ from analyses.blast import (
     format_bytes,
     newer_release_available,
 )
+from analyses._blast.display import evidence_score_text, hit_texts, hsp_line
+from analyses._blast.info import NO_HITS_AVAILABLE
 from ui import style
 from ui.style import minor_rule
 
@@ -82,13 +84,14 @@ def print_hit_summary(run: BlastRun, *, limit: int = 15) -> None:
     print(minor_rule())
 
     for rank, hit in enumerate(rank_hits(run.hits)[:limit], start=1):
+        texts = hit_texts(hit)
         print(style.columns((
             rank,
             (hit.accession or hit.hit_id)[:17],
-            f"{hit.best_identity_percent:.2f}%",
-            f"{hit.best_coverage_percent:.2f}%",
-            _evalue_text(hit.best_evalue),
-            f"{hit.best_bit_score:.2f}",
+            texts["identity"],
+            texts["coverage"],
+            texts["evalue"],
+            texts["bit_score"],
         ), widths))
 
 
@@ -102,12 +105,7 @@ def print_hit_detail(hit: BlastHit) -> None:
     print()
 
     for hsp in hit.hsps:
-        print(
-            f"HSP {hsp.number}: identity={hsp.identity_percent:.2f}% | "
-            f"coverage={hsp.query_coverage:.2f}% | "
-            f"E-value={hsp.evalue:.3g} | "
-            f"bit score={hsp.bit_score:.2f}"
-        )
+        print(hsp_line(hsp))
 
 
 def _print_local_database_status(manager: LocalBlastDatabaseManager) -> None:
@@ -872,7 +870,7 @@ def blast_menu(
 
         elif choice == "6":
             if not last_run or not last_run.hits:
-                style.note("No BLAST hits available.")
+                style.note(NO_HITS_AVAILABLE)
                 style.pause()
                 continue
 
@@ -916,7 +914,7 @@ def blast_menu(
             for index, profile in enumerate(build_evidence_profile(last_run), start=1):
                 print(
                     f"{index}. {profile.accession or profile.hit_id}: "
-                    f"{profile.evidence_score:.2f}/100 | "
+                    f"{evidence_score_text(profile)} | "
                     f"{profile.evidence_band}"
                 )
                 for note in profile.notes:

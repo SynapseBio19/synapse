@@ -4,23 +4,28 @@
   // status request and "Stop waiting" (the request ID is kept). The waiting itself is the job loop's (blast.svelte.ts).
   import { onMount } from "svelte";
   import Notice from "../../components/Notice.svelte";
-  import { blast } from "../../state/blast.svelte";
+  import { blast, type BlastStore } from "../../state/blast.svelte";
   import { clockText, elapsedText, STATE_TEXT } from "./blastFormat";
 
-  let { onCollected }: { onCollected?: () => void } = $props();
-  let now = $state(Date.now());
+  let { store = blast }: { store?: BlastStore } = $props();
   let copied = $state<string | null>(null);
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
+  // The panel's time is the store's clock (the page's, or a test's), ticking once a second.
   onMount(() => {
-    const timer = setInterval(() => (now = Date.now()), 1000);
-    return () => clearInterval(timer);
+    const stop = store.startTicking();
+    return () => {
+      stop();
+      clearTimeout(copyTimer);
+    };
   });
 
   async function copy(rid: string) {
     try {
       await navigator.clipboard.writeText(rid);
       copied = rid;
-      setTimeout(() => (copied = null), 2000);
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => (copied = null), 2000);
     } catch {
       copied = null;
     }
@@ -28,18 +33,18 @@
 
   function elapsed(submittedAt: string | null): string {
     const started = submittedAt ? Date.parse(submittedAt) : NaN;
-    return Number.isNaN(started) ? "not known" : elapsedText(now - started);
+    return Number.isNaN(started) ? "not known" : elapsedText(store.tickNow - started);
   }
 </script>
 
-{#if blast.busy}
-  <p class="busy" role="status" data-testid="blast-busy">{blast.busy.text}</p>
-  <button type="button" class="btn" onclick={() => blast.cancelSubmission()}>Give up this submission</button>
+{#if store.busy}
+  <p class="busy" role="status" data-testid="blast-busy">{store.busy.text}</p>
+  <button type="button" class="btn" onclick={() => store.cancelSubmission()}>Give up this submission</button>
 {/if}
 
-{#if blast.jobs.length > 0}
+{#if store.jobs.length > 0}
   <ul class="jobs" aria-label="BLAST searches" data-testid="blast-jobs">
-    {#each blast.jobs as job (job.rid)}
+    {#each store.jobs as job (job.rid)}
       <li class="job" data-testid="blast-job" data-state={job.state}>
         <div class="line">
           <span>Request ID: <code class="rid" data-testid="blast-rid">{job.rid}</code></span>
@@ -47,7 +52,7 @@
             {copied === job.rid ? "Copied" : "Copy"}
           </button>
           <span data-testid="blast-state">{STATE_TEXT[job.state] ?? job.state}</span>
-          {#if blast.statuses[job.rid]}<span>NCBI status: <b data-testid="blast-ncbi-status">{blast.statuses[job.rid]}</b></span>{/if}
+          {#if store.statuses[job.rid]}<span>NCBI status: <b data-testid="blast-ncbi-status">{store.statuses[job.rid]}</b></span>{/if}
         </div>
         <div class="line muted">
           <span>Elapsed: <span data-testid="blast-elapsed">{elapsed(job.submitted_at)}</span></span>
@@ -56,21 +61,22 @@
           {/if}
           {#if job.program}<span>{job.program} against {job.database}{job.query_name ? `, query ${job.query_name}` : ""}</span>{/if}
         </div>
+        {#if store.waits[job.rid]}<p class="busy" role="status" data-testid="blast-job-busy">{store.waits[job.rid].text}</p>{/if}
         {#if job.state === "ERROR" && job.message}<Notice level="error" text={job.message} />{/if}
         <div class="line">
           {#if job.state === "WAITING"}
-            <button type="button" class="btn" onclick={() => void blast.stop(job.rid)}>Stop waiting</button>
+            <button type="button" class="btn" onclick={() => void store.stop(job.rid)}>Stop waiting</button>
           {:else if job.state === "DONE"}
-            <button type="button" class="btn" onclick={() => { void blast.resume(job.rid); onCollected?.(); }}>Collect again</button>
+            <button type="button" class="btn" onclick={() => void store.resume(job.rid)}>Collect again</button>
           {:else}
-            <button type="button" class="btn" onclick={() => void blast.resume(job.rid)}>Wait again</button>
+            <button type="button" class="btn" onclick={() => void store.resume(job.rid)}>Wait again</button>
           {/if}
-          <button type="button" class="btn" onclick={() => void blast.remove(job.rid)}>Remove</button>
+          <button type="button" class="btn" onclick={() => void store.remove(job.rid)}>Remove</button>
         </div>
       </li>
     {/each}
   </ul>
-  {#if blast.jobs.some((job) => job.state === "STOPPED")}
+  {#if store.jobs.some((job) => job.state === "STOPPED")}
     <Notice level="note" text="Waiting was stopped. The request ID is kept; NCBI keeps a search for a limited time." />
   {/if}
 {/if}

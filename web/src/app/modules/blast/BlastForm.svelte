@@ -26,7 +26,6 @@
   let wordSize = $state("");
   let defaultsApplied = false;
   let consentOpen = $state(false);
-  let opener: HTMLElement | null = null;
 
   const choices = $derived([
     ...(session.selectedOrf ? [{ key: "orf", label: `Selected ORF (${session.selectedOrf.key})` }] : []),
@@ -115,13 +114,11 @@
   function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!canSend) return;
-    opener = (event.submitter as HTMLElement | null) ?? null;
     consentOpen = true;
   }
 
   function close() {
     consentOpen = false;
-    opener?.focus();
   }
 
   async function send() {

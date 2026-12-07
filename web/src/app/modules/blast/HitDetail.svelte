@@ -3,11 +3,11 @@
   // The terminal's "Hit Detail & Alignment": the hit's facts, every HSP and its alignment (the engine's
   // `alignment_text`), the evidence and where the taxonomy label came from.
   import Notice from "../../components/Notice.svelte";
-  import { formatInt, pyFixed } from "../../format/numbers";
+  import { formatInt } from "../../format/numbers";
   import { session } from "../../state/session.svelte";
-  import { hspLine, type HitDetailData } from "./blastFormat";
+  import type { HitDetailData } from "./blastFormat";
 
-  let { resultId, count, rank, onRank }: { resultId: string; count: number; rank: number; onRank: (rank: number) => void } = $props();
+  let { resultId, count, rank, onRank, none }: { resultId: string; count: number; rank: number; onRank: (rank: number) => void; none: string } = $props();
   const uid = $props.id();
   let detail = $state.raw<HitDetailData | null>(null);
   let error = $state("");
@@ -27,7 +27,7 @@
 </script>
 
 {#if count === 0}
-  <p class="muted">No BLAST hits available.</p>
+  <p class="muted">{none}</p>
 {:else}
   <div class="pick">
     <label for="{uid}-rank">Hit number</label>
@@ -45,10 +45,10 @@
       <dt>Subject length</dt><dd>{formatInt(detail.hit.length)}</dd>
       <dt>HSPs</dt><dd>{detail.hit.hsps.length}</dd>
       <dt>Taxonomy label</dt><dd>{detail.taxonomy_source}</dd>
-      <dt>Evidence</dt><dd>{pyFixed(detail.evidence.evidence_score, 2)}/100 | {detail.evidence.evidence_band}</dd>
+      <dt>Evidence</dt><dd>{detail.evidence.evidence_score_text} | {detail.evidence.evidence_band}</dd>
     </dl>
     <ul class="hsps" aria-label="High-scoring segment pairs">
-      {#each detail.hit.hsps as hsp (hsp.number)}<li>{hspLine(hsp)}</li>{/each}
+      {#each detail.hit.hsps as hsp (hsp.number)}<li>{hsp.line}</li>{/each}
     </ul>
     {#each detail.alignments as alignment (alignment.number)}
       <h3>Alignment of HSP {alignment.number}{alignment.number === detail.best_hsp_number ? " (best)" : ""}</h3>

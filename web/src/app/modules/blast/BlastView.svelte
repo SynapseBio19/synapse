@@ -40,6 +40,10 @@
   let evidence = $state.raw<EvidenceItem[]>([]);
   let hitTotal = $state(0);
   let readFor = "";
+  let pageError = $state("");
+  const pageFailed = (error: unknown) => {
+    pageError = `The rest of the list could not be read: ${error instanceof Error ? error.message : String(error)}`;
+  };
 
   async function readAll<T>(resultId: string, field: string, holder: { total: number; first: T[] }): Promise<T[]> {
     const items = [...holder.first];
@@ -72,8 +76,9 @@
       rank = 1;
       tab = "summary";
       reportText = null;
-      void readAll(current.result_id, "ranked_hits", data.ranked_hits).then((all) => { if (readFor === current.result_id) hits = all; }).catch(() => undefined);
-      void readAll(current.result_id, "evidence_profile", data.evidence_profile).then((all) => { if (readFor === current.result_id) evidence = all; }).catch(() => undefined);
+      pageError = "";
+      void readAll(current.result_id, "ranked_hits", data.ranked_hits).then((all) => { if (readFor === current.result_id) hits = all; }).catch(pageFailed);
+      void readAll(current.result_id, "evidence_profile", data.evidence_profile).then((all) => { if (readFor === current.result_id) evidence = all; }).catch(pageFailed);
     });
   });
 
@@ -154,6 +159,7 @@
   <Notice level="note" text={texts.no_relay ?? ""} />
 {/if}
 {#if blast.error && tab !== "search"}<Notice level="error" text={blast.error} />{/if}
+{#if pageError}<Notice level="error" text={pageError} />{/if}
 <JobStatus />
 
 <ModuleFrame
@@ -230,9 +236,9 @@
     {:else if id === "summary"}
       <HitTable {result} {hits} total={hitTotal} {evidence} {texts} onOpen={(n) => { rank = n; tab = "detail"; }} />
     {:else if id === "detail"}
-      <HitDetail resultId={result.result_id} count={hitTotal} {rank} onRank={(n) => (rank = n)} />
+      <HitDetail resultId={result.result_id} count={hitTotal} {rank} onRank={(n) => (rank = n)} none={texts.no_hits_available ?? ""} />
     {:else if id === "evidence"}
-      <EvidenceProfile items={evidence} total={hitTotal} />
+      <EvidenceProfile items={evidence} total={hitTotal} none={texts.no_hits_available ?? ""} />
     {:else if id === "taxonomy"}
       <TaxonomyOverview resultId={result.result_id} {texts} />
     {:else if id === "compare"}

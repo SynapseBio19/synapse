@@ -4,7 +4,7 @@
   // run only, the engine's sentence says a second run is required.
   import Notice from "../../components/Notice.svelte";
     import { session } from "../../state/session.svelte";
-  import { numberText, type CompareData } from "./blastFormat";
+  import type { CompareData } from "./blastFormat";
 
   let { resultId, texts }: { resultId: string; texts: Record<string, string> } = $props();
   let comparison = $state.raw<CompareData | null>(null);
@@ -37,12 +37,8 @@
     <table class="diff" aria-label="Common hits">
       <thead><tr><th scope="col">Accession</th><th scope="col">Identity difference (A minus B, percentage points)</th><th scope="col">Coverage difference (A minus B, percentage points)</th></tr></thead>
       <tbody>
-        {#each comparison.common_accessions as accession (accession)}
-          <tr>
-            <th scope="row">{accession}</th>
-            <td>{accession in comparison.identity_differences ? numberText(comparison.identity_differences[accession], 4) : ""}</td>
-            <td>{accession in comparison.coverage_differences ? numberText(comparison.coverage_differences[accession], 4) : ""}</td>
-          </tr>
+        {#each comparison.differences as row (row.accession)}
+          <tr><th scope="row">{row.accession}</th><td>{row.identity}</td><td>{row.coverage}</td></tr>
         {/each}
       </tbody>
     </table>

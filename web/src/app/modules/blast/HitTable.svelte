@@ -4,9 +4,9 @@
   // E-value (the engine's three significant figures), bit score and the evidence label.
   import KpiCard from "../../components/KpiCard.svelte";
   import Notice from "../../components/Notice.svelte";
-  import { formatInt, pyFixed } from "../../format/numbers";
+  import { formatInt } from "../../format/numbers";
   import type { ResultView } from "../../state/session.svelte";
-  import { percent, type EvidenceItem, type RankedHit } from "./blastFormat";
+  import { type EvidenceItem, type RankedHit } from "./blastFormat";
 
   let {
     result, hits, total, evidence, texts, onOpen,
@@ -54,10 +54,10 @@
         <tr data-testid="blast-hit-row">
           <th scope="row">{index + 1}</th>
           <td>{hit.accession || hit.hit_id}</td>
-          <td>{percent(hit.best_identity_percent)}</td>
-          <td>{percent(hit.best_coverage_percent)}</td>
+          <td>{hit.best_identity_text}</td>
+          <td>{hit.best_coverage_text}</td>
           <td data-testid="blast-evalue">{hit.best_evalue_text}</td>
-          <td>{pyFixed(hit.best_bit_score, 2)}</td>
+          <td>{hit.best_bit_score_text}</td>
           <td>{evidence[index]?.evidence_band ?? ""}</td>
           <td><button type="button" class="btn" aria-label={`Hit detail ${index + 1}`} onclick={() => onOpen(index + 1)}>Detail</button></td>
         </tr>

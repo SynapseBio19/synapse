@@ -18,15 +18,38 @@
   const uid = $props.id();
   let dialog: HTMLElement | undefined = $state();
 
-  onMount(() => dialog?.focus());
+  // The dialog takes the focus and gives it back to what had it (the button that opened it) when it goes, whichever
+  // way it goes (Cancel, Escape or the confirming button).
+  onMount(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    dialog?.focus();
+    return () => opener?.focus?.();
+  });
 
   function onKey(event: KeyboardEvent) {
-    if (event.key === "Escape") onCancel();
+    if (event.key === "Escape") {
+      onCancel();
+      return;
+    }
+    if (event.key !== "Tab" || !dialog) return;
+    // Modal: Tab and Shift+Tab stay inside the dialog.
+    const buttons = [...dialog.querySelectorAll<HTMLElement>("button")];
+    if (buttons.length === 0) return;
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 </script>
 
 <div
-  class="confirm" role="alertdialog" aria-labelledby="{uid}-title" aria-describedby="{uid}-text" tabindex="-1"
+  class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="{uid}-title" aria-describedby="{uid}-text" tabindex="-1"
   bind:this={dialog} onkeydown={onKey}
 >
   <h3 id="{uid}-title">{title}</h3>
