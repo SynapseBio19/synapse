@@ -1,0 +1,1788 @@
+{
+ "context": {
+  "sequence_header": "L09137.2 Cloning vector pUC19c, complete sequence topology=circular",
+  "suggested_query": "L09137.2 Cloning vector pUC19c complete sequence"
+ },
+ "sources": {
+  "sources": "PubMed, Europe PMC, OpenAlex, Crossref",
+  "notes": [
+   "Relevance scores measure query-text matching only; they are not evidence quality.",
+   "Source coverage, indexing delay, API availability, and metadata completeness vary.",
+   "Abstracts and full text may be unavailable or restricted by copyright/licensing."
+  ]
+ },
+ "search": {
+  "parameters": {
+   "query": "pUC19 cloning vector",
+   "sources": [
+    "pubmed",
+    "europe_pmc",
+    "openalex"
+   ],
+   "max_results": 5
+  },
+  "warnings": [
+   "The query was sent to external literature providers."
+  ],
+  "limitations": [
+   "Provider coverage, ranking and availability differ; absence of a record is not evidence that it does not exist."
+  ],
+  "input_description": "pUC19 cloning vector",
+  "data": {
+   "success": true,
+   "run": {
+    "query": {
+     "query": "pUC19 cloning vector",
+     "sources": [
+      "pubmed",
+      "europe_pmc",
+      "openalex"
+     ],
+     "max_results": 5,
+     "date_from": null,
+     "date_to": null,
+     "open_access_only": false,
+     "sort_by": "relevance",
+     "biological_context": {}
+    },
+    "run_id": "LIT-20261207T154747-813955Z",
+    "started_at_utc": "2026-12-07T15:47:47.814012+00:00",
+    "completed_at_utc": "2026-12-07T15:47:51.920651+00:00",
+    "articles": {
+     "total": 13,
+     "first": [
+      {
+       "title": "The cloning of fragments of the streptomycete plasmid pSG1912 as a part of the vector pUC19",
+       "article_id": "openalex:W2413785919",
+       "doi": null,
+       "pmid": "1453989",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "V B Zaverukha",
+        "B V Polevoda",
+        "\u041b. \u0412. \u041f\u043e\u043b\u0456\u0449\u0443\u043a",
+        "B P Matseliukh"
+       ],
+       "journal": "Gene",
+       "publication_date": "1992-09-01",
+       "abstract": "DNA fragments of plasmid pSG1912 isolated from Streptomyces globisporus 1912 have been cloned into vector pUC19 in the E. coli cells. Stability of inheritance of hybrid derivatives in enterobacteria has been studied. The clones where recombinant plasmids are stably inherited have been chosen. The detailed restriction maps of cloned DNA fragments of pSG1912 have been constructed.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "OpenAlex": "https://openalex.org/W2413785919",
+        "PubMed": "1453989"
+       },
+       "source_urls": [
+        "https://openalex.org/W2413785919",
+        "https://pubmed.ncbi.nlm.nih.gov/1453989/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": false,
+       "citation_count": 2,
+       "relevance_score": 73.33,
+       "relevance_components": {
+        "title_coverage": 1.0,
+        "abstract_coverage": 0.6667,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "OpenAlex",
+        "openalex_id": "https://openalex.org/W2413785919",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Construction and purification of pSABR 01, a pUC19-derived vector optimized for cloning full-length cDNA.",
+       "article_id": "pubmed:14514081",
+       "doi": "10.1023/a:1025055817252",
+       "pmid": "14514081",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Sabrina Semprini",
+        "Cheryl C. Collins",
+        "Kaarin C Goncz",
+        "Giuseppe Novelli",
+        "Dieter C. Gruenert",
+        "Kaarin K. Goncz"
+       ],
+       "journal": "Biotechnology letters",
+       "publication_date": "2003 Aug",
+       "abstract": "A novel pUC19-derived vector, pSABR 01, was constructed by sub-cloning a fragment of the pSPORT1 polylinker into PUC19. The insertion of the polylinker generated two inactivating mutations in the LacZ open reading frame. These were then repaired by a PCR-based Site Directed Mutagenesis strategy. The pSABR 01 plasmid has four sites that are recognized by 'rare-cutter' restriction endonucleases that will optimize the cloning of full-length cDNA and five dual restriction sites that increase the versatility of subcloning the inserted cDNA. Protocols were also defined for purification of pSABR 01 from residual pSPORT1, following pSABR 01 construction, and from another contaminating plasmid.",
+       "keywords": [
+        "Cloning, Molecular",
+        "DNA, Complementary",
+        "Genetic Vectors",
+        "Plasmids"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "PubMed": "14514081",
+        "OpenAlex": "https://openalex.org/W232518305"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/14514081/",
+        "https://doi.org/10.1023/a:1025055817252",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": true,
+       "citation_count": null,
+       "relevance_score": 73.33,
+       "relevance_components": {
+        "title_coverage": 0.6667,
+        "abstract_coverage": 1.0,
+        "keyword_coverage": 0.3333,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "PubMed",
+        "abstract_available": true,
+        "openalex_id": "https://openalex.org/W232518305",
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Cloning of \u03bb DNA fragments into pUC19 vector to study the ligation efficiency of NdeI-digested pUC19 and HindIII-digested pUC19 by T4 DNA ligase",
+       "article_id": "openalex:W2189453869",
+       "doi": "10.14288/ujemi.v8.204151",
+       "pmid": null,
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Polly Chow"
+       ],
+       "journal": "Open Collections",
+       "publication_date": "2005-12-01",
+       "abstract": "Ligation experiments were conducted to examine the ligation efficiencies of Hind IIIdigested pUC19 and Nde I digested pUC19 vectors by T4 DNA ligase. Hind III-digested pUC19 was shown to ligate more efficiently than Nde I-digested pUC19. Upon close examination, Hind III-digested pUC19 could also ligate intermolecularly and intramolecularly whereas Nde I-digested pUC19 can only ligate intermolecularly. Ligation of Hind III-digested pUC19 yielded monomeric and multi-meric, circular plasmid with varying degree of supercoiling. Ligation of Nde I-digested pUC19 only yielded multi-meric and possibly linear ligated fragments. Ligation temperature of 4, 16, and 22\u00baC showed that temperature did not significantly affect the ligation efficiency. In order to study the effect of plasmid size on ligation efficiency, cloning of pUC19 fragments of sizes ~3686, 4686, and 6686 kb was attempted. Specific regions from \u03bb DNA were amplified by PCR and these 1000, 2000, and 4000 bp fragments were cloned into pUC19 vectors. However, clones could not be obtained due to time constraints and technical difficulties in the screening step. Improvements on the screening system may increase the likelihood of obtaining desirable clones.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [],
+       "source_ids": {
+        "OpenAlex": "https://openalex.org/W2189453869"
+       },
+       "source_urls": [
+        "https://doi.org/10.14288/ujemi.v8.204151",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": true,
+       "citation_count": 1,
+       "relevance_score": 73.33,
+       "relevance_components": {
+        "title_coverage": 1.0,
+        "abstract_coverage": 0.6667,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "OpenAlex",
+        "openalex_id": "https://openalex.org/W2189453869",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "A novel vector for direct cloning PCR fragments by positive selection based on the lethal barnase.",
+       "article_id": "pubmed:18979229",
+       "doi": "10.1007/s11033-008-9382-5",
+       "pmid": "18979229",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Leiming You",
+        "Haibo Weng",
+        "Zhankuan Chen",
+        "Aiping Wang",
+        "Weihua Xu",
+        "Minge Wang",
+        "Ziming Dong"
+       ],
+       "journal": "Molecular biology reports",
+       "publication_date": "2009 Sep",
+       "abstract": "A novel vector for direct PCR fragments cloning by positive selection, pBN, was constructed based on the lethal barnase from Bacillus amyloliquefaciens. Barnase was modified by inserting an additional insert at a pivotal Ile-54 site, which could take crucial affect on protein structure and absolute activity. The lacZ' expressing cassette of pUC19 was replaced by the modified barnase under the NptIII promoter. This novel vector could exist in large quantities as pUC19 in E. coli hosts. For the direct cloning PCR fragments, the positive selective vector was prepared by linearizing pBN with EcoRV to cut off the additional insert. PCR fragments with different length were prepared to verify this vector by ligation with this vector. The results showed that this positive selective vector for PCR fragment cloning was higher efficient and more convenient in manipulation than previous positive vectors.",
+       "keywords": [
+        "Bacterial Proteins",
+        "Cloning, Molecular",
+        "Genetic Vectors",
+        "Mutagenesis, Site-Directed",
+        "Mutation",
+        "Polymerase Chain Reaction",
+        "Protein Structure, Secondary",
+        "Ribonucleases",
+        "Selection, Genetic"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "PubMed": "18979229"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/18979229/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/",
+        "https://doi.org/10.1007/s11033-008-9382-5"
+       ],
+       "is_open_access": true,
+       "citation_count": null,
+       "relevance_score": 73.33,
+       "relevance_components": {
+        "title_coverage": 0.6667,
+        "abstract_coverage": 1.0,
+        "keyword_coverage": 0.3333,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "PubMed",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "'Two in One' Cloning Vector Applied for Blunt-End and T-A Cloning with One-Step Digestion-Ligation and Screening of Positive Recombinants by Unaided Eyes.",
+       "article_id": "pubmed:39852132",
+       "doi": "10.3390/cimb47010017",
+       "pmid": "39852132",
+       "pmcid": "PMC11763597",
+       "authors": [
+        "Xingli Zhang",
+        "Chong Teng",
+        "Kaidi Lyu",
+        "Shanhua Lyu",
+        "Yinglun Fan"
+       ],
+       "journal": "Current issues in molecular biology",
+       "publication_date": "2024 Dec 31",
+       "abstract": "To clone DNA sequences quickly and precisely into plasmids is essential for molecular biology studies. Some cloning vectors have been developed for the cloning of PCR products, including blunt-end and T-A cloning. However, different plasmids are required for the cloning of PCR products with blunt ends and 3' A overhang ends. Here, a novel cloning vector, pYFRed, which is based on the pUC19 backbone, has emerged and can be applied in both blunt-end and T-A cloning. PCR products can be cloned into the pYFRed by a one-step digestion-ligation reaction in a tube. The endonuclease recognition sequences of SmaI, Eco53kI, EcoRV, PmeI, and SwaI for blunt-end cloning and XcmI for T-A cloning were designed and added between the lac promoter and the starting codon ATG of the mScarlet-I gene of pYFRed. The ligation efficiency was significantly higher because the restriction enzyme sites utilized were removed from the vector after being successfully constructed. The mScarlet-I gene was introduced into the pYFRed for the screening of the positive recombinants by the unaided eye without the need for additional reagents/equipment. pYFRed is easy to construct in an ordinary laboratory, which facilitates researchers to develop their cloning vector without purchasing commercial cloning vectors.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "PubMed": "39852132"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/39852132/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11763597/",
+        "https://doi.org/10.3390/cimb47010017"
+       ],
+       "is_open_access": true,
+       "citation_count": null,
+       "relevance_score": 68.33,
+       "relevance_components": {
+        "title_coverage": 0.6667,
+        "abstract_coverage": 1.0,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "PubMed",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Improved M13 phage cloning vectors and host strains: nucleotide sequences of the M13mp18 and pUC19 vectors.",
+       "article_id": "pubmed:2985470",
+       "doi": "10.1016/0378-1119(85)90120-9",
+       "pmid": "2985470",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Celeste Yanisch-Perron",
+        "Jeffrey Vieira",
+        "Joachim W. Messing"
+       ],
+       "journal": "Gene",
+       "publication_date": "1985",
+       "abstract": "Three kinds of improvements have been introduced into the M13-based cloning systems. (1) New Escherichia coli host strains have been constructed for the E. coli bacteriophage M13 and the high-copy-number pUC-plasmid cloning vectors. Mutations introduced into these strains improve cloning of unmodified DNA and of repetitive sequences. A new suppressorless strain facilitates the cloning of selected recombinants. (2) The complete nucleotide sequences of the M13mp and pUC vectors have been compiled from a number of sources, including the sequencing of selected segments. The M13mp18 sequence is revised to include the G-to-T substitution in its gene II at position 6 125 bp (in M13) or 6967 bp in M13mp18. (3) M13 clones suitable for sequencing have been obtained by a new method of generating unidirectional progressive deletions from the polycloning site using exonucleases HI and VII.",
+       "keywords": [
+        "Base Sequence",
+        "Cloning, Molecular",
+        "Coliphages",
+        "Conjugation, Genetic",
+        "DNA Restriction Enzymes",
+        "DNA, Single-Stranded",
+        "Escherichia coli",
+        "Genetic Vectors",
+        "Methylation",
+        "Mutation",
+        "Plasmids",
+        "Recombination, Genetic"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "PubMed": "2985470",
+        "OpenAlex": "https://openalex.org/W2028622989"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/2985470/",
+        "https://doi.org/10.1016/0378-1119(85)90120-9",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": true,
+       "citation_count": 16327,
+       "relevance_score": 50.0,
+       "relevance_components": {
+        "title_coverage": 0.6667,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.3333,
+        "query_term_coverage": 0.6667,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "missing_query_terms": [
+         "vector"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "PubMed",
+        "abstract_available": true,
+        "openalex_id": "https://openalex.org/W2028622989",
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Specific-purpose broad-host-range vectors.",
+       "article_id": "pubmed:2999849",
+       "doi": "10.1016/0147-619x(85)90071-x",
+       "pmid": "2999849",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Y D Tsygankov",
+        "A Y Chistoserdov"
+       ],
+       "journal": "Plasmid",
+       "publication_date": "1985 Sep",
+       "abstract": "Several plasmid derivatives of broad-host-range Inc P4 plasmid RSF1010 were constructed and characterized. Vector pAYC30 was constructed by insertion in vivo into the genome of RSF1010 the Hgr transposon Tn501, originating from the plasmid pVS1 of Pseudomonas aeruginosa. Plasmids with inserts of PstI or SacI fragments may be selected by inactivation of genes sul and aph, respectively. The cloning at unique site SalGI leads to the appearance of HgCl2--sensitive transformants. Versatile cloning vector pAYC1 consists of two replicons, RSF1010 and plasmid pMZ7, a derivative of R6K. The constructed plasmid is 16.9 kb in length and determines resistance to five drugs. Two promoter-probe broad-host-range vectors, pAYC36 and pAYC37, were obtained by replacing a small segment from the DNA sequence of the aph gene promoter of previously described plasmid pAYC32 with the polylinker from plasmid pUC19. Therefore, vector plasmids retained the intact gene aph (Smr); however, they have Sms phenotype because of the insertional inactivation of the promoter. The genetic structure of promoter-probe vectors allows one to select clones, containing hybrid plasmids with an active promoter for gene aph expression.",
+       "keywords": [
+        "Chromosome Mapping",
+        "Cloning, Molecular",
+        "DNA Restriction Enzymes",
+        "DNA Transposable Elements",
+        "Escherichia coli",
+        "Genetic Vectors",
+        "Promoter Regions, Genetic",
+        "Pseudomonas",
+        "Pseudomonas aeruginosa",
+        "R Factors",
+        "Replicon"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "PubMed": "2999849"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/2999849/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/",
+        "https://doi.org/10.1016/0147-619x(85)90071-x"
+       ],
+       "is_open_access": true,
+       "citation_count": null,
+       "relevance_score": 40.0,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 1.0,
+        "keyword_coverage": 0.3333,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "PubMed",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Construction of vectors with the pl5a replicon, kanamycin resistance, inducible lacZ \u03b1 and pUC18 or pUC19 multiple cloning sites",
+       "article_id": "openalex:W1985604744",
+       "doi": "10.1093/nar/18.17.5315",
+       "pmid": "2402474",
+       "pmcid": null,
+       "authors": [
+        "Michael G. Jobling",
+        "Randall K. Holmes"
+       ],
+       "journal": "Nucleic Acids Research",
+       "publication_date": "1990-09-11",
+       "abstract": null,
+       "keywords": [],
+       "publication_types": [],
+       "source_ids": {
+        "OpenAlex": "https://openalex.org/W1985604744",
+        "PubMed": "2402474"
+       },
+       "source_urls": [
+        "https://doi.org/10.1093/nar/18.17.5315",
+        "https://pubmed.ncbi.nlm.nih.gov/2402474/"
+       ],
+       "is_open_access": true,
+       "citation_count": 135,
+       "relevance_score": 33.33,
+       "relevance_components": {
+        "title_coverage": 0.6667,
+        "abstract_coverage": 0.0,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.6667,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "missing_query_terms": [
+         "vector"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "OpenAlex",
+        "openalex_id": "https://openalex.org/W1985604744",
+        "abstract_available": false,
+        "metadata_completeness": 0.714,
+        "missing_core_metadata": [
+         "abstract"
+        ],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Directed mutagenesis of large multi-subunit protein complexes by plasmid sub-fragmentation.",
+       "article_id": "europepmc:42185385",
+       "doi": "10.1038/s41598-026-53234-8",
+       "pmid": "42185385",
+       "pmcid": "PMC13201721",
+       "authors": [
+        "Beghiah A",
+        "Kaila VRI."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-05-25",
+       "abstract": "Site-direct mutagenesis provides a basis for functional studies of proteins. Yet, despite many available techniques, mutagenesis of large protein complexes can be tedious and highly challenging, with the replication fidelity and long-range amplification limiting the process. Here, we develop a method for site-directed mutagenesis of large protein complexes based on sub-fragmentation of its coding sequence that generates libraries of shorter sequences, where the DNA polymerase can accurately catalyse long-range elongation. Using the nuo genes encoding for the 0.5 MDa E. coli Complex I, we successfully dissect the 15.1\u00a0kb long DNA sequence into fragments of 900\u00a0bp with partially overlapping regions and unique primer sequences, creating a plasmid library that can be amplified by regular DNA polymerases. We showcase the method by sub-cloning the E. coli Complex I sequence into 20 fragments from a large pBAD expression vector (21.3\u00a0kb). The method shows a high success rate of introduced mutations, and an efficient Gibson assembly of the mutated fragments into the expression vector, enabling the accurate introduction of point-mutations into the large pBAD vector. We suggest that the plasmid sub-fragmentation provides an efficient method for mutagenesis of multi-subunit protein complexes with several homologous subunits, such as the respiratory Complex I, advancing mechanistic studies of large bioenergetics protein complexes.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42185385"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42185385/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13201721/",
+        "https://doi.org/10.1038/s41598-026-53234-8"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 11.67,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.3333,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "vector"
+        ],
+        "missing_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Detection of bacterial gene expression elements on Tobacco mosaic virus RNA using cDNA analysis.",
+       "article_id": "europepmc:42743136",
+       "doi": "10.1371/journal.pone.0358128",
+       "pmid": "42743136",
+       "pmcid": "PMC13577412",
+       "authors": [
+        "Nishimiya Y."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-09-15",
+       "abstract": "Tobacco mosaic virus (TMV) is a positive-stranded RNA virus that infects plants. Interestingly, the 5'-untranslated region (UTR) of the TMV RNA genome is recognized and translated by the ribosomes of Escherichia coli in a Shine-Dalgarno (SD) sequence-independent manner. This study aimed at investigation of the bacterial recognition modules that control gene expression within the TMV RNA genome. To this end, the 5'-end-complete cDNA of the TMV RNA and several 5'-end-truncated cDNA mutants, in which the movement protein-encoding gene and its downstream region were replaced with a DNA sequence encoding a green fluorescent protein, i.e., monomeric Umikinoko-Green (mUkG1), were constructed. Surprisingly, mUkG1 fluorescence was observed in E. coli transformants harboring the cloned cDNAs, although they were inserted into a vector lacking a promoter. Analysis of the 5'-end-truncated cDNA mutants and promoter prediction suggested that an E. coli-specific promoter might be located 2.1 kb upstream of the initiation codon for mUkG1. Furthermore, Western blotting analysis and conversion of the initiation codon ATG to AGT indicated that the translation of mUkG1 started from the correct initiation codon. These results imply that E. coli ribosomes correctly recognize the initiation codon on the mRNA, irrespective of the overly long 5'-UTR. To the best of our knowledge, this report is the first to reveal a recognizable bacterial module hidden within the TMV RNA genome through cDNA construction.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42743136"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42743136/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13577412/",
+        "https://doi.org/10.1371/journal.pone.0358128"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 11.67,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.3333,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "vector"
+        ],
+        "missing_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Characterization of KPC-287 conferring high-level ceftazidime-avibactam resistance in an ST11-KL64 Klebsiella pneumoniae isolate.",
+       "article_id": "europepmc:42964360",
+       "doi": "10.3389/fmicb.2026.1938185",
+       "pmid": "42964360",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Gong Y",
+        "Shen Y",
+        "Lu J",
+        "Li Y",
+        "Qin S",
+        "Shi X",
+        "Tian X."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-10-16",
+       "abstract": "Background\nKlebsiella pneumoniae is a major global public health threat because of its increasing antimicrobial resistance and capacity for dissemination. Ceftazidime-avibactam (CAZ/AVI) is a key therapeutic option for infections caused by KPC-producing Enterobacterales , but emerging KPC variants compromises its efficacy. Here, we characterized multidrug-resistant K. pneumoniae isolate KP22-83 and investigated the contribution of KPC-287 to antimicrobial resistance, bacterial fitness, and virulence. Methods\nKP22-83 was characterized by antimicrobial susceptibility testing, whole-genome sequencing, resistance and virulence gene annotation, KPC phylogenetic analysis, and structural analysis. The bla KPC-287 gene was cloned into pUC19 and introduced into Escherichia coli DH5\u03b1 and K. pneumoniae ATCC 13883 for functional validation. Growth, motility, in vitro competition, and biofilm formation assays were performed to evaluate fitness-associated phenotypes associated with KPC-287 carriage. The transferability and retention of bla KPC-287 were examined by conjugation assay and serial passage with or without CAZ/AVI. Virulence was evaluated using a Galleria mellonella infection model. Results\nKP22-83 belonged to ST11-KL64 and exhibited multidrug-resistance. Whole-genome sequencing identified bla KPC-287 together with 11 additional antimicrobial resistance-associated genes and 34 virulence-associated genes. KPC-287 clustered close to KPC-155 and differed by P168Q and A242del while retaining a highly conserved predicted global fold. Introduction of pUC19-KPC-287 increased the CAZ/AVI MIC to 64/4\u202fmg/L in both E. coli DH5\u03b1 and K. pneumoniae ATCC 13883, demonstrating that bla KPC-287 conferred high-level CAZ/AVI resistance. In contrast, meropenem MICs were not substantially altered. KPC-287 carriage caused modest reductions in growth, motility, and competitive fitness, together with greater crystal violet-stained biofilm biomass than the corresponding empty-vector controls. The bla KPC-287 was detected in transconjugants together with IncFII and IncR replicon markers and remained detectable after 30 passages with or without CAZ/AVI. Furthermore, KP22-83 caused substantial larval mortality, whereas KPC-287 acquisition did not markedly affect virulence in K. pneumoniae ATCC 13883. Conclusion\nThis study provides a systematic functional characterization of KPC-287 in an ST11-KL64 K. pneumoniae clinical isolate in China. KPC-287 confers high-level CAZ/AVI resistance with limited fitness cost and bla KPC-287 is transferable in an IncFII/IncR plasmid background and remains detectable during serial passage. These findings highlight the need for continuous genomic surveillance and functional characterization of emerging KPC variants.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42964360"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42964360/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/",
+        "https://doi.org/10.3389/fmicb.2026.1938185"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 11.67,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.3333,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "puc19"
+        ],
+        "missing_query_terms": [
+         "cloning",
+         "vector"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Bridging the antiviral gap: A BAC-based non-infectious SARS-CoV-2 replicon reveals potent antisense gapmers.",
+       "article_id": "europepmc:42866432",
+       "doi": "10.1016/j.omtn.2026.103098",
+       "pmid": "42866432",
+       "pmcid": "PMC13656313",
+       "authors": [
+        "Ruszkowska A",
+        "Baliga-Gil A",
+        "Piasecka J",
+        "Ciechanowska M",
+        "Kierzek R",
+        "Kierzek E."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-09-15",
+       "abstract": "To facilitate studies of SARS-CoV-2 replication and antiviral drug discovery, we developed a non-infectious SARS-CoV-2 replicon, pBAC-SARS-CoV-2_ S/eGFP _\u0394 E , based on a bacterial artificial chromosome vector. The viral genome was modified to ensure non-infectivity while allowing replication monitoring: the spike (S) protein and envelope (E) protein open reading frames ( ORF ) were deleted, and ORF S was replaced with an enhanced GFP ( eGFP ) reporter. Upon transfection, the pBAC-SARS-CoV-2_ S/eGFP _\u0394 E was replication-competent in HEK293T cells and was inhibited by remdesivir, validating the replicon utility for studying SARS-CoV-2 replication and antiviral screening. RNA structures regulate the SARS-CoV-2 replication cycle by controlling genome stability, expression, and interactions with viral and host proteins. Using the pBAC-SARS-CoV-2_ S/eGFP _\u0394 E , we evaluated antisense gapmers targeting RNA structural motifs within the untranslated regions (UTRs) and nucleocapsid ( N ) and membrane ( M ) genes. Screening identified five potent gapmers: one targeting the 5' UTR, three targeting the N gene, and one targeting the M gene. The M -directed gapmer was the most active, with an EC 50 of 6.3 nM, highlighting the M coding region as a promising antisense target. Four of the identified gapmers, including the lead, recognize accessible motifs present in both genomic and subgenomic RNAs, suggesting that dual targeting may be an effective antiviral strategy.",
+       "keywords": [
+        "Antisense oligonucleotides",
+        "RNA structure",
+        "Gapmers",
+        "Sars-cov-2",
+        "Mt: Oligonucleotides: Therapies And Applications",
+        "Genomic And Subgenomic Rna",
+        "Rna-Targeting Antivirals",
+        "Sars-Cov-2 Bac-Based Replicon"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42866432"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42866432/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13656313/",
+        "https://doi.org/10.1016/j.omtn.2026.103098"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 11.67,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.3333,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "vector"
+        ],
+        "missing_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "A plasmid-encoded genetic switch orchestrates the bacterial virulence-fitness trade-off to drive antibiotic resistance dissemination.",
+       "article_id": "europepmc:42747182",
+       "doi": "10.1128/mbio.01899-26",
+       "pmid": "42747182",
+       "pmcid": "PMC13712751",
+       "authors": [
+        "Wei H",
+        "Yang W",
+        "Zhang T",
+        "Xu W",
+        "Wu K",
+        "Kong L",
+        "Li H",
+        "Wang K",
+        "Yan W",
+        "Yang M",
+        "Zhou C",
+        "Li S",
+        "Li Z",
+        "Lei C",
+        "Wang H."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-09-16",
+       "abstract": "The global dissemination of multidrug-resistant plasmids poses a major threat to antimicrobial therapy. While these plasmids are known to carry antibiotic resistance genes, how they balance bacterial fitness and virulence to ensure their own persistence and dissemination remains unclear. Here, we identify a previously unannotated IncFII plasmid-encoded protein, which we name type 1 fimbrial repressor (T1FR). T1FR directly binds the fimS phase-variation switch, locking it in the \"off\" orientation to suppress type 1 fimbria (T1F) biogenesis, thereby attenuating bacterial adhesion, colonization, and pathogenicity. Concurrently, T1FR reprograms central carbon metabolism to offset the fitness cost of plasmid carriage, thereby enhancing plasmid transconjugative efficiency and host competitive fitness. This dual function is dynamically modulated by LtrA-mediated suppression of T1fr transcription, introducing plasticity into the virulence-fitness trade-off. Collectively, the LtrA-T1FR system orchestrates an evolutionary trade-off between plasmid fitness and host pathogenicity. Targeting the T1FR-T1F axis may offer a novel anti-adhesion therapeutic that avoids selection for antibiotic resistance.IMPORTANCEBacterial resistance has become one of the most serious public health issues worldwide. The evolution and spread of drug-resistant plasmids represent one of the significant approaches for bacteria to acquire resistance, and drug-resistant bacteria often have a high mortality rate. However, the association and regulatory mechanism between antibiotic-resistant plasmids and bacterial virulence are currently unclear. The IncFII plasmid is considered an epidemic-resistant plasmid and plays a critical role in the widespread spread of carbapenem antibiotic resistance genes. This study identified a novel protein, T1FR type 1 fimbrial repressor), in IncFII plasmids and explored its regulatory mechanism by inhibiting the generation of host bacterial type 1 fimbriae, thereby weakening bacterial virulence and facilitating stable plasmid transmission. This study provides the scientific basis for understanding the correlation between bacterial resistance and virulence and promotes the scientific prevention and comprehensive management of bacterial infections.",
+       "keywords": [
+        "Antibiotic Resistance",
+        "Ltra",
+        "Multidrug-resistant Plasmids",
+        "Virulence-fitness Trade-off",
+        "T1fr"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42747182"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42747182/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13712751/",
+        "https://doi.org/10.1128/mbio.01899-26"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 0.0,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.0,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [],
+        "missing_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      }
+     ]
+    },
+    "source_status": {
+     "pubmed": "OK (5 records)",
+     "europe_pmc": "OK (5 records)",
+     "openalex": "OK (5 records)"
+    },
+    "warnings": [
+     "Metadata enrichment filled missing fields for 12 record(s) using Europe PMC and/or Crossref."
+    ],
+    "errors": [],
+    "total_results_before_deduplication": 15,
+    "total_results_after_deduplication": 13
+   },
+   "message": "Retrieved 13 unique articles from 3 selected source(s)."
+  }
+ },
+ "article": {
+  "title": "The cloning of fragments of the streptomycete plasmid pSG1912 as a part of the vector pUC19",
+  "article_id": "openalex:W2413785919",
+  "doi": null,
+  "pmid": "1453989",
+  "pmcid": "PMC13719599",
+  "authors": [
+   "V B Zaverukha",
+   "B V Polevoda",
+   "\u041b. \u0412. \u041f\u043e\u043b\u0456\u0449\u0443\u043a",
+   "B P Matseliukh"
+  ],
+  "journal": "Gene",
+  "publication_date": "1992-09-01",
+  "abstract": "DNA fragments of plasmid pSG1912 isolated from Streptomyces globisporus 1912 have been cloned into vector pUC19 in the E. coli cells. Stability of inheritance of hybrid derivatives in enterobacteria has been studied. The clones where recombinant plasmids are stably inherited have been chosen. The detailed restriction maps of cloned DNA fragments of pSG1912 have been constructed.",
+  "keywords": [
+   "Klebsiella pneumoniae",
+   "Ceftazidime-avibactam Resistance",
+   "Kpc Variant",
+   "St11-kl64",
+   "Kpc-287"
+  ],
+  "publication_types": [
+   "Journal Article",
+   "Research Support, U.S. Gov't, Non-P.H.S.",
+   "Research Support, U.S. Gov't, P.H.S."
+  ],
+  "source_ids": {
+   "OpenAlex": "https://openalex.org/W2413785919",
+   "PubMed": "1453989"
+  },
+  "source_urls": [
+   "https://openalex.org/W2413785919",
+   "https://pubmed.ncbi.nlm.nih.gov/1453989/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+  ],
+  "is_open_access": false,
+  "citation_count": 2,
+  "relevance_score": 73.33,
+  "relevance_components": {
+   "title_coverage": 1.0,
+   "abstract_coverage": 0.6667,
+   "keyword_coverage": 0.0,
+   "query_term_coverage": 1.0,
+   "exact_phrase_bonus": 0.0,
+   "biological_context_coverage": 0.0,
+   "matched_query_terms": [
+    "cloning",
+    "puc19",
+    "vector"
+   ],
+   "missing_query_terms": [],
+   "matched_context_terms": [],
+   "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+  },
+  "metadata": {
+   "source": "OpenAlex",
+   "openalex_id": "https://openalex.org/W2413785919",
+   "abstract_available": true,
+   "metadata_enriched": true,
+   "metadata_enrichment_sources": [
+    "Europe PMC",
+    "PubMed"
+   ],
+   "metadata_completeness": 1.0,
+   "missing_core_metadata": [],
+   "date_validation": "NOT_FLAGGED"
+  }
+ },
+ "export": {
+  "filename_suffix": ".ris",
+  "total": 21822,
+  "first": "TY  - JOUR\nTI  - The cloning of fragments of the streptomycete plasmid pSG1912 as a part of the vector pUC19\nAU  - V B Zaverukha\nAU  - B V Polevoda\nAU  - \u041b. \u0412. \u041f\u043e\u043b\u0456\u0449\u0443\u043a\nAU  - B P Matseliukh\nJO  - Gene\nPY  - 1992\nAN  - PMID:1453989\nAB  - DNA fragments of plasmid pSG1912 isolated from Streptomyces globisporus 1912 have been cloned into vector pUC19 in the E. coli cells. Stability of inheritance of hybrid derivatives in enterobacteria has been studied. The clones where recombinant plasmids are stably inherited have been chosen. The detailed restriction maps of cloned DNA fragments of pSG1912 have been constructed.\nUR  - https://openalex.org/W2413785919\nUR  - https://pubmed.ncbi.nlm.nih.gov/1453989/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nER  - \n\nTY  - JOUR\nTI  - Construction and purification of pSABR 01, a pUC19-derived vector optimized for cloning full-length cDNA.\nAU  - Sabrina Semprini\nAU  - Cheryl C. Collins\nAU  - Kaarin C Goncz\nAU  - Giuseppe Novelli\nAU  - Dieter C. Gruenert\nAU  - Kaarin K. Goncz\nJO  - Biotechnology letters\nPY  - 2003\nDO  - 10.1023/a:1025055817252\nAN  - PMID:14514081\nAB  - A novel pUC19-derived vector, pSABR 01, was constructed by sub-cloning a fragment of the pSPORT1 polylinker into PUC19. The insertion of the polylinker generated two inactivating mutations in the LacZ open reading frame. These were then repaired by a PCR-based Site Directed Mutagenesis strategy. The pSABR 01 plasmid has four sites that are recognized by 'rare-cutter' restriction endonucleases that will optimize the cloning of full-length cDNA and five dual restriction sites that increase the versatility of subcloning the inserted cDNA. Protocols were also defined for purification of pSABR 01 from residual pSPORT1, following pSABR 01 construction, and from another contaminating plasmid.\nUR  - https://pubmed.ncbi.nlm.nih.gov/14514081/\nUR  - https://doi.org/10.1023/a:1025055817252\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nER  - \n\nTY  - JOUR\nTI  - Cloning of \u03bb DNA fragments into pUC19 vector to study the ligation efficiency of NdeI-digested pUC19 and HindIII-digested pUC19 by T4 DNA ligase\nAU  - Polly Chow\nJO  - Open Collections\nPY  - 2005\nDO  - 10.14288/ujemi.v8.204151\nAB  - Ligation experiments were conducted to examine the ligation efficiencies of Hind IIIdigested pUC19 and Nde I digested pUC19 vectors by T4 DNA ligase. Hind III-digested pUC19 was shown to ligate more efficiently than Nde I-digested pUC19. Upon close examination, Hind III-digested pUC19 could also ligate intermolecularly and intramolecularly whereas Nde I-digested pUC19 can only ligate intermolecularly. Ligation of Hind III-digested pUC19 yielded monomeric and multi-meric, circular plasmid with varying degree of supercoiling. Ligation of Nde I-digested pUC19 only yielded multi-meric and possibly linear ligated fragments. Ligation temperature of 4, 16, and 22\u00baC showed that temperature did not significantly affect the ligation efficiency. In order to study the effect of plasmid size on ligation efficiency, cloning of pUC19 fragments of sizes ~3686, 4686, and 6686 kb was attempted. Specific regions from \u03bb DNA were amplified by PCR and these 1000, 2000, and 4000 bp fragments were cloned into pUC19 vectors. However, clones could not be obtained due to time constraints and technical difficulties in the screening step. Improvements on the screening system may increase the likelihood of obtaining desirable clones.\nUR  - https://doi.org/10.14288/ujemi.v8.204151\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nER  - \n\nTY  - JOUR\nTI  - A novel vector for direct cloning PCR fragments by positive selection based on the lethal barnase.\nAU  - Leiming You\nAU  - Haibo Weng\nAU  - Zhankuan Chen\nAU  - Aiping Wang\nAU  - Weihua Xu\nAU  - Minge Wang\nAU  - Ziming Dong\nJO  - Molecular biology reports\nPY  - 2009\nDO  - 10.1007/s11033-008-9382-5\nAN  - PMID:18979229\nAB  - A novel vector for direct PCR fragments cloning by positive selection, pBN, was constructed based on the lethal barnase from Bacillus amyloliquefaciens. Barnase was modified by inserting an additional insert at a pivotal Ile-54 site, which could take crucial affect on protein structure and absolute activity. The lacZ' expressing cassette of pUC19 was replaced by the modified barnase under the NptIII promoter. This novel vector could exist in large quantities as pUC19 in E. coli hosts. For the direct cloning PCR fragments, the positive selective vector was prepared by linearizing pBN with EcoRV to cut off the additional insert. PCR fragments with different length were prepared to verify this vector by ligation with this vector. The results showed that this positive selective vector for PCR fragment cloning was higher efficient and more convenient in manipulation than previous positive vectors.\nUR  - https://pubmed.ncbi.nlm.nih.gov/18979229/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nUR  - https://doi.org/10.1007/s11033-008-9382-5\nER  - \n\nTY  - JOUR\nTI  - 'Two in One' Cloning Vector Applied for Blunt-End and T-A Cloning with One-Step Digestion-Ligation and Screening of Positive Recombinants by Unaided Eyes.\nAU  - Xingli Zhang\nAU  - Chong Teng\nAU  - Kaidi Lyu\nAU  - Shanhua Lyu\nAU  - Yinglun Fan\nJO  - Current issues in molecular biology\nPY  - 2024\nDO  - 10.3390/cimb47010017\nAN  - PMID:39852132\nAB  - To clone DNA sequences quickly and precisely into plasmids is essential for molecular biology studies. Some cloning vectors have been developed for the cloning of PCR products, including blunt-end and T-A cloning. However, different plasmids are required for the cloning of PCR products with blunt ends and 3' A overhang ends. Here, a novel cloning vector, pYFRed, which is based on the pUC19 backbone, has emerged and can be applied in both blunt-end and T-A cloning. PCR products can be cloned into the pYFRed by a one-step digestion-ligation reaction in a tube. The endonuclease recognition sequences of SmaI, Eco53kI, EcoRV, PmeI, and SwaI for blunt-end cloning and XcmI for T-A cloning were designed and added between the lac promoter and the starting codon ATG of the mScarlet-I gene of pYFRed. The ligation efficiency was significantly higher because the restriction enzyme sites utilized were removed from the vector after being successfully constructed. The mScarlet-I gene was introduced into the pYFRed for the screening of the positive recombinants by the unaided eye without the need for additional reagents/equipment. pYFRed is easy to construct in an ordinary laboratory, which facilitates researchers to develop their cloning vector without purchasing commercial cloning vectors.\nUR  - https://pubmed.ncbi.nlm.nih.gov/39852132/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC11763597/\nUR  - https://doi.org/10.3390/cimb47010017\nER  - \n\nTY  - JOUR\nTI  - Improved M13 phage cloning vectors and host strains: nucleotide sequences of the M13mp18 and pUC19 vectors.\nAU  - Celeste Yanisch-Perron\nAU  - Jeffrey Vieira\nAU  - Joachim W. Messing\nJO  - Gene\nPY  - 1985\nDO  - 10.1016/0378-1119(85)90120-9\nAN  - PMID:2985470\nAB  - Three kinds of improvements have been introduced into the M13-based cloning systems. (1) New Escherichia coli host strains have been constructed for the E. coli bacteriophage M13 and the high-copy-number pUC-plasmid cloning vectors. Mutations introduced into these strains improve cloning of unmodified DNA and of repetitive sequences. A new suppressorless strain facilitates the cloning of selected recombinants. (2) The complete nucleotide sequences of the M13mp and pUC vectors have been compiled from a number of sources, including the sequencing of selected segments. The M13mp18 sequence is revised to include the G-to-T substitution in its gene II at position 6 125 bp (in M13) or 6967 bp in M13mp18. (3) M13 clones suitable for sequencing have been obtained by a new method of generating unidirectional progressive deletions from the polycloning site using exonucleases HI and VII.\nUR  - https://pubmed.ncbi.nlm.nih.gov/2985470/\nUR  - https://doi.org/10.1016/0378-1119(85)90120-9\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nER  - \n\nTY  - JOUR\nTI  - Specific-purpose broad-host-range vectors.\nAU  - Y D Tsygankov\nAU  - A Y Chistoserdov\nJO  - Plasmid\nPY  - 1985\nDO  - 10.1016/0147-619x(85)90071-x\nAN  - PMID:2999849\nAB  - Several plasmid derivatives of broad-host-range Inc P4 plasmid RSF1010 were constructed and characterized. Vector pAYC30 was constructed by insertion in vivo into the genome of RSF1010 the Hgr transposon Tn501, originating from the plasmid pVS1 of Pseudomonas aeruginosa. Plasmids with inserts of PstI or SacI fragments may be selected by inactivation of genes sul and aph, respectively. The cloning at unique site SalGI leads to the appearance of HgCl2--sensitive transformants. Versatile cloning vector pAYC1 consists of two replicons, RSF1010 and plasmid pMZ7, a derivative of R6K. The constructed plasmid is 16.9 kb in length and determines resistance to five drugs. Two promoter-probe broad-host-range vectors, pAYC36 and pAYC37, were obtained by replacing a small segment from the DNA sequence of the aph gene promoter of previously described plasmid pAYC32 with the polylinker from plasmid pUC19. Therefore, vector plasmids retained the intact gene aph (Smr); however, they have Sms phenotype because of the insertional inactivation of the promoter. The genetic structure of promoter-probe vectors allows one to select clones, containing hybrid plasmids with an active promoter for gene aph expression.\nUR  - https://pubmed.ncbi.nlm.nih.gov/2999849/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nUR  - https://doi.org/10.1016/0147-619x(85)90071-x\nER  - \n\nTY  - JOUR\nTI  - Construction of vectors with the pl5a replicon, kanamycin resistance, inducible lacZ \u03b1 and pUC18 or pUC19 multiple cloning sites\nAU  - Michael G. Jobling\nAU  - Randall K. Holmes\nJO  - Nucleic Acids Research\nPY  - 1990\nDO  - 10.1093/nar/18.17.5315\nAN  - PMID:2402474\nUR  - https://doi.org/10.1093/nar/18.17.5315\nUR  - https://pubmed.ncbi.nlm.nih.gov/2402474/\nER  - \n\nTY  - JOUR\nTI  - Directed mutagenesis of large multi-subunit protein complexes by plasmid sub-fragmentation.\nAU  - Beghiah A\nAU  - Kaila VRI.\nJO  - Gene\nPY  - 2026\nDO  - 10.1038/s41598-026-53234-8\nAN  - PMID:42185385\nAB  - Site-direct mutagenesis provides a basis for functional studies of proteins. Yet, despite many available techniques, mutagenesis of large protein complexes can be tedious and highly challenging, with the replication fidelity and long-range amplification limiting the process. Here, we develop a method for site-directed mutagenesis of large protein complexes based on sub-fragmentation of its coding sequence that generates libraries of shorter sequences, where the DNA polymerase can accurately catalyse long-range elongation. Using the nuo genes encoding for the 0.5 MDa E. coli Complex I, we successfully dissect the 15.1\u00a0kb long DNA sequence into fragments of 900\u00a0bp with partially overlapping regions and unique primer sequences, creating a plasmid library that can be amplified by regular DNA polymerases. We showcase the method by sub-cloning the E. coli Complex I sequence into 20 fragments from a large pBAD expression vector (21.3\u00a0kb). The method shows a high success rate of introduced mutations, and an efficient Gibson assembly of the mutated fragments into the expression vector, enabling the accurate introduction of point-mutations into the large pBAD vector. We suggest that the plasmid sub-fragmentation provides an efficient method for mutagenesis of multi-subunit protein complexes with several homologous subunits, such as the respiratory Complex I, advancing mechanistic studies of large bioenergetics protein complexes.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42185385/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13201721/\nUR  - https://doi.org/10.1038/s41598-026-53234-8\nER  - \n\nTY  - JOUR\nTI  - Detection of bacterial gene expression elements on Tobacco mosaic virus RNA using cDNA analysis.\nAU  - Nishimiya Y.\nJO  - Gene\nPY  - 2026\nDO  - 10.1371/journal.pone.0358128\nAN  - PMID:42743136\nAB  - Tobacco mosaic virus (TMV) is a positive-stranded RNA virus that infects plants. Interestingly, the 5'-untranslated region (UTR) of the TMV RNA genome is recognized and translated by the ribosomes of Escherichia coli in a Shine-Dalgarno (SD) sequence-independent manner. This study aimed at investigation of the bacterial recognition modules that control gene expression within the TMV RNA genome. To this end, the 5'-end-complete cDNA of the TMV RNA and several 5'-end-truncated cDNA mutants, in which the movement protein-encoding gene and its downstream region were replaced with a DNA sequence encoding a green fluorescent protein, i.e., monomeric Umikinoko-Green (mUkG1), were constructed. Surprisingly, mUkG1 fluorescence was observed in E. coli transformants harboring the cloned cDNAs, although they were inserted into a vector lacking a promoter. Analysis of the 5'-end-truncated cDNA mutants and promoter prediction suggested that an E. coli-specific promoter might be located 2.1 kb upstream of the initiation codon for mUkG1. Furthermore, Western blotting analysis and conversion of the initiation codon ATG to AGT indicated that the translation of mUkG1 started from the correct initiation codon. These results imply that E. coli ribosomes correctly recognize the initiation codon on the mRNA, irrespective of the overly long 5'-UTR. To the best of our knowledge, this report is the first to reveal a recognizable bacterial module hidden within the TMV RNA genome through cDNA construction.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42743136/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13577412/\nUR  - https://doi.org/10.1371/journal.pone.0358128\nER  - \n\nTY  - JOUR\nTI  - Characterization of KPC-287 conferring high-level ceftazidime-avibactam resistance in an ST11-KL64 Klebsiella pneumoniae isolate.\nAU  - Gong Y\nAU  - Shen Y\nAU  - Lu J\nAU  - Li Y\nAU  - Qin S\nAU  - Shi X\nAU  - Tian X.\nJO  - Gene\nPY  - 2026\nDO  - 10.3389/fmicb.2026.1938185\nAN  - PMID:42964360\nAB  - Background Klebsiella pneumoniae is a major global public health threat because of its increasing antimicrobial resistance and capacity for dissemination. Ceftazidime-avibactam (CAZ/AVI) is a key therapeutic option for infections caused by KPC-producing Enterobacterales , but emerging KPC variants compromises its efficacy. Here, we characterized multidrug-resistant K. pneumoniae isolate KP22-83 and investigated the contribution of KPC-287 to antimicrobial resistance, bacterial fitness, and virulence. Methods KP22-83 was characterized by antimicrobial susceptibility testing, whole-genome sequencing, resistance and virulence gene annotation, KPC phylogenetic analysis, and structural analysis. The bla KPC-287 gene was cloned into pUC19 and introduced into Escherichia coli DH5\u03b1 and K. pneumoniae ATCC 13883 for functional validation. Growth, motility, in vitro competition, and biofilm formation assays were performed to evaluate fitness-associated phenotypes associated with KPC-287 carriage. The transferability and retention of bla KPC-287 were examined by conjugation assay and serial passage with or without CAZ/AVI. Virulence was evaluated using a Galleria mellonella infection model. Results KP22-83 belonged to ST11-KL64 and exhibited multidrug-resistance. Whole-genome sequencing identified bla KPC-287 together with 11 additional antimicrobial resistance-associated genes and 34 virulence-associated genes. KPC-287 clustered close to KPC-155 and differed by P168Q and A242del while retaining a highly conserved predicted global fold. Introduction of pUC19-KPC-287 increased the CAZ/AVI MIC to 64/4\u202fmg/L in both E. coli DH5\u03b1 and K. pneumoniae ATCC 13883, demonstrating that bla KPC-287 conferred high-level CAZ/AVI resistance. In contrast, meropenem MICs were not substantially altered. KPC-287 carriage caused modest reductions in growth, motility, and competitive fitness, together with greater crystal violet-stained biofilm biomass than the corresponding empty-vector controls. The bla KPC-287 was detected in transconjugants together with IncFII and IncR replicon markers and remained detectable after 30 passages with or without CAZ/AVI. Furthermore, KP22-83 caused substantial larval mortality, whereas KPC-287 acquisition did not markedly affect virulence in K. pneumoniae ATCC 13883. Conclusion This study provides a systematic functional characterization of KPC-287 in an ST11-KL64 K. pneumoniae clinical isolate in China. KPC-287 confers high-level CAZ/AVI resistance with limited fitness cost and bla KPC-287 is transferable in an IncFII/IncR plasmid background and remains detectable during serial passage. These findings highlight the need for continuous genomic surveillance and functional characterization of emerging KPC variants.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42964360/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nUR  - https://doi.org/10.3389/fmicb.2026.1938185\nER  - \n\nTY  - JOUR\nTI  - Bridging the antiviral gap: A BAC-based non-infectious SARS-CoV-2 replicon reveals potent antisense gapmers.\nAU  - Ruszkowska A\nAU  - Baliga-Gil A\nAU  - Piasecka J\nAU  - Ciechanowska M\nAU  - Kierzek R\nAU  - Kierzek E.\nJO  - Gene\nPY  - 2026\nDO  - 10.1016/j.omtn.2026.103098\nAN  - PMID:42866432\nAB  - To facilitate studies of SARS-CoV-2 replication and antiviral drug discovery, we developed a non-infectious SARS-CoV-2 replicon, pBAC-SARS-CoV-2_ S/eGFP _\u0394 E , based on a bacterial artificial chromosome vector. The viral genome was modified to ensure non-infectivity while allowing replication monitoring: the spike (S) protein and envelope (E) protein open reading frames ( ORF ) were deleted, and ORF S was replaced with an enhanced GFP ( eGFP ) reporter. Upon transfection, the pBAC-SARS-CoV-2_ S/eGFP _\u0394 E was replication-competent in HEK293T cells and was inhibited by remdesivir, validating the replicon utility for studying SARS-CoV-2 replication and antiviral screening. RNA structures regulate the SARS-CoV-2 replication cycle by controlling genome stability, expression, and interactions with viral and host proteins. Using the pBAC-SARS-CoV-2_ S/eGFP _\u0394 E , we evaluated antisense gapmers targeting RNA structural motifs within the untranslated regions (UTRs) and nucleocapsid ( N ) and membrane ( M ) genes. Screening identified five potent gapmers: one targeting the 5' UTR, three targeting the N gene, and one targeting the M gene. The M -directed gapmer was the most active, with an EC 50 of 6.3 nM, highlighting the M coding region as a promising antisense target. Four of the identified gapmers, including the lead, recognize accessible motifs present in both genomic and subgenomic RNAs, suggesting that dual targeting may be an effective antiviral strategy.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42866432/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13656313/\nUR  - https://doi.org/10.1016/j.omtn.2026.103098\nER  - \n\nTY  - JOUR\nTI  - A plasmid-encoded genetic switch orchestrates the bacterial virulence-fitness trade-off to drive antibiotic resistance dissemination.\nAU  - Wei H\nAU  - Yang W\nAU  - Zhang T\nAU  - Xu W\nAU  - Wu K\nAU  - Kong L\nAU  - Li H\nAU  - Wang K\nAU  - Yan W\nAU  - Yang M\nAU  - Zhou C\nAU  - Li S\nAU  - Li Z\nAU  - Lei C\nAU  - Wang H.\nJO  - Gene\nPY  - 2026\nDO  - 10.1128/mbio.01899-26\nAN  - PMID:42747182\nAB  - The global dissemination of multidrug-resistant plasmids poses a major threat to antimicrobial therapy. While these plasmids are known to carry antibiotic resistance genes, how they balance bacterial fitness and virulence to ensure their own persistence and dissemination remains unclear. Here, we identify a previously unannotated IncFII plasmid-encoded protein, which we name type 1 fimbrial repressor (T1FR). T1FR directly binds the fimS phase-variation switch, locking it in the \"off\" orientation to suppress type 1 fimbria (T1F) biogenesis, thereby attenuating bacterial adhesion, colonization, and pathogen",
+  "text": "TY  - JOUR\nTI  - The cloning of fragments of the streptomycete plasmid pSG1912 as a part of the vector pUC19\nAU  - V B Zaverukha\nAU  - B V Polevoda\nAU  - \u041b. \u0412. \u041f\u043e\u043b\u0456\u0449\u0443\u043a\nAU  - B P Matseliukh\nJO  - Gene\nPY  - 1992\nAN  - PMID:1453989\nAB  - DNA fragments of plasmid pSG1912 isolated from Streptomyces globisporus 1912 have been cloned into vector pUC19 in the E. coli cells. Stability of inheritance of hybrid derivatives in enterobacteria has been studied. The clones where recombinant plasmids are stably inherited have been chosen. The detailed restriction maps of cloned DNA fragments of pSG1912 have been constructed.\nUR  - https://openalex.org/W2413785919\nUR  - https://pubmed.ncbi.nlm.nih.gov/1453989/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nER  - \n\nTY  - JOUR\nTI  - Construction and purification of pSABR 01, a pUC19-derived vector optimized for cloning full-length cDNA.\nAU  - Sabrina Semprini\nAU  - Cheryl C. Collins\nAU  - Kaarin C Goncz\nAU  - Giuseppe Novelli\nAU  - Dieter C. Gruenert\nAU  - Kaarin K. Goncz\nJO  - Biotechnology letters\nPY  - 2003\nDO  - 10.1023/a:1025055817252\nAN  - PMID:14514081\nAB  - A novel pUC19-derived vector, pSABR 01, was constructed by sub-cloning a fragment of the pSPORT1 polylinker into PUC19. The insertion of the polylinker generated two inactivating mutations in the LacZ open reading frame. These were then repaired by a PCR-based Site Directed Mutagenesis strategy. The pSABR 01 plasmid has four sites that are recognized by 'rare-cutter' restriction endonucleases that will optimize the cloning of full-length cDNA and five dual restriction sites that increase the versatility of subcloning the inserted cDNA. Protocols were also defined for purification of pSABR 01 from residual pSPORT1, following pSABR 01 construction, and from another contaminating plasmid.\nUR  - https://pubmed.ncbi.nlm.nih.gov/14514081/\nUR  - https://doi.org/10.1023/a:1025055817252\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nER  - \n\nTY  - JOUR\nTI  - Cloning of \u03bb DNA fragments into pUC19 vector to study the ligation efficiency of NdeI-digested pUC19 and HindIII-digested pUC19 by T4 DNA ligase\nAU  - Polly Chow\nJO  - Open Collections\nPY  - 2005\nDO  - 10.14288/ujemi.v8.204151\nAB  - Ligation experiments were conducted to examine the ligation efficiencies of Hind IIIdigested pUC19 and Nde I digested pUC19 vectors by T4 DNA ligase. Hind III-digested pUC19 was shown to ligate more efficiently than Nde I-digested pUC19. Upon close examination, Hind III-digested pUC19 could also ligate intermolecularly and intramolecularly whereas Nde I-digested pUC19 can only ligate intermolecularly. Ligation of Hind III-digested pUC19 yielded monomeric and multi-meric, circular plasmid with varying degree of supercoiling. Ligation of Nde I-digested pUC19 only yielded multi-meric and possibly linear ligated fragments. Ligation temperature of 4, 16, and 22\u00baC showed that temperature did not significantly affect the ligation efficiency. In order to study the effect of plasmid size on ligation efficiency, cloning of pUC19 fragments of sizes ~3686, 4686, and 6686 kb was attempted. Specific regions from \u03bb DNA were amplified by PCR and these 1000, 2000, and 4000 bp fragments were cloned into pUC19 vectors. However, clones could not be obtained due to time constraints and technical difficulties in the screening step. Improvements on the screening system may increase the likelihood of obtaining desirable clones.\nUR  - https://doi.org/10.14288/ujemi.v8.204151\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nER  - \n\nTY  - JOUR\nTI  - A novel vector for direct cloning PCR fragments by positive selection based on the lethal barnase.\nAU  - Leiming You\nAU  - Haibo Weng\nAU  - Zhankuan Chen\nAU  - Aiping Wang\nAU  - Weihua Xu\nAU  - Minge Wang\nAU  - Ziming Dong\nJO  - Molecular biology reports\nPY  - 2009\nDO  - 10.1007/s11033-008-9382-5\nAN  - PMID:18979229\nAB  - A novel vector for direct PCR fragments cloning by positive selection, pBN, was constructed based on the lethal barnase from Bacillus amyloliquefaciens. Barnase was modified by inserting an additional insert at a pivotal Ile-54 site, which could take crucial affect on protein structure and absolute activity. The lacZ' expressing cassette of pUC19 was replaced by the modified barnase under the NptIII promoter. This novel vector could exist in large quantities as pUC19 in E. coli hosts. For the direct cloning PCR fragments, the positive selective vector was prepared by linearizing pBN with EcoRV to cut off the additional insert. PCR fragments with different length were prepared to verify this vector by ligation with this vector. The results showed that this positive selective vector for PCR fragment cloning was higher efficient and more convenient in manipulation than previous positive vectors.\nUR  - https://pubmed.ncbi.nlm.nih.gov/18979229/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nUR  - https://doi.org/10.1007/s11033-008-9382-5\nER  - \n\nTY  - JOUR\nTI  - 'Two in One' Cloning Vector Applied for Blunt-End and T-A Cloning with One-Step Digestion-Ligation and Screening of Positive Recombinants by Unaided Eyes.\nAU  - Xingli Zhang\nAU  - Chong Teng\nAU  - Kaidi Lyu\nAU  - Shanhua Lyu\nAU  - Yinglun Fan\nJO  - Current issues in molecular biology\nPY  - 2024\nDO  - 10.3390/cimb47010017\nAN  - PMID:39852132\nAB  - To clone DNA sequences quickly and precisely into plasmids is essential for molecular biology studies. Some cloning vectors have been developed for the cloning of PCR products, including blunt-end and T-A cloning. However, different plasmids are required for the cloning of PCR products with blunt ends and 3' A overhang ends. Here, a novel cloning vector, pYFRed, which is based on the pUC19 backbone, has emerged and can be applied in both blunt-end and T-A cloning. PCR products can be cloned into the pYFRed by a one-step digestion-ligation reaction in a tube. The endonuclease recognition sequences of SmaI, Eco53kI, EcoRV, PmeI, and SwaI for blunt-end cloning and XcmI for T-A cloning were designed and added between the lac promoter and the starting codon ATG of the mScarlet-I gene of pYFRed. The ligation efficiency was significantly higher because the restriction enzyme sites utilized were removed from the vector after being successfully constructed. The mScarlet-I gene was introduced into the pYFRed for the screening of the positive recombinants by the unaided eye without the need for additional reagents/equipment. pYFRed is easy to construct in an ordinary laboratory, which facilitates researchers to develop their cloning vector without purchasing commercial cloning vectors.\nUR  - https://pubmed.ncbi.nlm.nih.gov/39852132/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC11763597/\nUR  - https://doi.org/10.3390/cimb47010017\nER  - \n\nTY  - JOUR\nTI  - Improved M13 phage cloning vectors and host strains: nucleotide sequences of the M13mp18 and pUC19 vectors.\nAU  - Celeste Yanisch-Perron\nAU  - Jeffrey Vieira\nAU  - Joachim W. Messing\nJO  - Gene\nPY  - 1985\nDO  - 10.1016/0378-1119(85)90120-9\nAN  - PMID:2985470\nAB  - Three kinds of improvements have been introduced into the M13-based cloning systems. (1) New Escherichia coli host strains have been constructed for the E. coli bacteriophage M13 and the high-copy-number pUC-plasmid cloning vectors. Mutations introduced into these strains improve cloning of unmodified DNA and of repetitive sequences. A new suppressorless strain facilitates the cloning of selected recombinants. (2) The complete nucleotide sequences of the M13mp and pUC vectors have been compiled from a number of sources, including the sequencing of selected segments. The M13mp18 sequence is revised to include the G-to-T substitution in its gene II at position 6 125 bp (in M13) or 6967 bp in M13mp18. (3) M13 clones suitable for sequencing have been obtained by a new method of generating unidirectional progressive deletions from the polycloning site using exonucleases HI and VII.\nUR  - https://pubmed.ncbi.nlm.nih.gov/2985470/\nUR  - https://doi.org/10.1016/0378-1119(85)90120-9\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nER  - \n\nTY  - JOUR\nTI  - Specific-purpose broad-host-range vectors.\nAU  - Y D Tsygankov\nAU  - A Y Chistoserdov\nJO  - Plasmid\nPY  - 1985\nDO  - 10.1016/0147-619x(85)90071-x\nAN  - PMID:2999849\nAB  - Several plasmid derivatives of broad-host-range Inc P4 plasmid RSF1010 were constructed and characterized. Vector pAYC30 was constructed by insertion in vivo into the genome of RSF1010 the Hgr transposon Tn501, originating from the plasmid pVS1 of Pseudomonas aeruginosa. Plasmids with inserts of PstI or SacI fragments may be selected by inactivation of genes sul and aph, respectively. The cloning at unique site SalGI leads to the appearance of HgCl2--sensitive transformants. Versatile cloning vector pAYC1 consists of two replicons, RSF1010 and plasmid pMZ7, a derivative of R6K. The constructed plasmid is 16.9 kb in length and determines resistance to five drugs. Two promoter-probe broad-host-range vectors, pAYC36 and pAYC37, were obtained by replacing a small segment from the DNA sequence of the aph gene promoter of previously described plasmid pAYC32 with the polylinker from plasmid pUC19. Therefore, vector plasmids retained the intact gene aph (Smr); however, they have Sms phenotype because of the insertional inactivation of the promoter. The genetic structure of promoter-probe vectors allows one to select clones, containing hybrid plasmids with an active promoter for gene aph expression.\nUR  - https://pubmed.ncbi.nlm.nih.gov/2999849/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nUR  - https://doi.org/10.1016/0147-619x(85)90071-x\nER  - \n\nTY  - JOUR\nTI  - Construction of vectors with the pl5a replicon, kanamycin resistance, inducible lacZ \u03b1 and pUC18 or pUC19 multiple cloning sites\nAU  - Michael G. Jobling\nAU  - Randall K. Holmes\nJO  - Nucleic Acids Research\nPY  - 1990\nDO  - 10.1093/nar/18.17.5315\nAN  - PMID:2402474\nUR  - https://doi.org/10.1093/nar/18.17.5315\nUR  - https://pubmed.ncbi.nlm.nih.gov/2402474/\nER  - \n\nTY  - JOUR\nTI  - Directed mutagenesis of large multi-subunit protein complexes by plasmid sub-fragmentation.\nAU  - Beghiah A\nAU  - Kaila VRI.\nJO  - Gene\nPY  - 2026\nDO  - 10.1038/s41598-026-53234-8\nAN  - PMID:42185385\nAB  - Site-direct mutagenesis provides a basis for functional studies of proteins. Yet, despite many available techniques, mutagenesis of large protein complexes can be tedious and highly challenging, with the replication fidelity and long-range amplification limiting the process. Here, we develop a method for site-directed mutagenesis of large protein complexes based on sub-fragmentation of its coding sequence that generates libraries of shorter sequences, where the DNA polymerase can accurately catalyse long-range elongation. Using the nuo genes encoding for the 0.5 MDa E. coli Complex I, we successfully dissect the 15.1\u00a0kb long DNA sequence into fragments of 900\u00a0bp with partially overlapping regions and unique primer sequences, creating a plasmid library that can be amplified by regular DNA polymerases. We showcase the method by sub-cloning the E. coli Complex I sequence into 20 fragments from a large pBAD expression vector (21.3\u00a0kb). The method shows a high success rate of introduced mutations, and an efficient Gibson assembly of the mutated fragments into the expression vector, enabling the accurate introduction of point-mutations into the large pBAD vector. We suggest that the plasmid sub-fragmentation provides an efficient method for mutagenesis of multi-subunit protein complexes with several homologous subunits, such as the respiratory Complex I, advancing mechanistic studies of large bioenergetics protein complexes.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42185385/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13201721/\nUR  - https://doi.org/10.1038/s41598-026-53234-8\nER  - \n\nTY  - JOUR\nTI  - Detection of bacterial gene expression elements on Tobacco mosaic virus RNA using cDNA analysis.\nAU  - Nishimiya Y.\nJO  - Gene\nPY  - 2026\nDO  - 10.1371/journal.pone.0358128\nAN  - PMID:42743136\nAB  - Tobacco mosaic virus (TMV) is a positive-stranded RNA virus that infects plants. Interestingly, the 5'-untranslated region (UTR) of the TMV RNA genome is recognized and translated by the ribosomes of Escherichia coli in a Shine-Dalgarno (SD) sequence-independent manner. This study aimed at investigation of the bacterial recognition modules that control gene expression within the TMV RNA genome. To this end, the 5'-end-complete cDNA of the TMV RNA and several 5'-end-truncated cDNA mutants, in which the movement protein-encoding gene and its downstream region were replaced with a DNA sequence encoding a green fluorescent protein, i.e., monomeric Umikinoko-Green (mUkG1), were constructed. Surprisingly, mUkG1 fluorescence was observed in E. coli transformants harboring the cloned cDNAs, although they were inserted into a vector lacking a promoter. Analysis of the 5'-end-truncated cDNA mutants and promoter prediction suggested that an E. coli-specific promoter might be located 2.1 kb upstream of the initiation codon for mUkG1. Furthermore, Western blotting analysis and conversion of the initiation codon ATG to AGT indicated that the translation of mUkG1 started from the correct initiation codon. These results imply that E. coli ribosomes correctly recognize the initiation codon on the mRNA, irrespective of the overly long 5'-UTR. To the best of our knowledge, this report is the first to reveal a recognizable bacterial module hidden within the TMV RNA genome through cDNA construction.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42743136/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13577412/\nUR  - https://doi.org/10.1371/journal.pone.0358128\nER  - \n\nTY  - JOUR\nTI  - Characterization of KPC-287 conferring high-level ceftazidime-avibactam resistance in an ST11-KL64 Klebsiella pneumoniae isolate.\nAU  - Gong Y\nAU  - Shen Y\nAU  - Lu J\nAU  - Li Y\nAU  - Qin S\nAU  - Shi X\nAU  - Tian X.\nJO  - Gene\nPY  - 2026\nDO  - 10.3389/fmicb.2026.1938185\nAN  - PMID:42964360\nAB  - Background Klebsiella pneumoniae is a major global public health threat because of its increasing antimicrobial resistance and capacity for dissemination. Ceftazidime-avibactam (CAZ/AVI) is a key therapeutic option for infections caused by KPC-producing Enterobacterales , but emerging KPC variants compromises its efficacy. Here, we characterized multidrug-resistant K. pneumoniae isolate KP22-83 and investigated the contribution of KPC-287 to antimicrobial resistance, bacterial fitness, and virulence. Methods KP22-83 was characterized by antimicrobial susceptibility testing, whole-genome sequencing, resistance and virulence gene annotation, KPC phylogenetic analysis, and structural analysis. The bla KPC-287 gene was cloned into pUC19 and introduced into Escherichia coli DH5\u03b1 and K. pneumoniae ATCC 13883 for functional validation. Growth, motility, in vitro competition, and biofilm formation assays were performed to evaluate fitness-associated phenotypes associated with KPC-287 carriage. The transferability and retention of bla KPC-287 were examined by conjugation assay and serial passage with or without CAZ/AVI. Virulence was evaluated using a Galleria mellonella infection model. Results KP22-83 belonged to ST11-KL64 and exhibited multidrug-resistance. Whole-genome sequencing identified bla KPC-287 together with 11 additional antimicrobial resistance-associated genes and 34 virulence-associated genes. KPC-287 clustered close to KPC-155 and differed by P168Q and A242del while retaining a highly conserved predicted global fold. Introduction of pUC19-KPC-287 increased the CAZ/AVI MIC to 64/4\u202fmg/L in both E. coli DH5\u03b1 and K. pneumoniae ATCC 13883, demonstrating that bla KPC-287 conferred high-level CAZ/AVI resistance. In contrast, meropenem MICs were not substantially altered. KPC-287 carriage caused modest reductions in growth, motility, and competitive fitness, together with greater crystal violet-stained biofilm biomass than the corresponding empty-vector controls. The bla KPC-287 was detected in transconjugants together with IncFII and IncR replicon markers and remained detectable after 30 passages with or without CAZ/AVI. Furthermore, KP22-83 caused substantial larval mortality, whereas KPC-287 acquisition did not markedly affect virulence in K. pneumoniae ATCC 13883. Conclusion This study provides a systematic functional characterization of KPC-287 in an ST11-KL64 K. pneumoniae clinical isolate in China. KPC-287 confers high-level CAZ/AVI resistance with limited fitness cost and bla KPC-287 is transferable in an IncFII/IncR plasmid background and remains detectable during serial passage. These findings highlight the need for continuous genomic surveillance and functional characterization of emerging KPC variants.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42964360/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/\nUR  - https://doi.org/10.3389/fmicb.2026.1938185\nER  - \n\nTY  - JOUR\nTI  - Bridging the antiviral gap: A BAC-based non-infectious SARS-CoV-2 replicon reveals potent antisense gapmers.\nAU  - Ruszkowska A\nAU  - Baliga-Gil A\nAU  - Piasecka J\nAU  - Ciechanowska M\nAU  - Kierzek R\nAU  - Kierzek E.\nJO  - Gene\nPY  - 2026\nDO  - 10.1016/j.omtn.2026.103098\nAN  - PMID:42866432\nAB  - To facilitate studies of SARS-CoV-2 replication and antiviral drug discovery, we developed a non-infectious SARS-CoV-2 replicon, pBAC-SARS-CoV-2_ S/eGFP _\u0394 E , based on a bacterial artificial chromosome vector. The viral genome was modified to ensure non-infectivity while allowing replication monitoring: the spike (S) protein and envelope (E) protein open reading frames ( ORF ) were deleted, and ORF S was replaced with an enhanced GFP ( eGFP ) reporter. Upon transfection, the pBAC-SARS-CoV-2_ S/eGFP _\u0394 E was replication-competent in HEK293T cells and was inhibited by remdesivir, validating the replicon utility for studying SARS-CoV-2 replication and antiviral screening. RNA structures regulate the SARS-CoV-2 replication cycle by controlling genome stability, expression, and interactions with viral and host proteins. Using the pBAC-SARS-CoV-2_ S/eGFP _\u0394 E , we evaluated antisense gapmers targeting RNA structural motifs within the untranslated regions (UTRs) and nucleocapsid ( N ) and membrane ( M ) genes. Screening identified five potent gapmers: one targeting the 5' UTR, three targeting the N gene, and one targeting the M gene. The M -directed gapmer was the most active, with an EC 50 of 6.3 nM, highlighting the M coding region as a promising antisense target. Four of the identified gapmers, including the lead, recognize accessible motifs present in both genomic and subgenomic RNAs, suggesting that dual targeting may be an effective antiviral strategy.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42866432/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13656313/\nUR  - https://doi.org/10.1016/j.omtn.2026.103098\nER  - \n\nTY  - JOUR\nTI  - A plasmid-encoded genetic switch orchestrates the bacterial virulence-fitness trade-off to drive antibiotic resistance dissemination.\nAU  - Wei H\nAU  - Yang W\nAU  - Zhang T\nAU  - Xu W\nAU  - Wu K\nAU  - Kong L\nAU  - Li H\nAU  - Wang K\nAU  - Yan W\nAU  - Yang M\nAU  - Zhou C\nAU  - Li S\nAU  - Li Z\nAU  - Lei C\nAU  - Wang H.\nJO  - Gene\nPY  - 2026\nDO  - 10.1128/mbio.01899-26\nAN  - PMID:42747182\nAB  - The global dissemination of multidrug-resistant plasmids poses a major threat to antimicrobial therapy. While these plasmids are known to carry antibiotic resistance genes, how they balance bacterial fitness and virulence to ensure their own persistence and dissemination remains unclear. Here, we identify a previously unannotated IncFII plasmid-encoded protein, which we name type 1 fimbrial repressor (T1FR). T1FR directly binds the fimS phase-variation switch, locking it in the \"off\" orientation to suppress type 1 fimbria (T1F) biogenesis, thereby attenuating bacterial adhesion, colonization, and pathogenicity. Concurrently, T1FR reprograms central carbon metabolism to offset the fitness cost of plasmid carriage, thereby enhancing plasmid transconjugative efficiency and host competitive fitness. This dual function is dynamically modulated by LtrA-mediated suppression of T1fr transcription, introducing plasticity into the virulence-fitness trade-off. Collectively, the LtrA-T1FR system orchestrates an evolutionary trade-off between plasmid fitness and host pathogenicity. Targeting the T1FR-T1F axis may offer a novel anti-adhesion therapeutic that avoids selection for antibiotic resistance.IMPORTANCEBacterial resistance has become one of the most serious public health issues worldwide. The evolution and spread of drug-resistant plasmids represent one of the significant approaches for bacteria to acquire resistance, and drug-resistant bacteria often have a high mortality rate. However, the association and regulatory mechanism between antibiotic-resistant plasmids and bacterial virulence are currently unclear. The IncFII plasmid is considered an epidemic-resistant plasmid and plays a critical role in the widespread spread of carbapenem antibiotic resistance genes. This study identified a novel protein, T1FR type 1 fimbrial repressor), in IncFII plasmids and explored its regulatory mechanism by inhibiting the generation of host bacterial type 1 fimbriae, thereby weakening bacterial virulence and facilitating stable plasmid transmission. This study provides the scientific basis for understanding the correlation between bacterial resistance and virulence and promotes the scientific prevention and comprehensive management of bacterial infections.\nUR  - https://pubmed.ncbi.nlm.nih.gov/42747182/\nUR  - https://pmc.ncbi.nlm.nih.gov/articles/PMC13712751/\nUR  - https://doi.org/10.1128/mbio.01899-26\nER  - \n"
+ },
+ "failed": {
+  "parameters": {
+   "query": "pUC19 cloning vector",
+   "sources": [
+    "pubmed",
+    "europe_pmc",
+    "openalex"
+   ],
+   "max_results": 5
+  },
+  "warnings": [
+   "The query was sent to external literature providers."
+  ],
+  "limitations": [
+   "Provider coverage, ranking and availability differ; absence of a record is not evidence that it does not exist."
+  ],
+  "input_description": "pUC19 cloning vector",
+  "data": {
+   "success": true,
+   "run": {
+    "query": {
+     "query": "pUC19 cloning vector",
+     "sources": [
+      "pubmed",
+      "europe_pmc",
+      "openalex"
+     ],
+     "max_results": 5,
+     "date_from": null,
+     "date_to": null,
+     "open_access_only": false,
+     "sort_by": "relevance",
+     "biological_context": {}
+    },
+    "run_id": "LIT-20261207T154751-949839Z",
+    "started_at_utc": "2026-12-07T15:47:51.949860+00:00",
+    "completed_at_utc": "2026-12-07T15:48:01.313173+00:00",
+    "articles": {
+     "total": 10,
+     "first": [
+      {
+       "title": "The cloning of fragments of the streptomycete plasmid pSG1912 as a part of the vector pUC19",
+       "article_id": "openalex:W2413785919",
+       "doi": null,
+       "pmid": "1453989",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "V B Zaverukha",
+        "B V Polevoda",
+        "\u041b. \u0412. \u041f\u043e\u043b\u0456\u0449\u0443\u043a",
+        "B P Matseliukh"
+       ],
+       "journal": "Gene",
+       "publication_date": "1992-09-01",
+       "abstract": "DNA fragments of plasmid pSG1912 isolated from Streptomyces globisporus 1912 have been cloned into vector pUC19 in the E. coli cells. Stability of inheritance of hybrid derivatives in enterobacteria has been studied. The clones where recombinant plasmids are stably inherited have been chosen. The detailed restriction maps of cloned DNA fragments of pSG1912 have been constructed.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "OpenAlex": "https://openalex.org/W2413785919",
+        "PubMed": "1453989"
+       },
+       "source_urls": [
+        "https://openalex.org/W2413785919",
+        "https://pubmed.ncbi.nlm.nih.gov/1453989/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": false,
+       "citation_count": 2,
+       "relevance_score": 73.33,
+       "relevance_components": {
+        "title_coverage": 1.0,
+        "abstract_coverage": 0.6667,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "OpenAlex",
+        "openalex_id": "https://openalex.org/W2413785919",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Cloning of \u03bb DNA fragments into pUC19 vector to study the ligation efficiency of NdeI-digested pUC19 and HindIII-digested pUC19 by T4 DNA ligase",
+       "article_id": "openalex:W2189453869",
+       "doi": "10.14288/ujemi.v8.204151",
+       "pmid": null,
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Polly Chow"
+       ],
+       "journal": "Open Collections",
+       "publication_date": "2005-12-01",
+       "abstract": "Ligation experiments were conducted to examine the ligation efficiencies of Hind IIIdigested pUC19 and Nde I digested pUC19 vectors by T4 DNA ligase. Hind III-digested pUC19 was shown to ligate more efficiently than Nde I-digested pUC19. Upon close examination, Hind III-digested pUC19 could also ligate intermolecularly and intramolecularly whereas Nde I-digested pUC19 can only ligate intermolecularly. Ligation of Hind III-digested pUC19 yielded monomeric and multi-meric, circular plasmid with varying degree of supercoiling. Ligation of Nde I-digested pUC19 only yielded multi-meric and possibly linear ligated fragments. Ligation temperature of 4, 16, and 22\u00baC showed that temperature did not significantly affect the ligation efficiency. In order to study the effect of plasmid size on ligation efficiency, cloning of pUC19 fragments of sizes ~3686, 4686, and 6686 kb was attempted. Specific regions from \u03bb DNA were amplified by PCR and these 1000, 2000, and 4000 bp fragments were cloned into pUC19 vectors. However, clones could not be obtained due to time constraints and technical difficulties in the screening step. Improvements on the screening system may increase the likelihood of obtaining desirable clones.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [],
+       "source_ids": {
+        "OpenAlex": "https://openalex.org/W2189453869"
+       },
+       "source_urls": [
+        "https://doi.org/10.14288/ujemi.v8.204151",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": true,
+       "citation_count": 1,
+       "relevance_score": 73.33,
+       "relevance_components": {
+        "title_coverage": 1.0,
+        "abstract_coverage": 0.6667,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "OpenAlex",
+        "openalex_id": "https://openalex.org/W2189453869",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Improved M13 phage cloning vectors and host strains: nucleotide sequences of the M13mpl8 and pUC19 vectors",
+       "article_id": "openalex:W2028622989",
+       "doi": "10.1016/0378-1119(85)90120-9",
+       "pmid": "2985470",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Celeste Yanisch-Perron",
+        "Jeffrey Vieira",
+        "Joachim W. Messing"
+       ],
+       "journal": "Gene",
+       "publication_date": "1985-01-01",
+       "abstract": "Background\nKlebsiella pneumoniae is a major global public health threat because of its increasing antimicrobial resistance and capacity for dissemination. Ceftazidime-avibactam (CAZ/AVI) is a key therapeutic option for infections caused by KPC-producing Enterobacterales , but emerging KPC variants compromises its efficacy. Here, we characterized multidrug-resistant K. pneumoniae isolate KP22-83 and investigated the contribution of KPC-287 to antimicrobial resistance, bacterial fitness, and virulence. Methods\nKP22-83 was characterized by antimicrobial susceptibility testing, whole-genome sequencing, resistance and virulence gene annotation, KPC phylogenetic analysis, and structural analysis. The bla KPC-287 gene was cloned into pUC19 and introduced into Escherichia coli DH5\u03b1 and K. pneumoniae ATCC 13883 for functional validation. Growth, motility, in vitro competition, and biofilm formation assays were performed to evaluate fitness-associated phenotypes associated with KPC-287 carriage. The transferability and retention of bla KPC-287 were examined by conjugation assay and serial passage with or without CAZ/AVI. Virulence was evaluated using a Galleria mellonella infection model. Results\nKP22-83 belonged to ST11-KL64 and exhibited multidrug-resistance. Whole-genome sequencing identified bla KPC-287 together with 11 additional antimicrobial resistance-associated genes and 34 virulence-associated genes. KPC-287 clustered close to KPC-155 and differed by P168Q and A242del while retaining a highly conserved predicted global fold. Introduction of pUC19-KPC-287 increased the CAZ/AVI MIC to 64/4\u202fmg/L in both E. coli DH5\u03b1 and K. pneumoniae ATCC 13883, demonstrating that bla KPC-287 conferred high-level CAZ/AVI resistance. In contrast, meropenem MICs were not substantially altered. KPC-287 carriage caused modest reductions in growth, motility, and competitive fitness, together with greater crystal violet-stained biofilm biomass than the corresponding empty-vector controls. The bla KPC-287 was detected in transconjugants together with IncFII and IncR replicon markers and remained detectable after 30 passages with or without CAZ/AVI. Furthermore, KP22-83 caused substantial larval mortality, whereas KPC-287 acquisition did not markedly affect virulence in K. pneumoniae ATCC 13883. Conclusion\nThis study provides a systematic functional characterization of KPC-287 in an ST11-KL64 K. pneumoniae clinical isolate in China. KPC-287 confers high-level CAZ/AVI resistance with limited fitness cost and bla KPC-287 is transferable in an IncFII/IncR plasmid background and remains detectable during serial passage. These findings highlight the need for continuous genomic surveillance and functional characterization of emerging KPC variants.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "OpenAlex": "https://openalex.org/W2028622989",
+        "PubMed": "2985470"
+       },
+       "source_urls": [
+        "https://doi.org/10.1016/0378-1119(85)90120-9",
+        "https://pubmed.ncbi.nlm.nih.gov/2985470/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": false,
+       "citation_count": 16327,
+       "relevance_score": 45.0,
+       "relevance_components": {
+        "title_coverage": 0.6667,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.6667,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "missing_query_terms": [
+         "vector"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "OpenAlex",
+        "openalex_id": "https://openalex.org/W2028622989",
+        "abstract_available": false,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Construction of vectors with the pl5a replicon, kanamycin resistance, inducible lacZ \u03b1 and pUC18 or pUC19 multiple cloning sites",
+       "article_id": "openalex:W1985604744",
+       "doi": "10.1093/nar/18.17.5315",
+       "pmid": "2402474",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Michael G. Jobling",
+        "Randall K. Holmes"
+       ],
+       "journal": "Nucleic Acids Research",
+       "publication_date": "1990-09-11",
+       "abstract": "Background\nKlebsiella pneumoniae is a major global public health threat because of its increasing antimicrobial resistance and capacity for dissemination. Ceftazidime-avibactam (CAZ/AVI) is a key therapeutic option for infections caused by KPC-producing Enterobacterales , but emerging KPC variants compromises its efficacy. Here, we characterized multidrug-resistant K. pneumoniae isolate KP22-83 and investigated the contribution of KPC-287 to antimicrobial resistance, bacterial fitness, and virulence. Methods\nKP22-83 was characterized by antimicrobial susceptibility testing, whole-genome sequencing, resistance and virulence gene annotation, KPC phylogenetic analysis, and structural analysis. The bla KPC-287 gene was cloned into pUC19 and introduced into Escherichia coli DH5\u03b1 and K. pneumoniae ATCC 13883 for functional validation. Growth, motility, in vitro competition, and biofilm formation assays were performed to evaluate fitness-associated phenotypes associated with KPC-287 carriage. The transferability and retention of bla KPC-287 were examined by conjugation assay and serial passage with or without CAZ/AVI. Virulence was evaluated using a Galleria mellonella infection model. Results\nKP22-83 belonged to ST11-KL64 and exhibited multidrug-resistance. Whole-genome sequencing identified bla KPC-287 together with 11 additional antimicrobial resistance-associated genes and 34 virulence-associated genes. KPC-287 clustered close to KPC-155 and differed by P168Q and A242del while retaining a highly conserved predicted global fold. Introduction of pUC19-KPC-287 increased the CAZ/AVI MIC to 64/4\u202fmg/L in both E. coli DH5\u03b1 and K. pneumoniae ATCC 13883, demonstrating that bla KPC-287 conferred high-level CAZ/AVI resistance. In contrast, meropenem MICs were not substantially altered. KPC-287 carriage caused modest reductions in growth, motility, and competitive fitness, together with greater crystal violet-stained biofilm biomass than the corresponding empty-vector controls. The bla KPC-287 was detected in transconjugants together with IncFII and IncR replicon markers and remained detectable after 30 passages with or without CAZ/AVI. Furthermore, KP22-83 caused substantial larval mortality, whereas KPC-287 acquisition did not markedly affect virulence in K. pneumoniae ATCC 13883. Conclusion\nThis study provides a systematic functional characterization of KPC-287 in an ST11-KL64 K. pneumoniae clinical isolate in China. KPC-287 confers high-level CAZ/AVI resistance with limited fitness cost and bla KPC-287 is transferable in an IncFII/IncR plasmid background and remains detectable during serial passage. These findings highlight the need for continuous genomic surveillance and functional characterization of emerging KPC variants.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "OpenAlex": "https://openalex.org/W1985604744",
+        "PubMed": "2402474"
+       },
+       "source_urls": [
+        "https://doi.org/10.1093/nar/18.17.5315",
+        "https://pubmed.ncbi.nlm.nih.gov/2402474/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": true,
+       "citation_count": 135,
+       "relevance_score": 45.0,
+       "relevance_components": {
+        "title_coverage": 0.6667,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.6667,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "missing_query_terms": [
+         "vector"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "OpenAlex",
+        "openalex_id": "https://openalex.org/W1985604744",
+        "abstract_available": false,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Construction and purification of pSABR 01, a pUC19-derived vector optimized for cloning full-length cDNA",
+       "article_id": "openalex:W232518305",
+       "doi": "10.1023/a:1025055817252",
+       "pmid": "14514081",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Sabrina Semprini",
+        "Cheryl C. Collins",
+        "Kaarin K. Goncz",
+        "Giuseppe Novelli",
+        "Dieter C. Gruenert"
+       ],
+       "journal": "Biotechnology Letters",
+       "publication_date": "2003-08-01",
+       "abstract": "Background\nKlebsiella pneumoniae is a major global public health threat because of its increasing antimicrobial resistance and capacity for dissemination. Ceftazidime-avibactam (CAZ/AVI) is a key therapeutic option for infections caused by KPC-producing Enterobacterales , but emerging KPC variants compromises its efficacy. Here, we characterized multidrug-resistant K. pneumoniae isolate KP22-83 and investigated the contribution of KPC-287 to antimicrobial resistance, bacterial fitness, and virulence. Methods\nKP22-83 was characterized by antimicrobial susceptibility testing, whole-genome sequencing, resistance and virulence gene annotation, KPC phylogenetic analysis, and structural analysis. The bla KPC-287 gene was cloned into pUC19 and introduced into Escherichia coli DH5\u03b1 and K. pneumoniae ATCC 13883 for functional validation. Growth, motility, in vitro competition, and biofilm formation assays were performed to evaluate fitness-associated phenotypes associated with KPC-287 carriage. The transferability and retention of bla KPC-287 were examined by conjugation assay and serial passage with or without CAZ/AVI. Virulence was evaluated using a Galleria mellonella infection model. Results\nKP22-83 belonged to ST11-KL64 and exhibited multidrug-resistance. Whole-genome sequencing identified bla KPC-287 together with 11 additional antimicrobial resistance-associated genes and 34 virulence-associated genes. KPC-287 clustered close to KPC-155 and differed by P168Q and A242del while retaining a highly conserved predicted global fold. Introduction of pUC19-KPC-287 increased the CAZ/AVI MIC to 64/4\u202fmg/L in both E. coli DH5\u03b1 and K. pneumoniae ATCC 13883, demonstrating that bla KPC-287 conferred high-level CAZ/AVI resistance. In contrast, meropenem MICs were not substantially altered. KPC-287 carriage caused modest reductions in growth, motility, and competitive fitness, together with greater crystal violet-stained biofilm biomass than the corresponding empty-vector controls. The bla KPC-287 was detected in transconjugants together with IncFII and IncR replicon markers and remained detectable after 30 passages with or without CAZ/AVI. Furthermore, KP22-83 caused substantial larval mortality, whereas KPC-287 acquisition did not markedly affect virulence in K. pneumoniae ATCC 13883. Conclusion\nThis study provides a systematic functional characterization of KPC-287 in an ST11-KL64 K. pneumoniae clinical isolate in China. KPC-287 confers high-level CAZ/AVI resistance with limited fitness cost and bla KPC-287 is transferable in an IncFII/IncR plasmid background and remains detectable during serial passage. These findings highlight the need for continuous genomic surveillance and functional characterization of emerging KPC variants.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "OpenAlex": "https://openalex.org/W232518305",
+        "PubMed": "14514081"
+       },
+       "source_urls": [
+        "https://doi.org/10.1023/a:1025055817252",
+        "https://pubmed.ncbi.nlm.nih.gov/14514081/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/"
+       ],
+       "is_open_access": false,
+       "citation_count": 0,
+       "relevance_score": 45.0,
+       "relevance_components": {
+        "title_coverage": 0.6667,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 1.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "missing_query_terms": [],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "OpenAlex",
+        "openalex_id": "https://openalex.org/W232518305",
+        "abstract_available": false,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Directed mutagenesis of large multi-subunit protein complexes by plasmid sub-fragmentation.",
+       "article_id": "europepmc:42185385",
+       "doi": "10.1038/s41598-026-53234-8",
+       "pmid": "42185385",
+       "pmcid": "PMC13201721",
+       "authors": [
+        "Beghiah A",
+        "Kaila VRI."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-05-25",
+       "abstract": "Site-direct mutagenesis provides a basis for functional studies of proteins. Yet, despite many available techniques, mutagenesis of large protein complexes can be tedious and highly challenging, with the replication fidelity and long-range amplification limiting the process. Here, we develop a method for site-directed mutagenesis of large protein complexes based on sub-fragmentation of its coding sequence that generates libraries of shorter sequences, where the DNA polymerase can accurately catalyse long-range elongation. Using the nuo genes encoding for the 0.5 MDa E. coli Complex I, we successfully dissect the 15.1\u00a0kb long DNA sequence into fragments of 900\u00a0bp with partially overlapping regions and unique primer sequences, creating a plasmid library that can be amplified by regular DNA polymerases. We showcase the method by sub-cloning the E. coli Complex I sequence into 20 fragments from a large pBAD expression vector (21.3\u00a0kb). The method shows a high success rate of introduced mutations, and an efficient Gibson assembly of the mutated fragments into the expression vector, enabling the accurate introduction of point-mutations into the large pBAD vector. We suggest that the plasmid sub-fragmentation provides an efficient method for mutagenesis of multi-subunit protein complexes with several homologous subunits, such as the respiratory Complex I, advancing mechanistic studies of large bioenergetics protein complexes.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42185385"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42185385/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13201721/",
+        "https://doi.org/10.1038/s41598-026-53234-8"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 11.67,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.3333,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "vector"
+        ],
+        "missing_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Detection of bacterial gene expression elements on Tobacco mosaic virus RNA using cDNA analysis.",
+       "article_id": "europepmc:42743136",
+       "doi": "10.1371/journal.pone.0358128",
+       "pmid": "42743136",
+       "pmcid": "PMC13577412",
+       "authors": [
+        "Nishimiya Y."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-09-15",
+       "abstract": "Tobacco mosaic virus (TMV) is a positive-stranded RNA virus that infects plants. Interestingly, the 5'-untranslated region (UTR) of the TMV RNA genome is recognized and translated by the ribosomes of Escherichia coli in a Shine-Dalgarno (SD) sequence-independent manner. This study aimed at investigation of the bacterial recognition modules that control gene expression within the TMV RNA genome. To this end, the 5'-end-complete cDNA of the TMV RNA and several 5'-end-truncated cDNA mutants, in which the movement protein-encoding gene and its downstream region were replaced with a DNA sequence encoding a green fluorescent protein, i.e., monomeric Umikinoko-Green (mUkG1), were constructed. Surprisingly, mUkG1 fluorescence was observed in E. coli transformants harboring the cloned cDNAs, although they were inserted into a vector lacking a promoter. Analysis of the 5'-end-truncated cDNA mutants and promoter prediction suggested that an E. coli-specific promoter might be located 2.1 kb upstream of the initiation codon for mUkG1. Furthermore, Western blotting analysis and conversion of the initiation codon ATG to AGT indicated that the translation of mUkG1 started from the correct initiation codon. These results imply that E. coli ribosomes correctly recognize the initiation codon on the mRNA, irrespective of the overly long 5'-UTR. To the best of our knowledge, this report is the first to reveal a recognizable bacterial module hidden within the TMV RNA genome through cDNA construction.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42743136"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42743136/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13577412/",
+        "https://doi.org/10.1371/journal.pone.0358128"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 11.67,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.3333,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "vector"
+        ],
+        "missing_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Characterization of KPC-287 conferring high-level ceftazidime-avibactam resistance in an ST11-KL64 Klebsiella pneumoniae isolate.",
+       "article_id": "europepmc:42964360",
+       "doi": "10.3389/fmicb.2026.1938185",
+       "pmid": "42964360",
+       "pmcid": "PMC13719599",
+       "authors": [
+        "Gong Y",
+        "Shen Y",
+        "Lu J",
+        "Li Y",
+        "Qin S",
+        "Shi X",
+        "Tian X."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-10-16",
+       "abstract": "Background\nKlebsiella pneumoniae is a major global public health threat because of its increasing antimicrobial resistance and capacity for dissemination. Ceftazidime-avibactam (CAZ/AVI) is a key therapeutic option for infections caused by KPC-producing Enterobacterales , but emerging KPC variants compromises its efficacy. Here, we characterized multidrug-resistant K. pneumoniae isolate KP22-83 and investigated the contribution of KPC-287 to antimicrobial resistance, bacterial fitness, and virulence. Methods\nKP22-83 was characterized by antimicrobial susceptibility testing, whole-genome sequencing, resistance and virulence gene annotation, KPC phylogenetic analysis, and structural analysis. The bla KPC-287 gene was cloned into pUC19 and introduced into Escherichia coli DH5\u03b1 and K. pneumoniae ATCC 13883 for functional validation. Growth, motility, in vitro competition, and biofilm formation assays were performed to evaluate fitness-associated phenotypes associated with KPC-287 carriage. The transferability and retention of bla KPC-287 were examined by conjugation assay and serial passage with or without CAZ/AVI. Virulence was evaluated using a Galleria mellonella infection model. Results\nKP22-83 belonged to ST11-KL64 and exhibited multidrug-resistance. Whole-genome sequencing identified bla KPC-287 together with 11 additional antimicrobial resistance-associated genes and 34 virulence-associated genes. KPC-287 clustered close to KPC-155 and differed by P168Q and A242del while retaining a highly conserved predicted global fold. Introduction of pUC19-KPC-287 increased the CAZ/AVI MIC to 64/4\u202fmg/L in both E. coli DH5\u03b1 and K. pneumoniae ATCC 13883, demonstrating that bla KPC-287 conferred high-level CAZ/AVI resistance. In contrast, meropenem MICs were not substantially altered. KPC-287 carriage caused modest reductions in growth, motility, and competitive fitness, together with greater crystal violet-stained biofilm biomass than the corresponding empty-vector controls. The bla KPC-287 was detected in transconjugants together with IncFII and IncR replicon markers and remained detectable after 30 passages with or without CAZ/AVI. Furthermore, KP22-83 caused substantial larval mortality, whereas KPC-287 acquisition did not markedly affect virulence in K. pneumoniae ATCC 13883. Conclusion\nThis study provides a systematic functional characterization of KPC-287 in an ST11-KL64 K. pneumoniae clinical isolate in China. KPC-287 confers high-level CAZ/AVI resistance with limited fitness cost and bla KPC-287 is transferable in an IncFII/IncR plasmid background and remains detectable during serial passage. These findings highlight the need for continuous genomic surveillance and functional characterization of emerging KPC variants.",
+       "keywords": [
+        "Klebsiella pneumoniae",
+        "Ceftazidime-avibactam Resistance",
+        "Kpc Variant",
+        "St11-kl64",
+        "Kpc-287"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42964360"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42964360/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13719599/",
+        "https://doi.org/10.3389/fmicb.2026.1938185"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 11.67,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.3333,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "puc19"
+        ],
+        "missing_query_terms": [
+         "cloning",
+         "vector"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "Bridging the antiviral gap: A BAC-based non-infectious SARS-CoV-2 replicon reveals potent antisense gapmers.",
+       "article_id": "europepmc:42866432",
+       "doi": "10.1016/j.omtn.2026.103098",
+       "pmid": "42866432",
+       "pmcid": "PMC13656313",
+       "authors": [
+        "Ruszkowska A",
+        "Baliga-Gil A",
+        "Piasecka J",
+        "Ciechanowska M",
+        "Kierzek R",
+        "Kierzek E."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-09-15",
+       "abstract": "To facilitate studies of SARS-CoV-2 replication and antiviral drug discovery, we developed a non-infectious SARS-CoV-2 replicon, pBAC-SARS-CoV-2_ S/eGFP _\u0394 E , based on a bacterial artificial chromosome vector. The viral genome was modified to ensure non-infectivity while allowing replication monitoring: the spike (S) protein and envelope (E) protein open reading frames ( ORF ) were deleted, and ORF S was replaced with an enhanced GFP ( eGFP ) reporter. Upon transfection, the pBAC-SARS-CoV-2_ S/eGFP _\u0394 E was replication-competent in HEK293T cells and was inhibited by remdesivir, validating the replicon utility for studying SARS-CoV-2 replication and antiviral screening. RNA structures regulate the SARS-CoV-2 replication cycle by controlling genome stability, expression, and interactions with viral and host proteins. Using the pBAC-SARS-CoV-2_ S/eGFP _\u0394 E , we evaluated antisense gapmers targeting RNA structural motifs within the untranslated regions (UTRs) and nucleocapsid ( N ) and membrane ( M ) genes. Screening identified five potent gapmers: one targeting the 5' UTR, three targeting the N gene, and one targeting the M gene. The M -directed gapmer was the most active, with an EC 50 of 6.3 nM, highlighting the M coding region as a promising antisense target. Four of the identified gapmers, including the lead, recognize accessible motifs present in both genomic and subgenomic RNAs, suggesting that dual targeting may be an effective antiviral strategy.",
+       "keywords": [
+        "Antisense oligonucleotides",
+        "RNA structure",
+        "Gapmers",
+        "Sars-cov-2",
+        "Mt: Oligonucleotides: Therapies And Applications",
+        "Genomic And Subgenomic Rna",
+        "Rna-Targeting Antivirals",
+        "Sars-Cov-2 Bac-Based Replicon"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42866432"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42866432/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13656313/",
+        "https://doi.org/10.1016/j.omtn.2026.103098"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 11.67,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.3333,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.3333,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [
+         "vector"
+        ],
+        "missing_query_terms": [
+         "cloning",
+         "puc19"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      },
+      {
+       "title": "A plasmid-encoded genetic switch orchestrates the bacterial virulence-fitness trade-off to drive antibiotic resistance dissemination.",
+       "article_id": "europepmc:42747182",
+       "doi": "10.1128/mbio.01899-26",
+       "pmid": "42747182",
+       "pmcid": "PMC13712751",
+       "authors": [
+        "Wei H",
+        "Yang W",
+        "Zhang T",
+        "Xu W",
+        "Wu K",
+        "Kong L",
+        "Li H",
+        "Wang K",
+        "Yan W",
+        "Yang M",
+        "Zhou C",
+        "Li S",
+        "Li Z",
+        "Lei C",
+        "Wang H."
+       ],
+       "journal": "Gene",
+       "publication_date": "2026-09-16",
+       "abstract": "The global dissemination of multidrug-resistant plasmids poses a major threat to antimicrobial therapy. While these plasmids are known to carry antibiotic resistance genes, how they balance bacterial fitness and virulence to ensure their own persistence and dissemination remains unclear. Here, we identify a previously unannotated IncFII plasmid-encoded protein, which we name type 1 fimbrial repressor (T1FR). T1FR directly binds the fimS phase-variation switch, locking it in the \"off\" orientation to suppress type 1 fimbria (T1F) biogenesis, thereby attenuating bacterial adhesion, colonization, and pathogenicity. Concurrently, T1FR reprograms central carbon metabolism to offset the fitness cost of plasmid carriage, thereby enhancing plasmid transconjugative efficiency and host competitive fitness. This dual function is dynamically modulated by LtrA-mediated suppression of T1fr transcription, introducing plasticity into the virulence-fitness trade-off. Collectively, the LtrA-T1FR system orchestrates an evolutionary trade-off between plasmid fitness and host pathogenicity. Targeting the T1FR-T1F axis may offer a novel anti-adhesion therapeutic that avoids selection for antibiotic resistance.IMPORTANCEBacterial resistance has become one of the most serious public health issues worldwide. The evolution and spread of drug-resistant plasmids represent one of the significant approaches for bacteria to acquire resistance, and drug-resistant bacteria often have a high mortality rate. However, the association and regulatory mechanism between antibiotic-resistant plasmids and bacterial virulence are currently unclear. The IncFII plasmid is considered an epidemic-resistant plasmid and plays a critical role in the widespread spread of carbapenem antibiotic resistance genes. This study identified a novel protein, T1FR type 1 fimbrial repressor), in IncFII plasmids and explored its regulatory mechanism by inhibiting the generation of host bacterial type 1 fimbriae, thereby weakening bacterial virulence and facilitating stable plasmid transmission. This study provides the scientific basis for understanding the correlation between bacterial resistance and virulence and promotes the scientific prevention and comprehensive management of bacterial infections.",
+       "keywords": [
+        "Antibiotic Resistance",
+        "Ltra",
+        "Multidrug-resistant Plasmids",
+        "Virulence-fitness Trade-off",
+        "T1fr"
+       ],
+       "publication_types": [
+        "Journal Article",
+        "Research Support, U.S. Gov't, Non-P.H.S.",
+        "Research Support, U.S. Gov't, P.H.S."
+       ],
+       "source_ids": {
+        "Europe PMC": "42747182"
+       },
+       "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42747182/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13712751/",
+        "https://doi.org/10.1128/mbio.01899-26"
+       ],
+       "is_open_access": true,
+       "citation_count": 0,
+       "relevance_score": 0.0,
+       "relevance_components": {
+        "title_coverage": 0.0,
+        "abstract_coverage": 0.0,
+        "keyword_coverage": 0.0,
+        "query_term_coverage": 0.0,
+        "exact_phrase_bonus": 0.0,
+        "biological_context_coverage": 0.0,
+        "matched_query_terms": [],
+        "missing_query_terms": [
+         "cloning",
+         "puc19",
+         "vector"
+        ],
+        "matched_context_terms": [],
+        "ranking_method": "title 50%, abstract 35%, keywords 15%, phrase bonus up to 5, context bonus up to 5; capped at 100"
+       },
+       "metadata": {
+        "source": "Europe PMC",
+        "abstract_available": true,
+        "metadata_enriched": true,
+        "metadata_enrichment_sources": [
+         "Europe PMC",
+         "PubMed"
+        ],
+        "metadata_completeness": 1.0,
+        "missing_core_metadata": [],
+        "date_validation": "NOT_FLAGGED"
+       }
+      }
+     ]
+    },
+    "source_status": {
+     "pubmed": "FAILED",
+     "europe_pmc": "OK (5 records)",
+     "openalex": "OK (5 records)"
+    },
+    "warnings": [
+     "Metadata enrichment filled missing fields for 10 record(s) using Europe PMC and/or Crossref.",
+     "One or more sources failed. Results may be incomplete; inspect source status and errors."
+    ],
+    "errors": [
+     "pubmed: HTTP 503 from eutils.ncbi.nlm.nih.gov after 3 attempt(s); the source may be rate-limiting requests or temporarily unavailable."
+    ],
+    "total_results_before_deduplication": 10,
+    "total_results_after_deduplication": 10
+   },
+   "message": "Retrieved 10 unique articles from 3 selected source(s)."
+  }
+ }
+}

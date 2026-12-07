@@ -32,3 +32,33 @@ test("from boot through loading pUC19 and running ORFs, every request stays on t
   expect(foreign).toEqual([]);
   expect(sockets).toEqual([]);
 });
+
+test("Literature: opening the module, typing a query and opening the consent dialog send nothing; Cancel on the dialog sends nothing and starts no network worker", async ({ page, context, baseURL }) => {
+  test.setTimeout(180_000);
+  const origin = new URL(baseURL!).origin;
+  const requests: string[] = [];
+  context.on("request", (request) => requests.push(request.url()));
+
+  await page.goto("/app?test=1");
+  await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+  const main = page.locator("main");
+  await expect(main.getByTestId("kpi-cards").getByText("2,686 bp")).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("link", { name: "Literature" }).click();
+  const form = main.getByRole("form", { name: "Literature search settings" });
+  await expect(form.getByLabel("Search query")).not.toHaveValue("", { timeout: 30_000 });
+  // Everything that happens from here on: typing, the dialog and its Cancel.
+  const before = requests.length;
+  await form.getByLabel("Search query").fill("pUC19 cloning vector");
+  await form.getByRole("button", { name: "Search literature" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByText("The query will be sent to PubMed, Europe PMC and OpenAlex.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await main.getByRole("tab", { name: "Data Sources & Scientific Limitations" }).click();
+  await expect(main.getByTestId("sources-info")).toBeVisible();
+
+  const foreign = requests.filter((url) => !url.startsWith("data:") && !url.startsWith("blob:") && new URL(url).origin !== origin);
+  expect(foreign).toEqual([]);
+  expect(requests.slice(before).filter((url) => !url.startsWith("data:") && !url.startsWith("blob:"))).toEqual([]);
+  expect(await page.evaluate(() => (window as any).__network.started)).toBe(false);
+});

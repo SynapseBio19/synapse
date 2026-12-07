@@ -8,6 +8,7 @@ class FakeWorker {
   static instances: FakeWorker[] = [];
   onmessage: ((event: { data: unknown }) => void) | null = null;
   onerror: ((event: { message: string }) => void) | null = null;
+  static slowBoot = false;
   terminated = false;
   posted: { id: number; kind: string; fn?: string; args?: string }[] = [];
 
@@ -17,7 +18,7 @@ class FakeWorker {
 
   postMessage(message: { id: number; kind: string; fn?: string; args?: string }) {
     this.posted.push(message);
-    if (message.kind === "boot") {
+    if (message.kind === "boot" && !FakeWorker.slowBoot) {
       queueMicrotask(() => this.emit({ id: message.id, kind: "booted", ready_s: 0.5 }));
     }
   }
@@ -76,6 +77,24 @@ describe("NetworkClient", () => {
     expect(second.calls().map((m) => m.fn)).toEqual(["again"]);
     second.emit({ id: second.calls()[0].id, kind: "result", json: JSON.stringify({ id: 1, ok: 1 }) });
     await expect(next).resolves.toBe(1);
+  });
+
+  it("cancel while the worker is still booting waits for the boot and then cancels the queued call", async () => {
+    FakeWorker.slowBoot = true;
+    try {
+      const client = makeClient();
+      const pending = client.call("search");
+      await tick();
+      const first = FakeWorker.instances[0];
+      const cancelled = client.cancel();
+      FakeWorker.slowBoot = false;
+      first.emit({ id: first.posted[0].id, kind: "booted", ready_s: 0.5 });
+      await expect(pending).rejects.toMatchObject({ kind: "cancelled" });
+      await cancelled;
+      expect(first.terminated).toBe(true);
+    } finally {
+      FakeWorker.slowBoot = false;
+    }
   });
 
   it("cancel without a running call does nothing", async () => {

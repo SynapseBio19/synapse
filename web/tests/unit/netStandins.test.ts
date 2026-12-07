@@ -36,6 +36,23 @@ describe("literature stand-in", () => {
     expect((await fetch(`${standins.literatureBase}/example.test/nothing`)).status).toBe(404);
   });
 
+  it("can delay its answers and answer 503 for one path, for the Literature specs", async () => {
+    const key = Object.keys(recording.literature).find((k) => k.includes("esearch"))!;
+    const url = new URL(key.split(" ", 2)[1]);
+    const address = `${standins.literatureBase}/${url.host}${url.pathname}${url.search}`;
+    standins.failLiterature("esearch.fcgi");
+    expect((await fetch(address)).status).toBe(503);
+    const other = Object.keys(recording.literature).find((k) => k.includes("openalex"))!;
+    const otherUrl = new URL(other.split(" ", 2)[1]);
+    expect((await fetch(`${standins.literatureBase}/${otherUrl.host}${otherUrl.pathname}${otherUrl.search}`)).status).toBe(200);
+    standins.failLiterature(null);
+    standins.delayLiterature(150);
+    const started = Date.now();
+    expect((await fetch(address)).status).toBe(200);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(140);
+    standins.delayLiterature(0);
+  });
+
   it("maps every recorded provider URL and the BLAST URL in the test map", () => {
     const map = standinEndpoints("http://127.0.0.1:1", "http://127.0.0.1:2");
     expect(map[NCBI_BLAST_URL]).toBe("http://127.0.0.1:2/Blast.cgi");

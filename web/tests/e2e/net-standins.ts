@@ -80,6 +80,10 @@ export type Standins = {
   resetNcbi(): void;
   /** Every literature request URL (path and query) received. */
   literatureCalls(): string[];
+  /** Delays every literature answer by `ms` (0 = none), for a search that stays under way while a test does other work. */
+  delayLiterature(ms: number): void;
+  /** Answers 503 to every literature request whose path contains `pathPart` (null = none): a provider that fails. */
+  failLiterature(pathPart: string | null): void;
   close(): Promise<void>;
 };
 
@@ -108,10 +112,16 @@ export async function startStandins(options: StandinOptions = {}): Promise<Stand
   }
 
   const literatureLog: string[] = [];
-  const literature = createServer((req, res) => {
+  let literatureDelay = 0;
+  let literatureFailure: string | null = null;
+  const literature = createServer(async (req, res) => {
     if (req.method === "OPTIONS") return reply(res, 204, "text/plain", "");
     const incoming = new URL(req.url ?? "/", "http://127.0.0.1");
     literatureLog.push(incoming.pathname + incoming.search);
+    if (literatureDelay > 0) await new Promise((resolve) => setTimeout(resolve, literatureDelay));
+    if (literatureFailure !== null && incoming.pathname.includes(literatureFailure)) {
+      return reply(res, 503, "text/plain", "Service unavailable");
+    }
     // `/<host>/<path>?<query>`: the recorded key is `GET https://<host><path>?<query>`.
     const original = `https://${incoming.pathname.slice(1)}${incoming.search}`;
     let key = `${req.method} ${original}`;
@@ -167,6 +177,8 @@ export async function startStandins(options: StandinOptions = {}): Promise<Stand
     ncbiCalls: () => ({ ...calls, log: [...calls.log] }),
     resetNcbi: () => { calls = { log: [], put: 0, status: 0, xml: 0, total: 0 }; },
     literatureCalls: () => [...literatureLog],
+    delayLiterature: (ms) => { literatureDelay = ms; },
+    failLiterature: (pathPart) => { literatureFailure = pathPart; },
     close: async () => { await Promise.all([closeServer(literature), closeServer(ncbi)]); },
   };
 }

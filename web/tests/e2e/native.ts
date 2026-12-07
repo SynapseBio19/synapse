@@ -249,3 +249,60 @@ print(json.dumps({
     fasta, fileName,
   );
 }
+
+/**
+ * The native Literature search over the recorded provider responses (`serve_recorded("literature")`, never live): the
+ * bridge's own calls in the page's order (the record's literature context, `literature_search` with consent,
+ * `literature_export`), so the page and this run see the same engine. `failSearch` makes the PubMed search answer 503
+ * (the page's stand-in does the same through `failLiterature("esearch.fcgi")`). The export text is read through
+ * `text_window` as the page reads it.
+ */
+export function nativeLiterature(fasta: string, query: string, options: { sources?: string[]; failSearch?: boolean; fmt?: string } = {}) {
+  return nativeEngine(
+    `
+import importlib.util, json, sys
+sys.path.append("web/engine")
+from pathlib import Path
+from synapse_bridge import net_transport
+from synapse_bridge.dispatch import handle
+
+def call(fn, **args):
+    reply = handle({"id": 1, "fn": fn, "args": args})
+    assert "ok" in reply, reply
+    return reply["ok"]
+
+spec = importlib.util.spec_from_file_location("recorded_open_request", "web/engine/tests/recorded_open_request.py")
+recorded = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(recorded)
+path, query, sources, fail, fmt = sys.argv[1], sys.argv[2], json.loads(sys.argv[3]), sys.argv[4] == "true", sys.argv[5]
+open_request = recorded.serve_recorded("literature")
+
+def transport(method, url, headers, body, timeout):
+    if fail and "esearch.fcgi" in url:
+        return 503, {"Content-Type": "text/plain"}, b"Service unavailable"
+    return open_request(method, url, headers, body, timeout)
+
+net_transport.install_transport(transport, {})
+call("load_text", filename=Path(path).name, text=Path(path).read_text(encoding="utf-8"))
+call("select_record", index=0)
+context = call("literature_context")
+view = call("literature_search", query=query, sources=sources, consent=True, context=context)
+run = view["data"]["run"]
+articles = list(run["articles"]["first"])
+while len(articles) < run["articles"]["total"]:
+    articles += call("page", result_id=view["result_id"], field="run.articles", offset=len(articles), limit=100)["items"]
+export = call("literature_export", result_id=view["result_id"], fmt=fmt)
+text = export["text"]["first"]
+while len(text) < export["text"]["total"]:
+    text += call("text_window", result_id=export["text_result_id"], field="text", start=len(text), length=20000)["text"]
+net_transport.uninstall_transport()
+print(json.dumps({
+    "context": context, "message": view["data"]["message"], "titles": [a["title"] for a in articles],
+    "scores": [a["relevance_score"] for a in articles], "source_status": run["source_status"], "errors": run["errors"],
+    "unique": run["total_results_after_deduplication"], "before": run["total_results_before_deduplication"],
+    "first": articles[0], "export": text, "limitations": view["limitations"],
+}))
+`,
+    fasta, query, JSON.stringify(options.sources ?? ["pubmed", "europe_pmc", "openalex"]), String(options.failSearch ?? false), options.fmt ?? "ris",
+  );
+}

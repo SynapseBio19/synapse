@@ -44,7 +44,7 @@ test.describe("desktop", () => {
     await expect(planner).toContainText("Coming soon");
     await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
     await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
-    await page.getByRole("link", { name: "Literature" }).click();
+    await page.getByRole("link", { name: "BLAST (NCBI)" }).click();
     await expect(page.getByText("Available in a coming version of the web app")).toBeVisible();
   });
 

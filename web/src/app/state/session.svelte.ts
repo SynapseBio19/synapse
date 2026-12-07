@@ -4,6 +4,7 @@
 import type { NoticeItem } from "../modules";
 import { addNotice, dismissNotice } from "../notices";
 import type { SessionState } from "../persistence/projectFile";
+import type { LiteratureContext } from "../modules/literature/literatureFormat";
 import type { EnzymeDatabase } from "../modules/restriction/restrictionFormat";
 
 export interface RecordInfo {
@@ -95,6 +96,32 @@ export function codePoints(text: string): number {
 
 /** The longest window the bridge's `text_window` returns. */
 export const TEXT_WINDOW = 20_000;
+
+/** A text kept in a worker: its first window and the id to read the rest by (`text_window`, field `text`). */
+export interface WindowedText {
+  text_result_id: string;
+  text: { total: number; first: string };
+}
+
+/**
+ * The windows of a windowed text, the first from the reply and the rest from `window` (the analysis worker's
+ * `textWindow`, or the network worker's); null when a window could not be read. Windows count code points.
+ */
+export async function readWindowedText(
+  reply: WindowedText,
+  window: (resultId: string, start: number, length: number) => Promise<{ text: string } | null>,
+): Promise<string[] | null> {
+  const { total, first } = reply.text;
+  const parts = [first];
+  let length = codePoints(first);
+  while (length < total) {
+    const next = await window(reply.text_result_id, length, TEXT_WINDOW);
+    if (!next || next.text.length === 0) return null;
+    parts.push(next.text);
+    length += codePoints(next.text);
+  }
+  return parts;
+}
 
 /** One window of the record's own sequence from the bridge (at most 20,000 bases). */
 export interface SequenceWindow {
@@ -209,6 +236,12 @@ export interface SelfTestData {
 export type RunStatus = "idle" | "running" | "done" | "cancelled" | "error";
 export type DeclaredType = "DNA" | "RNA" | "PROTEIN";
 
+/** `literature_sources_info`: the engine's texts of the providers and the limitations of a search. */
+export interface LiteratureSources {
+  sources: string;
+  notes: string[];
+}
+
 /** What the session needs of the network client. */
 export interface NetworkCaller {
   call<T = unknown>(fn: string, args?: object): Promise<T>;
@@ -293,6 +326,7 @@ export class Session {
   private enzymes: Promise<EnzymeDatabase | null> | null = null;
   private primerSettings: Promise<PrimerDefaults | null> | null = null;
   private crisprSystemList: Promise<CrisprSystem[] | null> | null = null;
+  private literatureSourceInfo: Promise<LiteratureSources | null> | null = null;
 
   constructor(client: SessionClient | null = null) {
     this.client = client;
@@ -317,6 +351,7 @@ export class Session {
 
   attach(client: SessionClient | null): void {
     this.client = client;
+    this.literatureSourceInfo = null;
   }
 
   /** The network worker's client (literature, BLAST): no worker runs until its first call. */
@@ -629,17 +664,8 @@ export class Session {
   }
 
   /** The text of a windowed reply as the windows it is read in (`text_window`, field `text`); null when a window failed. */
-  async readParts(reply: { text_result_id: string; text: { total: number; first: string } }): Promise<string[] | null> {
-    const { total, first } = reply.text;
-    const parts = [first];
-    let length = codePoints(first);
-    while (length < total) {
-      const next = await this.textWindow(reply.text_result_id, "text", length, TEXT_WINDOW);
-      if (!next || next.text.length === 0) return null;
-      parts.push(next.text);
-      length += codePoints(next.text);
-    }
-    return parts;
+  async readParts(reply: WindowedText): Promise<string[] | null> {
+    return readWindowedText(reply, (id, start, length) => this.textWindow(id, "text", start, length));
   }
 
   /** The report of the current comparison (bridge `mutation_report`; `includeCoding` false leaves the coding analysis out); null after an error, which is shown as a notice. */
@@ -801,6 +827,35 @@ export class Session {
       });
     }
     return this.primerSettings;
+  }
+
+  /**
+   * The search suggestion of the selected record and ORF (bridge `literature_context`, analysis worker); null when
+   * there is no record. The suggestion is only shown; nothing is sent from it.
+   */
+  async literatureContext(): Promise<LiteratureContext | null> {
+    const client = this.client;
+    if (!client || !this.selected) return null;
+    try {
+      return await this.call<LiteratureContext>(client, "literature_context");
+    } catch (error) {
+      this.report(error);
+      return null;
+    }
+  }
+
+  /** The engine's own texts of the literature sources and limitations (bridge `literature_sources_info`); asked once. */
+  literatureSources(): Promise<LiteratureSources | null> {
+    if (!this.literatureSourceInfo) {
+      const client = this.requireClient();
+      if (!client) return Promise.resolve(null);
+      this.literatureSourceInfo = this.call<LiteratureSources>(client, "literature_sources_info").catch((error) => {
+        this.literatureSourceInfo = null;
+        this.report(error);
+        return null;
+      });
+    }
+    return this.literatureSourceInfo;
   }
 
   /** The engine's CRISPR systems with their descriptions (bridge `crispr_systems`); asked once. */

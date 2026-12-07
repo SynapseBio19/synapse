@@ -23,6 +23,10 @@ export class NetworkClient {
 
   /** Terminates the worker, rejects the running call with kind "cancelled" and starts a fresh worker. */
   async cancel(): Promise<void> {
-    await this.engine?.cancel();
+    if (!this.engine) return;
+    // A call made while the worker is still booting is only queued; a cancel then waits for the boot to end (the
+    // queued call starts at once) so that it has a running call to cancel instead of doing nothing.
+    await this.engine.boot().catch(() => undefined);
+    await this.engine.cancel();
   }
 }
