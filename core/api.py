@@ -886,11 +886,33 @@ def literature_search(query: str, *, sources: Optional[Sequence[str]] = None,
                    ])
 
 
+def export_literature(run: Any, fmt: str) -> str:
+    """The text a literature export file holds, for ``fmt`` in json, csv, txt, ris or bib.
+
+    It is exactly what ``analyses._literature.export.export_results`` writes for that suffix (the file is written to
+    a temporary folder and read back as UTF-8, so the csv keeps its byte order mark and its "\r\n"); a platform
+    that writes "\r\n" for "\n" is mapped back to "\n" for every other format. An unknown format raises the
+    engine's ``ValueError``.
+    """
+    import re
+    import tempfile
+    from pathlib import Path
+
+    from analyses._literature.export import export_results
+
+    suffix = fmt if isinstance(fmt, str) and re.fullmatch(r"[A-Za-z0-9]+", fmt) else "invalid"
+    with tempfile.TemporaryDirectory() as folder:
+        data = export_results(run, Path(folder) / f"literature.{suffix}").read_bytes()
+    if suffix.lower() != "csv":
+        data = data.replace(b"\r\n", b"\n")
+    return data.decode("utf-8")
+
+
 __all__ = [
     "load_records", "sequence_overview", "find_motif", "find_orfs", "analyze_rna", "analyze_protein_from_cds",
     "analyze_protein", "restriction_digest", "design_primers", "compare_sequences", "analyze_vcf",
     "design_crispr_guides", "plan_cloning", "filter_variants", "mutation_report", "blast_search",
-    "blast_resume", "literature_search", "cross_check_variants",
+    "blast_resume", "literature_search", "export_literature", "cross_check_variants",
     "design_primers_for_restriction_site", "binding_features", "rna_secondary_structure", "analyze_primer",
     "analyze_variants", "compare_variant_sets", "export_variants",
 ]
