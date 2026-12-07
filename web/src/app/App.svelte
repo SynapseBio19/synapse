@@ -15,6 +15,7 @@
   import PrimerView from "./modules/primer/PrimerView.svelte";
   import MutationVariantView from "./modules/mutation/MutationVariantView.svelte";
   import CrisprView from "./modules/crispr/CrisprView.svelte";
+  import BlastView from "./modules/blast/BlastView.svelte";
   import LiteratureView from "./modules/literature/LiteratureView.svelte";
   import ReportsView from "./modules/reports/ReportsView.svelte";
   import HelpView from "./modules/help/HelpView.svelte";
@@ -317,6 +318,8 @@
       <MutationVariantView />
     {:else if id === "crispr"}
       <CrisprView />
+    {:else if id === "blast"}
+      <BlastView />
     {:else if id === "literature"}
       <LiteratureView />
     {:else if id === "reports"}

@@ -117,6 +117,8 @@ export class BlastStore {
   /** The collected result of the latest finished search and the request ID it belongs to. */
   result: ResultView | null = $state.raw(null);
   resultRid: string | null = $state(null);
+  /** The last status NCBI reported for each request ID (WAITING, READY, ...), for the job panel. */
+  statuses: Record<string, string> = $state.raw({});
 
   private readonly clock: Clock;
   private readonly engine: BlastEngine;
@@ -146,6 +148,7 @@ export class BlastStore {
     this.error = null;
     this.result = null;
     this.resultRid = null;
+    this.statuses = {};
   }
 
   async loadOptions(): Promise<BlastOptions | null> {
@@ -324,6 +327,7 @@ export class BlastStore {
     if (!this.current(rid, generation)) return;
     if (isWaiting(reply)) return this.schedule(rid, Math.max(1, reply.retry_after) * 1000);
     if ("transient_error" in reply) return this.retryLater(rid, reply.transient_error);
+    this.statuses = { ...this.statuses, [rid]: reply.status };
     if (reply.status === "READY") return this.collect(rid, generation); // the retries count errors of both requests
     this.failures.delete(rid);
     if (reply.status === "FAILED" || reply.status === "UNKNOWN") {

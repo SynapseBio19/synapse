@@ -2,6 +2,7 @@
 // Local stand-ins for the literature providers and NCBI BLAST, serving the recordings in tests/fixtures/network.
 // No test contacts a live service. The rules are the ones of web/engine/tests/recorded_open_request.py (its docstring).
 import { readFileSync } from "node:fs";
+import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,8 @@ const FIXTURES = fileURLToPath(new URL("../fixtures/network/", import.meta.url))
 /** Fixed ports: the test build bakes the stand-in URLs into the page at build time (PUBLIC_SYNAPSE_TEST_ENDPOINTS). */
 export const LITERATURE_PORT = 4391;
 export const NCBI_PORT = 4392;
+/** The relay's development server (web/relay/dev-server.mjs) in front of the NCBI stand-in, for the BLAST specs. */
+export const RELAY_PORT = 4393;
 export const NCBI_BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi";
 
 type Entry = { file: string; status: number; content_type: string };
@@ -33,8 +36,10 @@ const fixture = (relative: string): Buffer => readFileSync(`${FIXTURES}${relativ
 export function standinEndpoints(
   literatureBase = `http://127.0.0.1:${LITERATURE_PORT}`,
   ncbiBase = `http://127.0.0.1:${NCBI_PORT}`,
+  /** Where the page sends BLAST requests: the NCBI stand-in itself (default) or the relay in front of it. */
+  blastBase = ncbiBase,
 ): Record<string, string> {
-  const map: Record<string, string> = { [NCBI_BLAST_URL]: `${ncbiBase}/Blast.cgi` };
+  const map: Record<string, string> = { [NCBI_BLAST_URL]: `${blastBase}/Blast.cgi` };
   for (const key of Object.keys(loadRecording().literature)) {
     const url = new URL(key.split(" ", 2)[1]);
     map[`${url.origin}${url.pathname}`] = `${literatureBase}/${url.host}${url.pathname}`;
@@ -67,6 +72,8 @@ export type NcbiCalls = {
   status: number;
   xml: number;
   total: number;
+  /** The form fields of every request (the query string and the body together), in order: what NCBI received. */
+  forms: Record<string, string>[];
 };
 
 export type Standins = {
@@ -143,7 +150,7 @@ export async function startStandins(options: StandinOptions = {}): Promise<Stand
     });
   });
 
-  let calls: NcbiCalls = { log: [], put: 0, status: 0, xml: 0, total: 0 };
+  let calls: NcbiCalls = { log: [], put: 0, status: 0, xml: 0, total: 0, forms: [] };
   const ncbi = createServer(async (req, res) => {
     if (req.method === "OPTIONS") return reply(res, 204, "text/plain", "");
     const incoming = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -151,6 +158,7 @@ export async function startStandins(options: StandinOptions = {}): Promise<Stand
     const fields = new URLSearchParams(incoming.search);
     if (req.method === "POST") for (const [name, value] of new URLSearchParams(await readBody(req))) fields.set(name, value);
     const command = fields.get("CMD") ?? "";
+    calls.forms.push(Object.fromEntries(fields));
     calls.log.push(`${req.method} ${command}`);
     calls.total += 1;
     const html = "text/html; charset=UTF-8";
@@ -186,11 +194,57 @@ export async function startStandins(options: StandinOptions = {}): Promise<Stand
   return {
     literatureBase: `http://127.0.0.1:${literaturePort}`,
     ncbiBase: `http://127.0.0.1:${ncbiPort}`,
-    ncbiCalls: () => ({ ...calls, log: [...calls.log] }),
-    resetNcbi: () => { calls = { log: [], put: 0, status: 0, xml: 0, total: 0 }; },
+    ncbiCalls: () => ({ ...calls, log: [...calls.log], forms: calls.forms.map((form) => ({ ...form })) }),
+    resetNcbi: () => { calls = { log: [], put: 0, status: 0, xml: 0, total: 0, forms: [] }; },
     literatureCalls: () => [...literatureLog],
     delayLiterature: (ms) => { literatureDelay = ms; },
     failLiterature: (pathPart) => { literatureFailure = pathPart; },
     close: async () => { await Promise.all([closeServer(literature), closeServer(ncbi)]); },
+  };
+}
+
+export type Relay = {
+  /** Base URL of the relay: `<base>/Blast.cgi`. */
+  base: string;
+  /** Moves the relay's own clock forward (its limits are in its time, not the page's). */
+  advance(ms: number): Promise<void>;
+  close(): Promise<void>;
+};
+
+/**
+ * Starts the relay's development server on its fixed port in front of the NCBI stand-in, with its fake clock
+ * (`RELAY_FAKE_CLOCK=1`, `POST /__advance?ms=N`). The page's time is moved with Playwright's `page.clock`.
+ */
+export async function startRelay(ncbiBase = `http://127.0.0.1:${NCBI_PORT}`, port = RELAY_PORT): Promise<Relay> {
+  const script = fileURLToPath(new URL("../../relay/dev-server.mjs", import.meta.url));
+  const child: ChildProcess = spawn(process.execPath, [script, String(port), `${ncbiBase}/Blast.cgi`], {
+    env: { ...process.env, RELAY_FAKE_CLOCK: "1", RELAY_EMAIL: "" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("The relay did not start.")), 20_000);
+    child.once("error", reject);
+    child.once("exit", (code) => reject(new Error(`The relay exited with code ${code}.`)));
+    child.stdout!.on("data", (chunk: Buffer) => {
+      if (chunk.toString().includes("relay listening")) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    child.stderr!.on("data", () => undefined);
+  });
+  const base = `http://127.0.0.1:${port}`;
+  return {
+    base,
+    advance: async (ms) => {
+      const answer = await fetch(`${base}/__advance?ms=${ms}`, { method: "POST" });
+      if (answer.status !== 204) throw new Error(`The relay's clock was not advanced (${answer.status}).`);
+    },
+    close: () => new Promise<void>((resolve) => {
+      if (child.exitCode !== null) return resolve();
+      child.removeAllListeners("exit");
+      child.once("exit", () => resolve());
+      child.kill();
+    }),
   };
 }

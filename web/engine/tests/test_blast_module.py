@@ -76,6 +76,15 @@ def all_items(view, field, key=None):
     return items
 
 
+def expected_shown_hit(hit):
+    """The engine's `hit_to_dict` and the E-values as the terminal prints them (`_evalue_text`: `:.3g`, `n/a`)."""
+    data = to_jsonable(B.hit_to_dict(hit))
+    data["best_evalue_text"] = B._evalue_text(hit.best_evalue)
+    for shown, hsp in zip(data["hsps"], hit.hsps):
+        shown["evalue_text"] = B._evalue_text(hsp.evalue)
+    return data
+
+
 class BlastCase(unittest.TestCase):
     endpoints = ENDPOINTS
 
@@ -363,8 +372,9 @@ class CollectTest(BlastCase):
         submit()
         view = call("blast_collect", rid=RID)
         run = session_module.session.results[view["result_id"]].data
-        self.assertEqual(all_items(view, "ranked_hits"), to_jsonable([B.hit_to_dict(h) for h in B.rank_hits(run.hits)]))
-        self.assertEqual(all_items(view, "evidence_profile"), to_jsonable([asdict(p) for p in B.build_evidence_profile(run)]))
+        self.assertEqual(all_items(view, "ranked_hits"), [expected_shown_hit(h) for h in B.rank_hits(run.hits)])
+        self.assertEqual(all_items(view, "evidence_profile"), to_jsonable([
+            asdict(p) | {"evalue_text": B._evalue_text(p.evalue)} for p in B.build_evidence_profile(run)]))
 
     def test_the_run_is_stored_like_the_terminals_store_blast_run(self):
         from core.pipeline import create_pipeline
@@ -471,8 +481,9 @@ class ViewsTest(BlastCase):
     def test_hit_detail_is_the_engines(self):
         detail = call("blast_hit", result_id=self.view["result_id"], rank=1)
         hit = B.rank_hits(self.run.hits)[0]
-        self.assertEqual(detail["hit"], to_jsonable(B.hit_to_dict(hit)))
-        self.assertEqual(detail["evidence"], to_jsonable(asdict(B.build_evidence_profile(self.run)[0])))
+        self.assertEqual(detail["hit"], expected_shown_hit(hit))
+        evidence = B.build_evidence_profile(self.run)[0]
+        self.assertEqual(detail["evidence"], to_jsonable(asdict(evidence)) | {"evalue_text": B._evalue_text(evidence.evalue)})
         self.assertEqual(detail["alignments"], [{"number": h.number, "text": B.alignment_text(hit, hsp_number=h.number)}
                                                 for h in hit.hsps])
         self.assertEqual(detail["taxonomy_source"], B.taxonomy_source(hit))

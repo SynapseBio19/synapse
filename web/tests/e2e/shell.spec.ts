@@ -38,14 +38,14 @@ test.describe("desktop", () => {
     expect(reached).toBe(true);
   });
 
-  test("Planner is disabled and skipped by Tab; other modules show the placeholder", async ({ page }) => {
+  test("Planner is disabled and skipped by Tab; BLAST opens its module", async ({ page }) => {
     await page.goto("/app");
     const planner = page.locator('[aria-disabled="true"]', { hasText: "AI Experiment Planner" });
     await expect(planner).toContainText("Coming soon");
     await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
     await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
     await page.getByRole("link", { name: "BLAST (NCBI)" }).click();
-    await expect(page.getByText("Available in a coming version of the web app")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "BLAST (NCBI)", level: 1 })).toBeVisible();
   });
 
   test("the app page has no serious or critical axe violations", async ({ page }) => {

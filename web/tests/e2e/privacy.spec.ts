@@ -62,3 +62,40 @@ test("Literature: opening the module, typing a query and opening the consent dia
   expect(requests.slice(before).filter((url) => !url.startsWith("data:") && !url.startsWith("blob:"))).toEqual([]);
   expect(await page.evaluate(() => (window as any).__network.started)).toBe(false);
 });
+
+test("BLAST: opening the module, choosing the program, typing and opening the consent dialog send nothing; Cancel on the dialog sends nothing", async ({ page, context, baseURL }) => {
+  test.setTimeout(180_000);
+  const origin = new URL(baseURL!).origin;
+  const requests: string[] = [];
+  context.on("request", (request) => requests.push(request.url()));
+
+  await page.goto("/app?test=1");
+  await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+  const main = page.locator("main");
+  await expect(main.getByTestId("kpi-cards").getByText("2,686 bp")).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("link", { name: "BLAST (NCBI)" }).click();
+  const form = main.getByRole("form", { name: "BLAST search settings" });
+  await expect(form.getByTestId("blast-query")).toBeVisible({ timeout: 30_000 });
+  // Everything that happens from here on: the form, the dialog and its Cancel, the resume form and its dialog.
+  const before = requests.length;
+  await form.getByLabel("Program").selectOption("blastx");
+  await form.getByLabel("E-value threshold").fill("0.001");
+  await form.getByRole("button", { name: "Review and send" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByText("The query sequence will be sent to NCBI (blast.ncbi.nlm.nih.gov) and processed on NCBI servers.", { exact: false })).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await main.getByRole("tab", { name: "Resume Search by Request ID" }).click();
+  await main.getByLabel("Request ID (RID)").fill("ABC123");
+  await main.getByRole("button", { name: "Resume search" }).click();
+  await expect(dialog.getByText("Contact NCBI for request ABC123?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await main.getByRole("tab", { name: "Supported Programs & Databases" }).click();
+  await expect(main.getByRole("table", { name: "Programs" })).toBeVisible();
+
+  const foreign = requests.filter((url) => !url.startsWith("data:") && !url.startsWith("blob:") && new URL(url).origin !== origin);
+  expect(foreign).toEqual([]);
+  expect(requests.slice(before).filter((url) => !url.startsWith("data:") && !url.startsWith("blob:"))).toEqual([]);
+  expect(await page.evaluate(() => (window as any).__network.started)).toBe(false);
+});

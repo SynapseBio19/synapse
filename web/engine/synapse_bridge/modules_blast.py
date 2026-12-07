@@ -32,7 +32,7 @@ from analyses._blast.ncbi import STATUS_RETRIES, _is_transient_ncbi_error, statu
 from analyses.blast import (
     BLAST_LIMITATION, COMPARE_NEEDS_SECOND_RUN, INFERRED_TAXONOMY_NOTE, INFERRED_TAXONOMY_QUALIFIER, NO_HITS_NOTE,
     NO_TAXONOMY_NOTE, REMOTE_CONFIRM_QUESTION, REMOTE_PRIVACY_NOTICE, RESUME_NOTICE, RESUME_QUESTION,
-    NCBIBlastClient, _utc_now, alignment_text, build_evidence_profile, build_orf_query, build_query,
+    NCBIBlastClient, _evalue_text, _utc_now, alignment_text, build_evidence_profile, build_orf_query, build_query,
     check_program_query_type, compare_blast_runs, hit_to_dict, infer_sequence_type, programs_for_query_type,
     rank_hits, run_self_test_checks, taxonomy_overview, taxonomy_source,
 )
@@ -337,9 +337,26 @@ def _pipeline_takes(job: Optional[dict]) -> bool:
     return True
 
 
+def _shown_hit(hit: Any) -> dict:
+    """A hit as the engine's `hit_to_dict` with the E-values as the terminal prints them (`_evalue_text`, three
+    significant figures, `n/a` when absent): `best_evalue_text` and `evalue_text` in each HSP."""
+    data = hit_to_dict(hit)
+    data["best_evalue_text"] = _evalue_text(hit.best_evalue)
+    for shown, hsp in zip(data["hsps"], hit.hsps):
+        shown["evalue_text"] = _evalue_text(hsp.evalue)
+    return data
+
+
+def _shown_evidence(item: Any) -> dict:
+    """An evidence profile entry (`asdict`) with `evalue_text`, the E-value as the terminal prints it."""
+    data = asdict(item)
+    data["evalue_text"] = _evalue_text(item.evalue)
+    return data
+
+
 def _view_of(result: AnalysisResult, run: BlastRun) -> dict:
-    ranked = [hit_to_dict(hit) for hit in rank_hits(run.hits)]
-    profile = [asdict(item) for item in build_evidence_profile(run)]
+    ranked = [_shown_hit(hit) for hit in rank_hits(run.hits)]
+    profile = [_shown_evidence(item) for item in build_evidence_profile(run)]
     result_id = _session._keep_result("blast", result)
     _session.session.extras[result_id] = {"ranked_hits": ranked, "evidence_profile": profile}
     data = _reshape(to_jsonable(run), lists=("hits",))
@@ -498,7 +515,7 @@ def blast_hit(result_id: str, rank: int) -> dict:
     hit = ranked[rank - 1]
     evidence = build_evidence_profile(run)[rank - 1]
     return {
-        "rank": rank, "hit": to_jsonable(hit_to_dict(hit)), "evidence": to_jsonable(asdict(evidence)),
+        "rank": rank, "hit": to_jsonable(_shown_hit(hit)), "evidence": to_jsonable(_shown_evidence(evidence)),
         "taxonomy_source": taxonomy_source(hit),
         "alignments": [{"number": hsp.number, "text": alignment_text(hit, hsp_number=hsp.number)} for hsp in hit.hsps],
         "best_hsp_number": hit.best_hsp.number if hit.best_hsp else None,

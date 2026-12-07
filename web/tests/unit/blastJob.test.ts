@@ -155,6 +155,17 @@ describe("the job loop's timing", () => {
     expect(clock.pending).toBe(0);
   });
 
+  it("keeps the last status NCBI reported for the job panel", async () => {
+    const { store } = setup({ blast_status: (_a, n) => ({ status: n < 2 ? "WAITING" : "READY" }) });
+    await store.start(REQUEST);
+    await clock.advance(67_000);
+    expect(store.statuses[RID]).toBe("WAITING");
+    await clock.advance(60_000);
+    expect(store.statuses[RID]).toBe("READY");
+    store.reset();
+    expect(store.statuses).toEqual({});
+  });
+
   it("waits the poll interval when NCBI's estimate is shorter or missing", async () => {
     for (const rtoe of [5, null]) {
       const { engine, store } = setup({

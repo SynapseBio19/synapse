@@ -313,3 +313,70 @@ print(json.dumps({
     fasta, query, JSON.stringify(options.sources ?? ["pubmed", "europe_pmc", "openalex"]), String(options.failSearch ?? false), options.fmt ?? "ris",
   );
 }
+
+/**
+ * The native BLAST search over the recorded NCBI answers (`serve_recorded("blast")`, never live): the bridge's own
+ * calls in the page's order (`blast_submit` with consent, then `blast_collect`, which is the engine's `resume` over the
+ * recordings), so the page and this run see the same engine. `expiredRid` is a request ID the stand-in does not know
+ * (it answers UNKNOWN); the engine's sentence for it is returned as `unknown_message`. Texts are what the terminal
+ * prints: identity and coverage `:.2f`, the E-value text `:.3g`, the bit score `:.2f`.
+ */
+export function nativeBlast(fasta: string, program: string, database: string, expiredRid: string) {
+  return nativeEngine(
+    `
+import importlib.util, json, sys
+sys.path.append("web/engine")
+from pathlib import Path
+from analyses.blast import NCBI_BLAST_URL
+from synapse_bridge import net_transport
+from synapse_bridge.dispatch import handle
+
+def call(fn, **args):
+    reply = handle({"id": 1, "fn": fn, "args": args})
+    assert "ok" in reply, reply
+    return reply["ok"]
+
+spec = importlib.util.spec_from_file_location("recorded_open_request", "web/engine/tests/recorded_open_request.py")
+recorded = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(recorded)
+path, program, database, expired = sys.argv[1:5]
+net_transport.install_transport(recorded.serve_recorded("blast", waiting_polls=0), {NCBI_BLAST_URL: "https://relay.example.test/Blast.cgi"})
+call("load_text", filename=Path(path).name, text=Path(path).read_text(encoding="utf-8"))
+call("select_record", index=0)
+options = call("blast_options")
+submitted = call("blast_submit", source={"record": 0}, program=program, database=database, consent=True,
+                 parameters={"evalue": options["defaults"]["evalue"], "max_target_seqs": options["defaults"]["max_target_seqs"]})
+view = call("blast_collect", rid=submitted["rid"])
+holder = view["data"]["ranked_hits"]
+hits = list(holder["first"])
+while len(hits) < holder["total"]:
+    hits += call("page", result_id=view["result_id"], field="ranked_hits", offset=len(hits), limit=100)["items"]
+evidence = view["data"]["evidence_profile"]["first"]
+detail = call("blast_hit", result_id=view["result_id"], rank=1)
+
+def export(fmt):
+    reply = call("blast_export", result_id=view["result_id"], fmt=fmt)
+    text = reply["text"]["first"]
+    while len(text) < reply["text"]["total"]:
+        text += call("text_window", result_id=reply["text_result_id"], field="text", start=len(text), length=20000)["text"]
+    return text
+
+selftest = call("blast_self_test")
+call("blast_resume_rid", rid=expired, consent=True)
+unknown = call("blast_status", rid=expired)
+net_transport.uninstall_transport()
+print(json.dumps({
+    "rid": submitted["rid"], "rtoe": submitted["rtoe"], "options": options, "query": view["data"]["query"],
+    "metadata": view["data"]["metadata"], "summary": view["data"]["summary"], "limitations": view["limitations"],
+    "hits": [{
+        "accession": h["accession"], "identity": f"{h['best_identity_percent']:.2f}%", "coverage": f"{h['best_coverage_percent']:.2f}%",
+        "evalue": h["best_evalue_text"], "bit_score": f"{h['best_bit_score']:.2f}", "band": evidence[i]["evidence_band"],
+    } for i, h in enumerate(hits)],
+    "detail": {"definition": detail["hit"]["definition"], "alignments": [a["text"] for a in detail["alignments"]], "taxonomy_source": detail["taxonomy_source"]},
+    "csv": export("csv"), "txt": export("txt"), "json": export("json"),
+    "selftest": selftest, "unknown_status": unknown["status"], "unknown_message": unknown["message"],
+}))
+`,
+    fasta, program, database, expiredRid,
+  );
+}
