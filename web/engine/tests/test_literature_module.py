@@ -243,8 +243,8 @@ class SourcesInfoTest(unittest.TestCase):
     def test_is_the_text_the_terminal_prints(self):
         info = call("literature_sources_info")
         self.assertEqual(info, {"sources": SOURCES_TEXT, "notes": list(LIMITATION_NOTES), "labels": {
-        "relevance": RELEVANCE_NOTE, "completeness": COMPLETENESS_NOTE, "future_date": FUTURE_DATE_FLAG,
-        "future_publication_date": FUTURE_PUBLICATION_DATE_FLAG, "article_limitation": ARTICLE_LIMITATION}})
+            "relevance": RELEVANCE_NOTE, "completeness": COMPLETENESS_NOTE, "future_date": FUTURE_DATE_FLAG,
+            "future_publication_date": FUTURE_PUBLICATION_DATE_FLAG, "article_limitation": ARTICLE_LIMITATION}})
         self.assertEqual(len(info["notes"]), 3)
 
 

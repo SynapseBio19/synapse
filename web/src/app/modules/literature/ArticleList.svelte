@@ -34,7 +34,7 @@
     {#each visible as article, index (index)}
       <li class="article">
         <h3>
-          <span class="number">{index + 1}.</span> {article.title}{#if futureDate(article)} <span class="flag">{st.info?.labels.future_publication_date ?? ""}</span>{/if}
+          <span class="number">{index + 1}.</span> {article.title}{#if futureDate(article) && st.info} <span class="flag">{st.info.labels.future_publication_date}</span>{/if}
         </h3>
         <p>
           Relevance: {article.relevance_score !== null ? pyFloat(article.relevance_score) : "N/A"} / 100{#if st.info}{" "}({st.info.labels.relevance}){/if}

@@ -32,6 +32,37 @@ def fixed_run() -> LiteratureSearchRun:
     return run
 
 
+def screens_run() -> LiteratureSearchRun:
+    """A run for the result screens: a future publication date, completeness 57 % and 100 %, missing core metadata,
+    an unscored article and a bare one."""
+    run = LiteratureSearchRun(query=LiteratureQuery("vector"), run_id="LIT-SCREENS")
+    run.articles = [
+        LiteratureArticle(
+            title="Future paper", authors=["A One", "B Two"], journal="Gene", publication_date="2099-01-01", pmid="1",
+            relevance_score=87.5, metadata={"date_validation": "FUTURE_DATE_REVIEW", "date_validation_note": "The date is in the future.",
+                                            "metadata_completeness": 0.57, "missing_core_metadata": ["doi", "abstract"]}),
+        LiteratureArticle(
+            title="Complete paper", authors=[f"Author {i}" for i in range(7)], journal="Nature", publication_date="2020-05-01",
+            doi="10.1/x", pmid="2", is_open_access=True, citation_count=12, relevance_score=100.0, abstract="Short abstract.",
+            keywords=["vector", "plasmid"], publication_types=["Journal Article"], source_ids={"pubmed": "2"},
+            source_urls=["https://example.test/2"], metadata={"metadata_completeness": 1.0}),
+        LiteratureArticle(title="Unscored paper", relevance_score=None, metadata={"metadata_completeness": 0.57}),
+        LiteratureArticle(title="Bare paper"),
+    ]
+    return run
+
+
+def render_screens() -> str:
+    """`print_results` and `print_article_detail` of every article of `screens_run`."""
+    run = screens_run()
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        literature_menu.print_results(run)
+        for number in range(1, len(run.articles) + 1):
+            literature_menu.print_article_detail(run, number)
+    return buffer.getvalue()
+
+
 def drive(answers: list[str]) -> str:
     pending = list(answers)
 
@@ -64,6 +95,11 @@ class LiteratureMenuOutputTest(unittest.TestCase):
             with self.subTest(scenario=name):
                 expected = (FIXTURES / f"{name}.txt").read_bytes().decode("utf-8")
                 self.assertEqual(drive(answers), expected)
+
+    def test_result_screens_are_unchanged_by_the_phrases_moving_into_info(self):
+        # Captured from the code before the fixed phrases moved into analyses/_literature/info.py (commit 318ed25).
+        expected = (FIXTURES / "result_screens.txt").read_bytes().decode("utf-8")
+        self.assertEqual(render_screens(), expected)
 
 
 if __name__ == "__main__":
