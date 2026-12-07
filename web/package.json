@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "pretest:e2e": "npm run build:engine",
     "test:unit": "vitest run",
+    "test:build": "vitest run --config vitest.build.config.ts",
     "test:e2e": "playwright test",
     "test:identity": "node engine/identity/run.mjs",
     "check": "astro check"

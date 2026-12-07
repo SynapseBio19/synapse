@@ -131,7 +131,11 @@ def use_selftest_fallback(index: dict) -> None:
 def scrub(index: dict) -> None:
     """Removes what identifies a session or a person from the recorded NCBI pages (the only edit of a recording)."""
     for path in (HERE / "blast").glob("*.txt"):
-        path.write_bytes(re.sub(rb"(MYNCBI(?:%5F|_)USER(?:=|%3D))[0-9]+", rb"\g<1>00000000000", path.read_bytes()))
+        data = re.sub(rb"(MYNCBI(?:%5F|_)USER(?:=|%3D))[0-9]+", rb"\g<1>00000000000", path.read_bytes())
+        # Page and session identifiers of NCBI's pages: the values become zeros of the same length.
+        data = re.sub(rb'(<meta name="ncbi_(?:sessionid|phid)" content=")([^"]*)',
+                      lambda m: m.group(1) + b"0" * len(m.group(2)), data)
+        path.write_bytes(data)
     for path in (HERE / "literature").iterdir():
         data = path.read_bytes()
         cleaned = re.sub(rb"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", b"[address removed]", data)
@@ -144,13 +148,13 @@ def record_blast(index: dict) -> bool:
     (HERE / "blast").mkdir(exist_ok=True)
     install_transport(recording_open_request, {})
     ready = False
+    waiting_seen = False
     try:
         client = NCBIBlastClient()
         parameters = BlastParameters(program=BLAST_PROGRAM, database=BLAST_DATABASE, max_target_seqs=5).normalized()
         rid, rtoe, put = client.submit(blast_query(), parameters)
         print(f"submitted: RID {rid}, RTOE {rtoe}")
         (HERE / "blast" / "put.txt").write_text(put, encoding="utf-8", newline="")
-        waiting_seen = False
         started = time.monotonic()
         while time.monotonic() - started < BLAST_CEILING_SECONDS:
             time.sleep(POLL_SECONDS)
@@ -172,6 +176,9 @@ def record_blast(index: dict) -> bool:
     finally:
         uninstall_transport()
     if not ready:
+        if not waiting_seen:
+            raise SystemExit("NCBI did not report WAITING in this run, so there is no WAITING page to record; "
+                             "waiting.txt from an earlier run is not reused. Run the recorder again.")
         use_selftest_fallback(index)
     return ready
 

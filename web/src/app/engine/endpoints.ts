@@ -51,6 +51,7 @@ export function blastAvailable(env?: Env): boolean {
  * at build time: in a production build the test condition is the constant `undefined === "1"`, so the test map and
  * its handling are dropped from the bundle (tests/unit/productionBuild.test.ts checks the build output).
  */
+// The static `import.meta.env.PUBLIC_...` accesses below are deliberate: Vite replaces them at build time.
 export function networkEndpoints(): Record<string, string> {
   const map = relayEndpoints(import.meta.env.PUBLIC_BLAST_RELAY_URL);
   if (import.meta.env.PUBLIC_SYNAPSE_TEST_BUILD === "1") Object.assign(map, parseTestEndpoints(import.meta.env.PUBLIC_SYNAPSE_TEST_ENDPOINTS));

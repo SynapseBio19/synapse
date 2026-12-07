@@ -6,8 +6,8 @@
 <meta name="ncbi_app" content="static" />
 <meta name="ncbi_pdid" content="blastformatreq" />
 <meta name="ncbi_stat" content="false" />
-<meta name="ncbi_sessionid" content="219198DAB16C5ED1_0000SID" />
-<meta name="ncbi_phid" content="219198DAB16C5ED10000000000000001" />
+<meta name="ncbi_sessionid" content="000000000000000000000000" />
+<meta name="ncbi_phid" content="00000000000000000000000000000000" />
 <title>NCBI Blast</title>
 <meta http-equiv="Pragma" content="no-cache">
 <link rel="stylesheet" type="text/css" href="css/uswds.min.css" media="screen" />

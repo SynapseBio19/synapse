@@ -17,7 +17,7 @@ The files are stored byte for byte (`-text` in `.gitattributes`) apart from the 
 - BLAST (NCBI): one live submission, 60 bp of the pUC19 lacZ-alpha region (positions 201-260 of
   `data/examples/pUC19.fasta`), `blastn` against `refseq_genomic`, `HITLIST_SIZE` 5. Recorded live: the submit
   answer (`blast/put.txt`, request ID `HDHFY8D5014`, `RTOE = 67`) and a WAITING status page (`blast/waiting.txt`).
-  The search did not reach READY within the 15-minute polling ceiling (polled once a minute, 16 polls, all
+  The search did not reach READY within the 15-minute polling ceiling (polled once a minute, about 15 polls, all
   WAITING) and was not resubmitted. Therefore:
   - `blast/result.xml` is **not** a real NCBI answer: it is the engine self-test's sample XML
     (`SAMPLE_XML` in `analyses/_blast/selftest.py`), byte for byte, as the spike did. Its query and hit do not
@@ -41,8 +41,18 @@ The files are stored byte for byte (`-text` in `.gitattributes`) apart from the 
 ## Edits to the recorded bytes
 
 1. One third-party author e-mail address inside an Europe PMC affiliation string is replaced by `[address removed]`.
-2. The anonymous NCBI session number after `MYNCBI_USER` in the two BLAST pages is zeroed.
-`record.py` performs both (`scrub`) so a re-recording gets the same treatment.
+2. In the NCBI pages (`blast/put.txt`, `blast/waiting.txt`, `blast/ready.txt`; the XML is untouched) the anonymous
+   session number after `MYNCBI_USER` / `MYNCBI%5FUSER%3D` is zeroed (in `put.txt` and `waiting.txt`), and the values of
+   the meta tags `ncbi_sessionid` and `ncbi_phid` are replaced by zeros of the same length (in `put.txt`). Nothing else
+   changes.
+`record.py` performs all of them (`scrub`) so a re-recording gets the same treatment.
+
+## Checks
+
+`web/engine/tests/test_recorded_responses.py` parses every recording with the engine and checks the files for e-mail
+addresses and session ids; `web/tests/unit/netStandins.test.ts` checks the Node stand-ins. `npm run test:build`
+(`web/tests/build/productionBuild.test.ts`, run in CI after the unit tests) builds the site and checks that a
+production build carries no test-map handling.
 
 ## How to re-record
 

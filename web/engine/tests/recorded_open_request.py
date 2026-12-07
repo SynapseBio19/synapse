@@ -21,8 +21,6 @@ from urllib.parse import parse_qs, urlsplit
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "network"
 BLAST_PATH = "/Blast.cgi"
 
-Reply = "tuple[int, dict[str, str], bytes]"
-
 
 def load_recording() -> dict:
     return json.loads((FIXTURES / "recording.json").read_text(encoding="utf-8"))

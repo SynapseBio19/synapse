@@ -49,7 +49,11 @@ class RecordedLiteratureTest(unittest.TestCase):
         self.assertEqual(status, 404)
 
     def test_requests_carry_no_contact_address(self):
-        providers.search_pubmed(self.recording["query"], max_results=self.recording["max_results"])
+        query, count = self.recording["query"], self.recording["max_results"]
+        providers.search_pubmed(query, max_results=count)
+        providers.search_openalex(query, max_results=count)
+        providers.search_crossref(query, max_results=count)
+        self.assertEqual(len(self.recorded.calls), 4)
         for _method, url, _fields in self.recorded.calls:
             self.assertNotIn("email=", url)
             self.assertNotIn("mailto=", url)
@@ -93,6 +97,14 @@ class RecordedFilesTest(unittest.TestCase):
         for path in FIXTURES.rglob("*"):
             if path.is_file() and path.suffix in {".json", ".xml", ".txt", ".md", ".py"}:
                 self.assertIsNone(pattern.search(path.read_bytes()), path.name)
+
+    def test_no_session_or_page_ids_in_the_ncbi_pages(self):
+        for path in (FIXTURES / "blast").glob("*.txt"):
+            text = path.read_text(encoding="utf-8")
+            for match in re.finditer(r'<meta name="ncbi_(?:sessionid|phid)" content="([^"]*)"', text):
+                self.assertRegex(match.group(1), r"^0+$", path.name)
+            for match in re.finditer(r"MYNCBI(?:%5F|_)USER(?:=|%3D)(\d+)", text):
+                self.assertRegex(match.group(1), r"^0+$", path.name)
 
     def test_the_recorded_files_are_all_indexed(self):
         recording = json.loads((FIXTURES / "recording.json").read_text(encoding="utf-8"))
