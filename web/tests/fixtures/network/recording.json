@@ -1,0 +1,42 @@
+{
+  "blast": {
+    "database": "refseq_genomic",
+    "program": "blastn",
+    "query": "CCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGC",
+    "ready": false,
+    "ready_derived_from_waiting": true,
+    "rid": "HDHFY8D5014",
+    "waiting_recorded": true,
+    "xml_source": "analyses/_blast/selftest.py SAMPLE_XML"
+  },
+  "literature": {
+    "GET https://api.crossref.org/works?query=pUC19+cloning+vector&rows=5&select=DOI%2Ctitle%2Cauthor%2Ccontainer-title%2Cpublished-print%2Cpublished-online%2Cpublished%2Cabstract%2Ctype%2CURL": {
+      "content_type": "application/json",
+      "file": "literature/api-crossref-org-works.json",
+      "status": 200
+    },
+    "GET https://api.openalex.org/works?search=pUC19+cloning+vector&per-page=5&sort=relevance_score%3Adesc": {
+      "content_type": "application/json",
+      "file": "literature/api-openalex-org-works.json",
+      "status": 200
+    },
+    "GET https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&tool=Synapse&id=2985470%2C14514081%2C39852132%2C2999849%2C18979229&rettype=abstract&retmode=xml": {
+      "content_type": "text/xml; charset=UTF-8",
+      "file": "literature/eutils-ncbi-nlm-nih-gov-entrez-eutils-efetch-fcgi.xml",
+      "status": 200
+    },
+    "GET https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&tool=Synapse&term=pUC19+cloning+vector&retmax=5&retmode=json&sort=relevance": {
+      "content_type": "application/json; charset=UTF-8",
+      "file": "literature/eutils-ncbi-nlm-nih-gov-entrez-eutils-esearch-fcgi.json",
+      "status": 200
+    },
+    "GET https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%28pUC19+cloning+vector%29&format=json&pageSize=5&resultType=core&sortBy=RELEVANCE": {
+      "content_type": "application/json;charset=UTF-8",
+      "file": "literature/www-ebi-ac-uk-europepmc-webservices-rest-search.json",
+      "status": 200
+    }
+  },
+  "max_results": 5,
+  "query": "pUC19 cloning vector",
+  "recorded_utc": "2026-12-07"
+}

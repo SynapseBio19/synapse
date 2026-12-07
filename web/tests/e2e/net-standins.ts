@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Local stand-ins for the literature providers and NCBI BLAST, serving the recordings in tests/fixtures/network.
+// No test contacts a live service. The rules are the ones of web/engine/tests/recorded_open_request.py (its docstring).
+import { readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { fileURLToPath } from "node:url";
+
+const FIXTURES = fileURLToPath(new URL("../fixtures/network/", import.meta.url));
+
+/** Fixed ports: the test build bakes the stand-in URLs into the page at build time (PUBLIC_SYNAPSE_TEST_ENDPOINTS). */
+export const LITERATURE_PORT = 4391;
+export const NCBI_PORT = 4392;
+export const NCBI_BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi";
+
+type Entry = { file: string; status: number; content_type: string };
+type Recording = {
+  query: string;
+  literature: Record<string, Entry>;
+  blast: { rid: string; waiting_recorded: boolean; query: string; program: string; database: string };
+};
+
+export function loadRecording(): Recording {
+  return JSON.parse(readFileSync(`${FIXTURES}recording.json`, "utf-8")) as Recording;
+}
+
+const fixture = (relative: string): Buffer => readFileSync(`${FIXTURES}${relative}`);
+
+/**
+ * The test map for a test build: original provider and BLAST URLs (origin + path) to the stand-ins. Pass it as
+ * `PUBLIC_SYNAPSE_TEST_ENDPOINTS` (JSON) when building.
+ */
+export function standinEndpoints(
+  literatureBase = `http://127.0.0.1:${LITERATURE_PORT}`,
+  ncbiBase = `http://127.0.0.1:${NCBI_PORT}`,
+): Record<string, string> {
+  const map: Record<string, string> = { [NCBI_BLAST_URL]: `${ncbiBase}/Blast.cgi` };
+  for (const key of Object.keys(loadRecording().literature)) {
+    const url = new URL(key.split(" ", 2)[1]);
+    map[`${url.origin}${url.pathname}`] = `${literatureBase}/${url.host}${url.pathname}`;
+  }
+  return map;
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "*",
+  "Access-Control-Expose-Headers": "Retry-After",
+};
+
+function reply(res: ServerResponse, status: number, contentType: string, body: Buffer | string): void {
+  res.writeHead(status, { ...CORS, "Content-Type": contentType });
+  res.end(body);
+}
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf-8");
+}
+
+export type NcbiCalls = {
+  /** Every request as `METHOD CMD`, in order. */
+  log: string[];
+  put: number;
+  status: number;
+  xml: number;
+  total: number;
+};
+
+export type Standins = {
+  /** Base URL of the literature stand-in: `<base>/<host>/<path>` answers like the provider. */
+  literatureBase: string;
+  /** Base URL of the BLAST stand-in: `<base>/Blast.cgi`. */
+  ncbiBase: string;
+  /** The NCBI stand-in's counters since the last `resetNcbi`. */
+  ncbiCalls(): NcbiCalls;
+  /** Zeroes the counters and the WAITING sequence. */
+  resetNcbi(): void;
+  /** Every literature request URL (path and query) received. */
+  literatureCalls(): string[];
+  close(): Promise<void>;
+};
+
+export type StandinOptions = {
+  /** Status requests answered WAITING before READY (default 1). */
+  waitingPolls?: number;
+  /** 0 picks a free port (the test build needs the fixed defaults). */
+  literaturePort?: number;
+  ncbiPort?: number;
+};
+
+function listen(server: Server, port: number): Promise<number> {
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => resolve((server.address() as AddressInfo).port));
+  });
+}
+
+export async function startStandins(options: StandinOptions = {}): Promise<Standins> {
+  const recording = loadRecording();
+  const waitingPolls = options.waitingPolls ?? 1;
+  const byEndpoint = new Map<string, string>();
+  for (const key of Object.keys(recording.literature)) {
+    const url = new URL(key.split(" ", 2)[1]);
+    if (!byEndpoint.has(url.host + url.pathname)) byEndpoint.set(url.host + url.pathname, key);
+  }
+
+  const literatureLog: string[] = [];
+  const literature = createServer((req, res) => {
+    if (req.method === "OPTIONS") return reply(res, 204, "text/plain", "");
+    const incoming = new URL(req.url ?? "/", "http://127.0.0.1");
+    literatureLog.push(incoming.pathname + incoming.search);
+    // `/<host>/<path>?<query>`: the recorded key is `GET https://<host><path>?<query>`.
+    const original = `https://${incoming.pathname.slice(1)}${incoming.search}`;
+    let key = `${req.method} ${original}`;
+    if (!(key in recording.literature)) key = byEndpoint.get(incoming.pathname.slice(1)) ?? "";
+    const entry = recording.literature[key];
+    if (!entry) return reply(res, 404, "text/plain", "No recording for this request.");
+    reply(res, entry.status, entry.content_type, fixture(entry.file));
+  });
+
+  let calls: NcbiCalls = { log: [], put: 0, status: 0, xml: 0, total: 0 };
+  const ncbi = createServer(async (req, res) => {
+    if (req.method === "OPTIONS") return reply(res, 204, "text/plain", "");
+    const incoming = new URL(req.url ?? "/", "http://127.0.0.1");
+    if (incoming.pathname !== "/Blast.cgi") return reply(res, 404, "text/plain", "No recording for this request.");
+    const fields = new URLSearchParams(incoming.search);
+    if (req.method === "POST") for (const [name, value] of new URLSearchParams(await readBody(req))) fields.set(name, value);
+    const command = fields.get("CMD") ?? "";
+    calls.log.push(`${req.method} ${command}`);
+    calls.total += 1;
+    const html = "text/html; charset=UTF-8";
+    if (req.method === "POST" && command === "Put") {
+      calls.put += 1;
+      return reply(res, 200, html, fixture("blast/put.txt"));
+    }
+    if (req.method === "GET" && command === "Get") {
+      if (fields.get("RID") !== recording.blast.rid) return reply(res, 200, html, "\n\tStatus=UNKNOWN\n");
+      if (fields.get("FORMAT_OBJECT") === "SearchInfo") {
+        calls.status += 1;
+        const waiting = calls.status <= waitingPolls && recording.blast.waiting_recorded;
+        return reply(res, 200, html, fixture(waiting ? "blast/waiting.txt" : "blast/ready.txt"));
+      }
+      if (fields.get("FORMAT_TYPE") === "XML") {
+        calls.xml += 1;
+        return reply(res, 200, "application/xml", fixture("blast/result.xml"));
+      }
+    }
+    reply(res, 400, "text/plain", "Unsupported BLAST request.");
+  });
+
+  const literaturePort = await listen(literature, options.literaturePort ?? LITERATURE_PORT);
+  let ncbiPort: number;
+  try {
+    ncbiPort = await listen(ncbi, options.ncbiPort ?? NCBI_PORT);
+  } catch (error) {
+    literature.close();
+    throw error;
+  }
+
+  const closeServer = (server: Server) => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); });
+  return {
+    literatureBase: `http://127.0.0.1:${literaturePort}`,
+    ncbiBase: `http://127.0.0.1:${ncbiPort}`,
+    ncbiCalls: () => ({ ...calls, log: [...calls.log] }),
+    resetNcbi: () => { calls = { log: [], put: 0, status: 0, xml: 0, total: 0 }; },
+    literatureCalls: () => [...literatureLog],
+    close: async () => { await Promise.all([closeServer(literature), closeServer(ncbi)]); },
+  };
+}

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Module worker for network work: the engine worker's boot and protocol, with no session to restore. Its requests
 // go out through the transport (a synchronous XMLHttpRequest, valid in a worker) installed at boot.
-import { isTestBuild } from "./endpoints";
 import type { WorkerRequest, WorkerResponse } from "./protocol";
 import { bootPyodide, type PyodideLike } from "./workerBoot";
 
@@ -44,7 +43,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       return;
     }
     if (!pyodide) throw new Error("The engine is not booted.");
-    if (isTestBuild() && request.fn === "__open_request") {
+    // A static `import.meta.env` access: a production build replaces it by a constant and drops this branch and the probe.
+    if (import.meta.env.PUBLIC_SYNAPSE_TEST_BUILD === "1" && request.fn === "__open_request") {
       post({ id: request.id, kind: "result", json: JSON.stringify({ id: request.id, ok: JSON.parse(openRequestProbe(pyodide, JSON.parse(request.args))) }) });
       return;
     }

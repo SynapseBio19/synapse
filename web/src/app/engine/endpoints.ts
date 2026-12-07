@@ -10,39 +10,55 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/**
- * The endpoint map for the transport: original URL (origin + path) to its replacement.
- * `PUBLIC_BLAST_RELAY_URL` maps NCBI's BLAST URL to the relay. `PUBLIC_SYNAPSE_TEST_ENDPOINTS` (a JSON object of
- * strings) is honoured only in a test build, recognized by `PUBLIC_SYNAPSE_TEST_BUILD=1` (set by the Playwright web
- * server); a production build ignores it.
- */
-export function endpointsFrom(env: Env): Record<string, string> {
+/** The relay entry of the map: NCBI's BLAST URL to the relay URL, or nothing when none is configured. */
+function relayEndpoints(relay: unknown): Record<string, string> {
+  const url = text(relay);
+  return url ? { [NCBI_BLAST_URL]: url } : {};
+}
+
+/** Parses a test map (a JSON object of strings); anything else, or malformed text, gives an empty map. */
+function parseTestEndpoints(raw: unknown): Record<string, string> {
   const map: Record<string, string> = {};
-  const relay = text(env.PUBLIC_BLAST_RELAY_URL);
-  if (relay) map[NCBI_BLAST_URL] = relay;
-  if (text(env.PUBLIC_SYNAPSE_TEST_BUILD) === "1") {
-    try {
-      const parsed: unknown = JSON.parse(text(env.PUBLIC_SYNAPSE_TEST_ENDPOINTS) || "{}");
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        for (const [from, to] of Object.entries(parsed)) if (typeof to === "string") map[from] = to;
-      }
-    } catch {
-      // A malformed test map is ignored.
+  try {
+    const parsed: unknown = JSON.parse(text(raw) || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      for (const [from, to] of Object.entries(parsed)) if (typeof to === "string") map[from] = to;
     }
+  } catch {
+    // A malformed test map is ignored.
   }
   return map;
 }
 
-/** True when a BLAST relay is configured; without one the BLAST bridge refuses. */
-export function blastAvailable(env: Env = import.meta.env): boolean {
-  return text(env.PUBLIC_BLAST_RELAY_URL) !== "";
+/**
+ * The endpoint map for the transport, computed from an explicit environment (unit tests; the application itself
+ * calls `networkEndpoints`). `PUBLIC_BLAST_RELAY_URL` maps NCBI's BLAST URL to the relay.
+ * `PUBLIC_SYNAPSE_TEST_ENDPOINTS` is honoured only when `PUBLIC_SYNAPSE_TEST_BUILD=1`.
+ */
+export function endpointsFrom(env: Env): Record<string, string> {
+  const map = relayEndpoints(env.PUBLIC_BLAST_RELAY_URL);
+  if (text(env.PUBLIC_SYNAPSE_TEST_BUILD) === "1") Object.assign(map, parseTestEndpoints(env.PUBLIC_SYNAPSE_TEST_ENDPOINTS));
+  return map;
 }
 
+/** True when a BLAST relay is configured; without one the BLAST bridge refuses. */
+export function blastAvailable(env?: Env): boolean {
+  return text(env ? env.PUBLIC_BLAST_RELAY_URL : import.meta.env.PUBLIC_BLAST_RELAY_URL) !== "";
+}
+
+/**
+ * The map of this build. Each variable is read as a static `import.meta.env.PUBLIC_...` access, which Vite replaces
+ * at build time: in a production build the test condition is the constant `undefined === "1"`, so the test map and
+ * its handling are dropped from the bundle (tests/unit/productionBuild.test.ts checks the build output).
+ */
 export function networkEndpoints(): Record<string, string> {
-  return endpointsFrom(import.meta.env);
+  const map = relayEndpoints(import.meta.env.PUBLIC_BLAST_RELAY_URL);
+  if (import.meta.env.PUBLIC_SYNAPSE_TEST_BUILD === "1") Object.assign(map, parseTestEndpoints(import.meta.env.PUBLIC_SYNAPSE_TEST_ENDPOINTS));
+  return map;
 }
 
 /** True in a test build (the e2e hook of the network worker exists only there). */
-export function isTestBuild(env: Env = import.meta.env): boolean {
-  return text(env.PUBLIC_SYNAPSE_TEST_BUILD) === "1";
+export function isTestBuild(env?: Env): boolean {
+  if (env) return text(env.PUBLIC_SYNAPSE_TEST_BUILD) === "1";
+  return import.meta.env.PUBLIC_SYNAPSE_TEST_BUILD === "1";
 }

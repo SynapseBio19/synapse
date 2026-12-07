@@ -19,3 +19,7 @@ tests/fixtures/ncbi_blastdb/*.json -text
 
 # ClinVar benchmark set: keep byte-exact (checksum in SOURCE.md).
 tests/fixtures/clinvar/*.json -text
+
+# Recorded literature and BLAST responses (web/tests/fixtures/network/README.md): keep byte-exact.
+web/tests/fixtures/network/literature/* -text
+web/tests/fixtures/network/blast/* -text
