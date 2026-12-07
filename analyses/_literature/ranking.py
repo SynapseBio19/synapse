@@ -210,3 +210,16 @@ def rank_articles(
         article.relevance_score if article.relevance_score is not None else -1,
         article.title.lower(),
     ), reverse=True)
+
+
+def sort_articles(articles: list[LiteratureArticle], sort: str) -> list[LiteratureArticle]:
+    """The articles in the order a search view shows them: "relevance" keeps the ranking, "date" puts the newest
+    publication date first (no date last), "citations" the most cited first (no count counts as 0). Equal keys keep
+    their ranking order. A new list; the argument is not changed."""
+    if sort == "relevance":
+        return list(articles)
+    if sort == "date":
+        return sorted(articles, key=lambda article: article.publication_date or "", reverse=True)
+    if sort == "citations":
+        return sorted(articles, key=lambda article: article.citation_count or 0, reverse=True)
+    raise ValueError("sort_by must be relevance, date, or citations.")

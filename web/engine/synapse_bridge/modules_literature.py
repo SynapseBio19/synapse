@@ -17,6 +17,8 @@ from datetime import datetime
 from typing import Any, Optional
 
 from analyses._literature.context import build_sequence_literature_context
+from analyses._literature.info import LIMITATION_NOTES, SOURCES_TEXT
+from analyses._literature.ranking import sort_articles
 from core import api
 from core.report import to_jsonable
 
@@ -42,6 +44,12 @@ def _run(result_id: str) -> Any:
     if run is None:
         raise ValueError(f"No result with id {result_id}.")
     return run
+
+
+@register("literature_sources_info")
+def literature_sources_info() -> dict:
+    """The terminal's "Data sources and scientific limitations" texts (`analyses._literature.info`), for either worker."""
+    return {"sources": SOURCES_TEXT, "notes": list(LIMITATION_NOTES)}
 
 
 @register("literature_context")
@@ -71,10 +79,9 @@ def literature_search(query: str, sources: Optional[list[str]] = None, max_resul
         sort_by=sort, biological_context=biological_context)
     run = result.data.run
     if run is not None:
-        if sort == "date":
-            run.articles.sort(key=lambda article: article.publication_date or "", reverse=True)
-        elif sort == "citations":
-            run.articles.sort(key=lambda article: article.citation_count or 0, reverse=True)
+        # `core.api.literature_search` accepts `sort_by` but does not order by it (open point for the owner); the
+        # terminal orders afterwards with the same function.
+        run.articles = sort_articles(run.articles, sort)
     result_id = _session._keep_result("literature", result)
     data = _reshape(to_jsonable(result.data), lists=("run.articles",))
     return result_view(result, result_id, data)
@@ -98,7 +105,8 @@ def literature_export(result_id: str, fmt: str) -> dict:
     `{"filename", "text_result_id", "text": {"total", "first"}}`, the rest read through `text_window` (field `text`)."""
     run = _run(result_id)
     if fmt not in FORMATS:
-        # The engine's own message for a suffix it does not write.
+        # Strict on purpose: the page offers exactly these five and the file name carries `fmt` as given, so "CSV" or
+        # "bibtex" (which the engine would also write) is refused with the engine's own message for an unknown suffix.
         api.export_literature(run, "invalid")
     text = api.export_literature(run, fmt)
     return {"filename": f"synapse_literature_{_stamp()}.{fmt}", **_session._keep_text("literature_export", text)}

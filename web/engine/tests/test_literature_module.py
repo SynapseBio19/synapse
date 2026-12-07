@@ -12,6 +12,7 @@ import unittest
 from unittest import mock
 
 from analyses._literature.context import build_sequence_literature_context
+from analyses._literature.info import LIMITATION_NOTES, SOURCES_TEXT
 from core import api
 from core.report import to_jsonable
 from synapse_bridge import net_transport
@@ -24,7 +25,7 @@ from tests.test_restriction_module import call, error_of, start
 QUERY = "pUC19 cloning vector"
 DEFAULT_SOURCES = ["pubmed", "europe_pmc", "openalex"]
 VOLATILE_RUN = ("run_id", "started_at_utc", "completed_at_utc")
-CALLS = ("literature_context", "literature_search", "literature_article", "literature_export")
+CALLS = ("literature_sources_info", "literature_context", "literature_search", "literature_article", "literature_export")
 CONSENT_REFUSAL = "A literature search sends the query to external providers. Pass send_to_providers=True to confirm."
 
 
@@ -109,7 +110,7 @@ class SearchTest(LiteratureCase):
         for sort, key in (("date", lambda a: a.publication_date or ""), ("citations", lambda a: a.citation_count or 0)):
             with self.subTest(sort=sort):
                 expected = native(sort_by=sort).data.run
-                expected.articles.sort(key=key, reverse=True)
+                expected.articles.sort(key=key, reverse=True)  # the terminal's previous lambdas, kept here as the proof
                 view = search(sort=sort)
                 self.assertEqual([a["title"] for a in all_articles(view)], [a.title for a in expected.articles])
                 self.assertEqual(view["data"]["run"]["query"]["sort_by"], sort)
@@ -227,8 +228,19 @@ class ExportTest(LiteratureCase):
         view = search()
         self.assertEqual(error_of("literature_export", result_id=view["result_id"], fmt="xml")["message"],
                          "Supported export formats: .json, .csv, .txt, .ris, .bib")
+        for fmt in ("CSV", "bibtex", ""):
+            with self.subTest(fmt=fmt):
+                self.assertEqual(error_of("literature_export", result_id=view["result_id"], fmt=fmt)["message"],
+                                 "Supported export formats: .json, .csv, .txt, .ris, .bib")
         self.assertEqual(error_of("literature_export", result_id="literature-99", fmt="json")["message"],
                          "No result with id literature-99.")
+
+
+class SourcesInfoTest(unittest.TestCase):
+    def test_is_the_text_the_terminal_prints(self):
+        info = call("literature_sources_info")
+        self.assertEqual(info, {"sources": SOURCES_TEXT, "notes": list(LIMITATION_NOTES)})
+        self.assertEqual(len(info["notes"]), 3)
 
 
 class ContextTest(unittest.TestCase):

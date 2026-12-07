@@ -69,8 +69,10 @@ from analyses._literature.ranking import (
     _is_placeholder_journal,
     _query_phrase,
     rank_articles,
+    sort_articles,
     _tokenize,
 )
+from analyses._literature.info import LIMITATION_NOTES, SOURCES_TEXT
 from analyses._literature.enrichment import (
     _enrich_missing_metadata,
     _journal_from_pubmed_xml,

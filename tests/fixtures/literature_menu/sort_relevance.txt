@@ -1,0 +1,99 @@
+
+======================================================================
+LITERATURE SEARCH
+======================================================================
+Module:                Synapse Literature Intelligence v2.1.1
+Sources:               PubMed, Europe PMC, OpenAlex, Crossref
+
+SEARCH
+[1] New Literature Search
+
+CONFIGURATION
+[2] Search Configuration (current run parameters are entered per search)
+
+SYSTEM
+[3] Run Self-Test
+[4] Data Sources & Scientific Limitations
+
+[0] Back
+----------------------------------------------------------------------
+Tip: use specific biological terms (gene/protein, organism, disease, pathway) instead of broad single words.
+Example: BRCA1 DNA repair breast cancer Homo sapiens
+
+Searching selected literature sources. A source may fail independently...
+
+
+======================================================================
+LITERATURE SEARCH RESULTS
+======================================================================
+Query:                 vector
+Sources:               pubmed, europe_pmc, openalex
+Retrieved before deduplication: 0
+Unique articles:       5
+----------------------------------------------------------------------
+1. A
+   Relevance: 90.0 / 100 (text match; not study quality)
+   Authors: Not available
+   Journal: Not available | Date: 2019-03-01
+   DOI: Not available | PMID: Not available
+   Abstract: Not available
+   URL: Not available
+   Sources: Unknown
+
+2. B
+   Relevance: 80.0 / 100 (text match; not study quality)
+   Authors: Not available
+   Journal: Not available | Date: Not available
+   DOI: Not available | PMID: Not available
+   Abstract: Not available
+   URL: Not available
+   Sources: Unknown
+
+3. C
+   Relevance: 70.0 / 100 (text match; not study quality)
+   Authors: Not available
+   Journal: Not available | Date: 2021
+   DOI: Not available | PMID: Not available
+   Abstract: Not available
+   URL: Not available
+   Sources: Unknown
+
+4. D
+   Relevance: 60.0 / 100 (text match; not study quality)
+   Authors: Not available
+   Journal: Not available | Date: 2021
+   DOI: Not available | PMID: Not available
+   Abstract: Not available
+   URL: Not available
+   Sources: Unknown
+
+5. E
+   Relevance: 50.0 / 100 (text match; not study quality)
+   Authors: Not available
+   Journal: Not available | Date: 2020-12-31
+   DOI: Not available | PMID: Not available
+   Abstract: Not available
+   URL: Not available
+   Sources: Unknown
+
+
+Interpretation: relevance ranking reflects text/query overlap, not scientific quality or truth.
+
+======================================================================
+LITERATURE SEARCH
+======================================================================
+Module:                Synapse Literature Intelligence v2.1.1
+Sources:               PubMed, Europe PMC, OpenAlex, Crossref
+
+SEARCH
+[1] New Literature Search
+
+CONFIGURATION
+[2] Search Configuration (current run parameters are entered per search)
+
+SYSTEM
+[3] Run Self-Test
+[4] Data Sources & Scientific Limitations
+
+[0] Back
+----------------------------------------------------------------------

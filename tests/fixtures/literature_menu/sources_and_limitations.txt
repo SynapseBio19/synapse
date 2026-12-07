@@ -1,0 +1,45 @@
+
+======================================================================
+LITERATURE SEARCH
+======================================================================
+Module:                Synapse Literature Intelligence v2.1.1
+Sources:               PubMed, Europe PMC, OpenAlex, Crossref
+
+SEARCH
+[1] New Literature Search
+
+CONFIGURATION
+[2] Search Configuration (current run parameters are entered per search)
+
+SYSTEM
+[3] Run Self-Test
+[4] Data Sources & Scientific Limitations
+
+[0] Back
+----------------------------------------------------------------------
+
+DATA SOURCES AND SCIENTIFIC LIMITATIONS
+----------------------------------------------------------------------
+Sources:               PubMed, Europe PMC, OpenAlex, Crossref
+NOTE: Relevance scores measure query-text matching only; they are not evidence quality.
+NOTE: Source coverage, indexing delay, API availability, and metadata completeness vary.
+NOTE: Abstracts and full text may be unavailable or restricted by copyright/licensing.
+
+======================================================================
+LITERATURE SEARCH
+======================================================================
+Module:                Synapse Literature Intelligence v2.1.1
+Sources:               PubMed, Europe PMC, OpenAlex, Crossref
+
+SEARCH
+[1] New Literature Search
+
+CONFIGURATION
+[2] Search Configuration (current run parameters are entered per search)
+
+SYSTEM
+[3] Run Self-Test
+[4] Data Sources & Scientific Limitations
+
+[0] Back
+----------------------------------------------------------------------

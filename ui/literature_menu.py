@@ -16,8 +16,11 @@ from analyses.literature import (  # noqa: F401
     MODULE_NAME,
     MODULE_VERSION,
     _normalize_keywords,
+    LIMITATION_NOTES,
+    SOURCES_TEXT,
     export_results,
     run_literature_search,
+    sort_articles,
     self_test,
 )
 from ui import style
@@ -168,7 +171,7 @@ def _interactive_menu(context: Optional[dict[str, Any]] = None) -> None:
 
         style.header("Literature search")
         style.field("Module", f"{MODULE_NAME} v{MODULE_VERSION}")
-        style.field("Sources", "PubMed, Europe PMC, OpenAlex, Crossref")
+        style.field("Sources", SOURCES_TEXT)
         if suggested:
             style.field("Suggested query", suggested)
         style.menu([
@@ -194,12 +197,8 @@ def _interactive_menu(context: Optional[dict[str, Any]] = None) -> None:
         if choice == "4":
 
             style.section("Data sources and scientific limitations")
-            style.field("Sources", "PubMed, Europe PMC, OpenAlex, Crossref")
-            style.notes([
-                "Relevance scores measure query-text matching only; they are not evidence quality.",
-                "Source coverage, indexing delay, API availability, and metadata completeness vary.",
-                "Abstracts and full text may be unavailable or restricted by copyright/licensing.",
-            ])
+            style.field("Sources", SOURCES_TEXT)
+            style.notes(list(LIMITATION_NOTES))
             style.pause()
 
             continue
@@ -289,13 +288,7 @@ def _interactive_menu(context: Optional[dict[str, Any]] = None) -> None:
 
         run = result.run
 
-        if sort == "date":
-
-            run.articles.sort(key=lambda a: a.publication_date or "", reverse=True)
-
-        elif sort == "citations":
-
-            run.articles.sort(key=lambda a: a.citation_count or 0, reverse=True)
+        run.articles = sort_articles(run.articles, sort)
 
         print_results(run)
 
