@@ -536,7 +536,9 @@ is still "Coming soon".
 - **BLAST jobs.** The jobs the user submitted or resumed are part of the
   session state (`session.blast_jobs`, optional in the project-file schema
   `docs/superpowers/specs/project-file.schema.json`; the schema version is
-  unchanged), so a reload re-arms the waits and only the request ID is sent.
+  unchanged), so a reload of the browser's own autosave re-arms the waits and only the request ID is sent.
+  A project file the user opens restores waiting jobs as stopped and sends
+  nothing; "Wait again" asks NCBI (ruling R8 in `docs/PHASE11_CONTINUATION.md`).
   A finished result is not stored; "Collect again" fetches it while NCBI
   still holds the request ID.
 - **Relay.** `web/relay/` is a small Cloudflare Worker (a Durable Object keeps

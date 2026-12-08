@@ -3540,7 +3540,7 @@ and every CRISPR test are untouched; Python suite: 791 tests pass, 5 skipped).
   CRISPR SpCas9, session report) run in the browser and natively; the SHA-256
   of each result or text is equal.
 - Test counts of the final run: Python 791 (777 before; 5 skipped), bridge
-  306 (174 before), Vitest 411 (333 before), Playwright 78 in Edge (62 before; 77 without the genome-scale spec, which ran on its own), identity 636
+  307 (174 before), Vitest 411 (333 before), Playwright 78 in Edge (62 before; 77 without the genome-scale spec, which ran on its own), identity 636
   scenarios (632 identical, 4 listed, 0 unexpected).
 - Genome scale (4.6-Mb genome, Edge, Windows 11, Intel Core Ultra 7 255HX,
   16 GB): the generated 100,000-record VCF loads in 5.0 s and its statistics
@@ -3593,8 +3593,15 @@ pushed; CI has not seen it. **No scientific result and no default changed**
   session report) run in the browser and natively over the same recordings;
   the SHA-256 of each result or text is equal (time stamps and run ids are
   stripped first).
-- Test counts of the final run: Python 808 (791 before; 5 skipped), bridge 407
-  (306 before), Vitest 500 (411 before), relay 30, build 2, Playwright 90 in
+- Final fix wave (after the whole-branch review): a project file no longer
+  contacts NCBI on opening (waiting searches are restored as stopped); a BLAST
+  result is dropped after a cancel; the relay rejects other spellings of its
+  guarded names and non-upper-case request IDs; waiting no longer saves the
+  session every minute; the literature consent is the modal BLAST dialog; the
+  identity tests assert non-empty results; the page's test hooks exist only in
+  a test build; `export_literature` maps CRLF only on Windows.
+- Test counts of the final run: Python 809 (791 before; 5 skipped), bridge 407
+  (307 before), Vitest 508 (411 before), relay 31, build 2, Playwright 90 in
   Edge (78 before; the genome-scale spec included), identity 636 scenarios (632
   identical, 4 listed, 0 unexpected).
 - Not verified: no live search through a deployed relay; the recorded BLAST

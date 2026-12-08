@@ -15,10 +15,12 @@ test("the engine boots on /app and finds the 861-codon pUC19 ORF", async ({ page
   expect(length).toBe(861);
 });
 
-test("the engine is not exposed without ?test=1 in the production build", async ({ page }) => {
+// These specs run against a test build (PUBLIC_SYNAPSE_TEST_BUILD=1), the only build that has the page's test hooks.
+// That a production build has none is checked on its output by `npm run test:build` (tests/build/productionBuild.test.ts).
+test("the test build exposes the test hooks, with or without ?test=1", async ({ page }) => {
   await page.goto("/app");
   await expect(page.locator('[data-testid="engine-status"]')).toHaveText("ready", { timeout: 30_000 });
-  expect(await page.evaluate(() => "__engine" in window)).toBe(false);
+  expect(await page.evaluate(() => ["__engine", "__session", "__network"].map((name) => name in window))).toEqual([true, true, true]);
 });
 
 test("the landing page never starts the engine worker", async ({ page }) => {

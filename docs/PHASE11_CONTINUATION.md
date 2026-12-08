@@ -62,7 +62,7 @@ branch is **not merged and not pushed**; that is the owner's decision.
 1. Create a Cloudflare account (the free plan is enough).
 2. Decide on the project e-mail address that NCBI asks of every client (a
    project address, never a private one). The relay sends it as `EMAIL` with
-   the tool name `Synapse`. Use the same project address for the literature
+   the tool name `synapse` (lower case, as `wrangler.toml` has it). Use the same project address for the literature
    providers' polite-use parameters (`email` for PubMed, `mailto` for OpenAlex
    and Crossref); the engine reads it from `SYNAPSE_NCBI_EMAIL`,
    `SYNAPSE_OPENALEX_EMAIL` and `SYNAPSE_CROSSREF_EMAIL` in the terminal. In
@@ -97,7 +97,8 @@ reviewer; findings were fixed in rounds before a task was accepted.
 | 7 | BLAST: inventory, `export_blast`, moves out of `ui/`, bridge, job loop | `d99edca` | 1 |
 | 8 | BLAST views | `9502d3b` | 1 |
 | 9 | Browser results of literature and BLAST equal the native results | `b142a1d` | 0 |
-| 10 | Documentation, lead-in of the help page, this file | the commit after `b142a1d` | 0 |
+| 10 | Documentation, lead-in of the help page, this file | `fd9df6d` | 0 |
+| Final fix wave | One fixer for the final whole-branch review (see R8 and "Final fix wave of plan 4") | the commits after `fd9df6d` | 0 |
 
 Several commits (for example `42df7d8` and `605a157`) name Sonnet 5.5 in the
 trailer where others name Opus 5.5 (no history rewrite).
@@ -113,13 +114,14 @@ after the lead-in change: 1 passed); the full run is the controller's on
 
 | Command | Result |
 |---|---|
-| `python -m unittest discover -s tests -t .` | Ran 808 tests, OK (skipped=5) |
+| `python -m unittest discover -s tests -t .` | Ran 809 tests, OK (skipped=5) (final fix wave; 808 before it) |
 | `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 407 tests, OK |
 | `ruff check .` and `scripts/ci/pyright_gate.py` | all checks passed; pyright: 11 errors, all in the allow-listed `analyses/crispr.py` |
 | `npm run check` (in `web/`) | 0 errors, 0 warnings, 4 hints |
-| `npm run test:unit` | 39 test files passed, 500 tests passed |
-| `npm run test:relay` | 30 tests passed |
+| `npm run test:unit` | 39 test files passed, 508 tests passed (final fix wave; 500 before it) |
+| `npm run test:relay` | 31 tests passed (final fix wave; 30 before it) |
 | `npm run test:build` | 2 tests passed |
+| Final fix wave, full run (Edge, `--grep-invert genome`) | 90 passed in 15.3 min (the first run had 1 failure, the engine spec that expected no test hooks in the test build; fixed, then all 90 passed) |
 | `npx playwright test --grep-invert genome` (Edge; controller's run on `b142a1d`) | 90 passed in 15.5 min (the genome-scale spec ran too, see the rulings; its CRISPR step reported "not finished within 600 s") |
 | `npx playwright test help.spec.ts` (Task 10, after the lead-in change) | 1 passed |
 | `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
@@ -264,6 +266,14 @@ fields and fixed phrases of the new modules are in
   IDs). The resume-question dialog is shown for "Resume Search by Request ID"
   with a new ID. Cost: a broad reading of the "nothing sent without
   confirmation" rule would want a prompt there too.
+
+- **R8, a project file never contacts NCBI.** The restore origin goes to the
+  restored hooks. The browser's own autosave (the user's own searches) re-arms
+  WAITING BLAST jobs as before, with the NOTE. A project file (which may come
+  from anyone) restores WAITING jobs as STOPPED, sends nothing and shows a NOTE
+  naming the request IDs; "Wait again" is then the user's decision and sends
+  only the request ID. The project-file schema description says so. This
+  narrows R7 for opened project files.
 
 Accepted deviations that changed behavior or interfaces:
 
@@ -450,10 +460,11 @@ below has been through the final whole-branch review and fix wave yet.
 - One BLAST self-test check, `nested_runtime_alias`, fails in Pyodide (`os.link`
   is missing); the page shows it as FAIL with the engine's detail (32 of 33
   checks pass in the browser, 33 of 33 natively).
-- The relay matches its guarded parameter names case-sensitively (a request
-  with `rid` and `RID` may slip past the duplicate check; reject case variants
-  or forward only an allowlist) and keys request IDs case-sensitively (should
-  be uppercase). Parked from Task 4 for the final fix wave.
+- The relay's client-address hash is unsalted (a salt in the configuration
+  would make the stored tags unlinkable to addresses by brute force); an
+  optional salt is the owner's decision.
+- The CI runtime and the chained Playwright projects are unmeasured on GitHub
+  (nothing of plan 4 has run there).
 - Branch `web/04-literature-blast`: merge and push. CRISPR target discovery on
   a genome-scale record (finding 9) is still open.
 
@@ -468,8 +479,8 @@ below has been through the final whole-branch review and fix wave yet.
   is a no-op during a restart; the worker protocol handler is duplicated; the
   probe `__open_request` of the test build bypasses the installed `urlopen`;
   a broad "Timeout" fallback; `run_js` per request.
-- Literature: the consent dialog was parked as not modal (Task 6; the BLAST
-  dialog has focus handling and `aria-modal`); `pyFloat` exponent formats.
+- Literature: `pyFloat` exponent formats. (The consent dialog now is the BLAST
+  dialog: modal, focus handling; closed in the final fix wave.)
 - Transport: silent `except` on setting `xhr.timeout` and headers; no test of
   `_parse_headers`, of the default timeout or of the content type; use of the
   private `socket._GLOBAL_DEFAULT_TIMEOUT`.
@@ -479,9 +490,7 @@ below has been through the final whole-branch review and fix wave yet.
   so no two specs that start them may run in parallel.
 
 **Doc accuracy and process**
-- Tests: the identity case does not guard against vacuity (the article or hit
-  count should be greater than 0; carried to the final fix wave);
-  `_recorded()` and the windowed read are duplicated in `native_digests.py` and
+- Tests: `_recorded()` and the windowed read are duplicated in `native_digests.py` and
   `test_digests.py`; one test calls `literature_export` twice; `_UTC_STAMP`
   matches any `+00:00` stamp in export text.
 - Commits `42df7d8`, `605a157` and others name Sonnet 5.5 in the trailer.
@@ -750,6 +759,23 @@ still open except where marked.
     logging settings and the free-plan limits are unverified. Its guarded
     parameter names and request IDs are matched case-sensitively (parked).
     Found in plan 4.
+
+## Final fix wave of plan 4 (one fixer, after the final whole-branch review)
+
+Fixed: a BLAST result and its compare run are dropped after a cancel or engine
+restart (the job stays DONE, "Collect again" is offered); a project file never
+contacts NCBI (R8); the relay rejects other spellings of CMD, RID,
+FORMAT_OBJECT, FORMAT_TYPE, TOOL and EMAIL and request IDs that are not upper
+case; the identity tests assert more than 0 articles and hits; waiting no
+longer saves the session every minute (only a change of a job's state does; a
+reload with an old check time asks at once, which the relay's one-per-minute
+rule keeps harmless); the literature consent uses the BLAST dialog and
+re-checks that a query and a source exist; missing SPDX headers; the page's
+test hooks (`__engine`, `__session`, `__network`) exist only in the dev server
+and in a test build (`npm run test:build` checks both); `export_literature`
+maps CRLF only where `os.linesep` is CRLF; the unused `blastAvailable` and
+`isTestBuild` are gone. The plan-3 bridge test count is 307 (measured on
+`a33686a`), so plan 4's before-count is 307.
 
 ## Next: final review of plan 4, then plan 5 of 5
 
