@@ -46,6 +46,33 @@ def _publication_types_from_pubmed_xml(xml_text: str) -> list[str]:
     return values
 
 
+def _problem_warning(kind: str, items: list[tuple[str, str]]) -> str:
+    """One warning for all lookups of one kind that failed or found nothing.
+
+    A single occurrence keeps the per-record wording; repeated ones (a provider
+    that is down fails for every record) are counted and one example is named.
+    """
+    label, error = items[0]
+    count = len(items)
+    if kind == "pubmed_failed":
+        if count == 1:
+            return f"PubMed metadata lookup failed for PMID {label}: {error}"
+        pmids = ", ".join(item[0] for item in items)
+        return f"PubMed metadata lookup failed for {count} records (PMIDs {pmids}), for example PMID {label}: {error}"
+    service = "Europe PMC" if kind.startswith("europe_pmc") else "Crossref"
+    if kind.endswith("_failed"):
+        if count == 1:
+            return f"Metadata enrichment via {service} failed for '{label}': {error}"
+        return f"Metadata enrichment via {service} failed for {count} records, for example '{label}': {error}"
+    if service == "Europe PMC":
+        if count == 1:
+            return f"Europe PMC has no matching metadata record for '{label}'."
+        return f"Europe PMC has no matching metadata record for {count} records, for example '{label}'."
+    if count == 1:
+        return f"Crossref has no matching DOI record for '{label}'; existing metadata was retained."
+    return f"Crossref has no matching DOI record for {count} records, for example '{label}'; existing metadata was retained."
+
+
 def _enrich_missing_metadata(articles: list[LiteratureArticle], limit: int = 12) -> tuple[int, list[str]]:
     """Fill missing bibliographic fields from Europe PMC and Crossref.
 
@@ -53,7 +80,8 @@ def _enrich_missing_metadata(articles: list[LiteratureArticle], limit: int = 12)
     Enrichment is deliberately bounded and failures never discard search results.
     """
     enriched = 0
-    warnings: list[str] = []
+    # Failed or empty lookups per kind, in the order of each kind's first occurrence: (record label, error text).
+    problems: dict[str, list[tuple[str, str]]] = {}
     candidates = [
         article for article in articles
         if (article.pmid or article.normalized_doi())
@@ -124,9 +152,9 @@ def _enrich_missing_metadata(articles: list[LiteratureArticle], limit: int = 12)
                         changed = True
             except (LiteratureSourceError, ValueError, TypeError, KeyError) as exc:
                 if _http_error_is_not_found(exc):
-                    warnings.append(f"Europe PMC has no matching metadata record for '{article.title[:70]}'.")
+                    problems.setdefault("europe_pmc_missing", []).append((article.title[:70], ""))
                 else:
-                    warnings.append(f"Metadata enrichment via Europe PMC failed for '{article.title[:70]}': {exc}")
+                    problems.setdefault("europe_pmc_failed", []).append((article.title[:70], str(exc)))
 
         # PubMed efetch is a reliable final fallback for canonical journal titles
         # when a merged record had a repository name mistakenly stored as journal.
@@ -155,9 +183,7 @@ def _enrich_missing_metadata(articles: list[LiteratureArticle], limit: int = 12)
                     enrichment_sources.append("PubMed")
                     changed = True
             except (LiteratureSourceError, ValueError, TypeError, KeyError) as exc:
-                warnings.append(
-                    f"PubMed metadata lookup failed for PMID {article.pmid}: {exc}"
-                )
+                problems.setdefault("pubmed_failed", []).append((str(article.pmid), str(exc)))
 
         # Crossref is a secondary fallback for DOI-bearing records, particularly
         # for journal and publication metadata. Its abstracts may contain JATS XML.
@@ -207,9 +233,9 @@ def _enrich_missing_metadata(articles: list[LiteratureArticle], limit: int = 12)
                     changed = changed or bool(names)
             except (LiteratureSourceError, ValueError, TypeError, KeyError) as exc:
                 if _http_error_is_not_found(exc):
-                    warnings.append(f"Crossref has no matching DOI record for '{article.title[:70]}'; existing metadata was retained.")
+                    problems.setdefault("crossref_missing", []).append((article.title[:70], ""))
                 else:
-                    warnings.append(f"Metadata enrichment via Crossref failed for '{article.title[:70]}': {exc}")
+                    problems.setdefault("crossref_failed", []).append((article.title[:70], str(exc)))
 
         # Normalize repeated labels after cross-source metadata merging.
         if article.authors:
@@ -228,4 +254,4 @@ def _enrich_missing_metadata(articles: list[LiteratureArticle], limit: int = 12)
             article.metadata["metadata_enrichment_sources"] = list(dict.fromkeys(enrichment_sources))
             enriched += 1
 
-    return enriched, warnings
+    return enriched, [_problem_warning(kind, items) for kind, items in problems.items()]

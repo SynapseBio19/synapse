@@ -3614,3 +3614,23 @@ pushed; CI has not seen it. **No scientific result and no default changed**
   BLAST self-test check (`nested_runtime_alias`, `os.link` missing) fails and
   is shown as FAIL. Test counts and all open points:
   `docs/PHASE11_CONTINUATION.md`.
+
+## Literature warnings grouped; missing input checksum explained per module (2026-12-08)
+
+- Found in the owner's search "Banana" while Europe PMC answered HTTP 502:
+  metadata enrichment wrote one WARNING per record and lookup (12 for Europe
+  PMC alone), and the web app's Method & limits said "the input is a set of
+  variants" for a literature result.
+- `analyses/_literature/enrichment.py` (`_enrich_missing_metadata`): failed or
+  empty lookups are now grouped per kind (Europe PMC failed, Europe PMC no
+  record, PubMed lookup failed, Crossref failed, Crossref no record) into one
+  warning that counts the records and names the first as an example. A kind
+  that occurs once keeps the former per-record text. The articles, the
+  enriched fields and the count of enriched records are unchanged; only the
+  warning list is shorter. Terminal and web show the same warnings.
+- Web app: Method & limits names the reason for a missing input checksum per
+  module (variants, literature search, BLAST collected by request ID, other).
+- Evidence: two new tests in `tests/test_literature_pipeline.py` (three
+  failing services, two not-found services) and
+  `web/tests/unit/checksumReason.test.ts`; the characterization snapshots are
+  unchanged (they hold only the "filled missing fields" warning).

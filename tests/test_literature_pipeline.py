@@ -151,6 +151,30 @@ class EnrichmentTests(unittest.TestCase):
         self.assertTrue(all("HTTP 500" in warning for warning in warnings))
         self.assertEqual(record.title, "Record whose lookups fail")
 
+    def test_repeated_failures_are_grouped_into_one_warning_per_service(self):
+        first = _article(title="First record", pmid="5", doi="10.1000/one")
+        second = _article(title="Second record", pmid="6", doi="10.1000/two")
+        with mock.patch.object(enrichment, "_request_json", side_effect=L.LiteratureSourceError("HTTP 500")), \
+                mock.patch.object(enrichment, "_request_text", side_effect=L.LiteratureSourceError("HTTP 500")):
+            enriched, warnings = L._enrich_missing_metadata([first, second])
+        self.assertEqual(enriched, 0)
+        self.assertEqual(warnings, [
+            "Metadata enrichment via Europe PMC failed for 2 records, for example 'First record': HTTP 500",
+            "PubMed metadata lookup failed for 2 records (PMIDs 5, 6), for example PMID 5: HTTP 500",
+            "Metadata enrichment via Crossref failed for 2 records, for example 'First record': HTTP 500",
+        ])
+
+    def test_repeated_not_found_answers_are_grouped(self):
+        first = _article(title="First record", doi="10.1000/one")
+        second = _article(title="Second record", doi="10.1000/two")
+        with mock.patch.object(enrichment, "_request_json", side_effect=L.LiteratureSourceError("HTTP 404")):
+            enriched, warnings = L._enrich_missing_metadata([first, second])
+        self.assertEqual(enriched, 0)
+        self.assertEqual(warnings, [
+            "Europe PMC has no matching metadata record for 2 records, for example 'First record'.",
+            "Crossref has no matching DOI record for 2 records, for example 'First record'; existing metadata was retained.",
+        ])
+
 
 class ExportTests(unittest.TestCase):
     def _run(self):

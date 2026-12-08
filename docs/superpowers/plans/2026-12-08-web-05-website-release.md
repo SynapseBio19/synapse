@@ -65,6 +65,21 @@ docs/DEPLOYMENT.md, docs/RELEASE_CHECKLIST_0.3.0.md
 
 ---
 
+### Task 0: Two fixes found in the owner's literature search (2026-12-08)
+
+The owner searched "Banana" while Europe PMC answered 502: the page showed one WARNING per record (12 for Europe PMC alone), and Method & limits said "None: the input is a set of variants, not a sequence." for a literature result.
+
+**Files:**
+- Modify: `analyses/_literature/enrichment.py` (`_enrich_missing_metadata`), `tests/test_literature_pipeline.py`, `web/src/app/components/MethodLimits.svelte`, `docs/CHANGES.md`
+- Create: `web/src/app/components/checksumReason.ts`, `web/tests/unit/checksumReason.test.ts`
+
+**Interfaces:**
+- `_enrich_missing_metadata` keeps its signature and its result (`enriched`, the filled fields); only its warnings are grouped: per kind (Europe PMC failed, Europe PMC not found, PubMed lookup failed, Crossref failed, Crossref not found), one warning in the order of the kind's first occurrence. A kind that occurred once keeps today's exact text. Two or more: "Metadata enrichment via <Europe PMC|Crossref> failed for <n> records, for example '<title[:70]>': <first exc>", "PubMed metadata lookup failed for <n> records (PMIDs <comma-separated>), for example PMID <first>: <first exc>", "Europe PMC has no matching metadata record for <n> records, for example '<title[:70]>'.", "Crossref has no matching DOI record for <n> records, for example '<title[:70]>'; existing metadata was retained." Characterization snapshots stay unchanged (they hold only the "filled missing fields" warning).
+- `noChecksumReason(module: string): string`: `variant`, `variant_filter`, `variant_comparison` → "None: the input is a set of variants, not a sequence."; `literature` → "None: the input is a search query, not a sequence."; `blast` → "None: this result was collected by its request ID, without the query sequence."; any other → "None: this result reads no single input sequence." (the modules whose `core.api` result passes an empty sequence: `variant*`, `mutation_report`, resumed `blast`, `literature`).
+- [ ] **Step 1: Write the failing tests**: two records whose three lookups fail → 3 warnings, each with "for 2 records"; two records with HTTP 404 from Europe PMC and Crossref → the two grouped not-found warnings; the existing one-record test passes unchanged; `noChecksumReason` for each case.
+- [ ] **Step 2–4:** run → FAIL, implement, run → PASS; Python suite, characterization, bridge, unit, literature e2e.
+- [ ] **Step 5: Commit** "Group repeated metadata-enrichment warnings; name the reason for a missing input checksum per module".
+
 ### Task 1: Site shell, SEO basics and the whole-site build check
 
 **Files:**

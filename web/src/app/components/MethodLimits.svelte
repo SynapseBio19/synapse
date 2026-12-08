@@ -3,6 +3,7 @@
   import { downloadText } from "../modules/shared/download";
   import { session, type ResultView } from "../state/session.svelte";
   import Notice from "./Notice.svelte";
+  import { noChecksumReason } from "./checksumReason";
 
   /** `summary`: an optional one-line reading of the engine's parameters, shown above the table. */
   let { view, summary }: { view: ResultView; summary?: string } = $props();
@@ -85,7 +86,7 @@
         {#if copied}<span class="ok" role="status">Copied</span>{/if}
         {#if copyFailed}<span class="bad" role="status">Copying is not available in this browser.</span>{/if}
       {:else}
-        <span class="muted">None: the input is a set of variants, not a sequence.</span>
+        <span class="muted">{noChecksumReason(view.module)}</span>
       {/if}
     </dd>
     <dt>Synapse version</dt><dd>{view.synapse_version}</dd>
