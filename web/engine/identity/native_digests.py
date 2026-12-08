@@ -248,6 +248,8 @@ def digests_network(puc19_path):
         _call("select_record", index=0)
         context = _call("literature_context")
         view = _call("literature_search", query=QUERY, consent=True, context=context)
+        # Not vacuous: digests of an empty result would match an empty result in the browser too.
+        assert view["data"]["run"]["articles"]["total"] > 0, "the literature search found no article"
         out["literature_search"] = digest_of(bridge_session.session.results[view["result_id"]])
         for fmt in LITERATURE_FORMATS:
             out[f"literature_export_{fmt}"] = text_digest(_read_text(_call("literature_export", result_id=view["result_id"], fmt=fmt)))
@@ -261,6 +263,7 @@ def digests_network(puc19_path):
         submitted = _call("blast_submit", source={"record": 0}, program=PROGRAM, database=DATABASE, consent=True,
                           parameters={"evalue": defaults["evalue"], "max_target_seqs": defaults["max_target_seqs"]})
         view = _call("blast_collect", rid=submitted["rid"])
+        assert view["data"]["ranked_hits"]["total"] > 0, "the BLAST run has no hit"
         out["blast_run"] = digest_of(bridge_session.session.results[view["result_id"]])
         for fmt in BLAST_FORMATS:
             out[f"blast_export_{fmt}"] = text_digest(_read_text(_call("blast_export", result_id=view["result_id"], fmt=fmt)))

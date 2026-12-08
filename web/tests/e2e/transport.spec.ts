@@ -56,7 +56,7 @@ test("the transport in the network worker: bytes round-trip, a 429 is an HTTPErr
   expect(retry?.[1]).toBe("7");
   expect(Buffer.from(limited.body!, "base64").toString()).toBe("slow down");
 
-  // A port that nothing listens on: the server above is closed for a moment's reference port.
+  // A port that nothing listens on: ask the system for a free port, then close the server that held it.
   const closed = await new Promise<number>((resolve) => {
     const s = createServer();
     s.listen(0, "127.0.0.1", () => {

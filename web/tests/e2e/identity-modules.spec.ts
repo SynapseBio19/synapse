@@ -260,6 +260,8 @@ test.describe("@network", () => {
       // The search runs in the network worker (no record there), with the record's context from the analysis worker.
       const context = await engine.call("literature_context");
       const view = await network.call("literature_search", { query: "pUC19 cloning vector", consent: true, context });
+      // Not vacuous: an empty result would equal an empty native one.
+      if (!(view.data.run.articles.total > 0)) throw new Error("the literature search found no article");
       out.literature_search = await network.call("result_digest", { result_id: view.result_id });
       for (const fmt of ["json", "csv", "txt", "ris", "bib"]) {
         const exported = await network.call("literature_export", { result_id: view.result_id, fmt });
@@ -291,6 +293,7 @@ test.describe("@network", () => {
       const read = (window as any).__readText;
       const out: Record<string, string> = {};
       const view = await engine.call("blast_collect", { rid });
+      if (!(view.data.ranked_hits.total > 0)) throw new Error("the BLAST run has no hit");
       out.blast_run = await engine.call("result_digest", { result_id: view.result_id });
       for (const fmt of ["json", "csv", "txt"]) {
         const exported = await engine.call("blast_export", { result_id: view.result_id, fmt });
