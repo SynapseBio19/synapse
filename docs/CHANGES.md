@@ -3566,3 +3566,44 @@ and every CRISPR test are untouched; Python suite: 791 tests pass, 5 skipped).
   `types.spec.ts` locator is scoped.
 - Not done: BLAST and literature in the browser, the public website,
   deployment.
+
+## Phase 11, plan 4 – web literature search, BLAST relay and BLAST (2026-12-08)
+
+Branch `web/04-literature-blast`, from `main` at `a33686a`; not merged, not
+pushed; CI has not seen it. **No scientific result and no default changed**
+(golden-master and characterization snapshots unchanged; `analyses/crispr.py`,
+`ui/crispr_menu.py` and every CRISPR test are untouched).
+
+- Added to the browser: a network worker, Literature search (sources, result
+  list, article detail, five export formats) and BLAST search on NCBI's servers
+  (consent before sending, job status with resume by request ID, hits,
+  evidence, taxonomy, compare, exports, self-test). BLAST works on the live
+  site only after the owner deploys the relay (`web/relay/README.md`) and sets
+  `PUBLIC_BLAST_RELAY_URL`; without it the module says so and sends nothing.
+- New: `web/relay/` (a Cloudflare Worker that forwards to NCBI's BLAST service
+  and keeps NCBI's usage limits for all users together; 30 relay tests) and
+  the recorded provider and NCBI responses with two local stand-ins.
+- New thin `core.api` wrappers, tested natively: `export_literature`,
+  `export_blast`. Fixed texts, the literature sort, the BLAST taxonomy
+  overview and the self-test checks moved from `ui/` into UI-free engine code;
+  the terminal's output is byte-identical to the output captured from the old
+  code.
+- Evidence that the browser engine gives the same results: 11 more cases
+  (literature search, 5 literature exports, BLAST run, 3 BLAST exports,
+  session report) run in the browser and natively over the same recordings;
+  the SHA-256 of each result or text is equal (time stamps and run ids are
+  stripped first).
+- Test counts of the final run: Python 808 (791 before; 5 skipped), bridge 407
+  (306 before), Vitest 500 (411 before), relay 30, build 2, Playwright 90 in
+  Edge (78 before; the genome-scale spec included), identity 636 scenarios (632
+  identical, 4 listed, 0 unexpected).
+- Not verified: no live search through a deployed relay; the recorded BLAST
+  answers are partly derived (see `web/tests/fixtures/network/README.md`); the
+  relay's Durable Object path has never run on Cloudflare; nothing ran in
+  Firefox or Safari.
+- Pre-existing findings for the owner: `core.api.literature_search` accepts
+  `sort_by` date or citations without applying it; the terminal's BLAST
+  taxonomy count "Definition-inferred" can never be non-zero; in Pyodide one
+  BLAST self-test check (`nested_runtime_alias`, `os.link` missing) fails and
+  is shown as FAIL. Test counts and all open points:
+  `docs/PHASE11_CONTINUATION.md`.

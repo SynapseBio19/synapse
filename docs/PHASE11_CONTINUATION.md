@@ -1,82 +1,136 @@
-# Phase 11 continuation: state after web plan 3 of 5 (mutation and variants, CRISPR (Limited), reports and export, help)
+# Phase 11 continuation: state after web plan 4 of 5 (network worker, literature, BLAST relay, BLAST)
 
-**Date:** 2026-12-02. **Branch:** `web/03-mutation-reports`, from `main` at
-`268d740` (plans 1 and 2 are on GitHub; plan 2 was merged into `main`). The
+**Date:** 2026-12-08. **Branch:** `web/04-literature-blast`, from `main` at
+`a33686a` (plans 1 to 3 are on `main`; plan 3 was merged and pushed). The
 branch is **not merged and not pushed**; that is the owner's decision.
-`git log main..web/03-mutation-reports` shows the commits. Resume from here.
+`git log main..web/04-literature-blast` shows the commits. Resume from here.
 
 ## What has and has not happened
 
-- **Plans 1 and 2 are on GitHub** (foundation, overview, ORF; Sequence tab, RNA,
-  Protein, Restriction & cloning, Primer design). Plan 1's CI run
-  46077216933 on `a54dbca` concluded "success" on 2026-11-27 (see "Plan 1
-  record" at the end). The state of plan 2 and its measurements are condensed
-  under "Plan 2 record".
-- **Plan 3 is done on the branch:** Mutation & variants (mutation comparison,
-  statistics, coding consequences, report and self-test; variant load, add,
-  normalize, filter, statistics, analyze, compare, cohort, export, report and
-  self-test), CRISPR shown as Limited (target discovery with SpCas9,
-  SpCas9-NG, SaCas9 and Cas12a; user interface only, the CRISPR code is
-  untouched), Reports & export (session status, JSON and Markdown report,
-  per-result JSON), Help (the user guide inside the app), a binding-site
-  check of primer pairs, site primers and CRISPR guides against the loaded
-  variants, four thin `core.api` wrappers, a test that the browser's results
-  equal the native results (8 more cases) and three more genome-scale steps.
-  No scientific result and no default changed; golden-master and
-  characterization snapshots are unchanged.
-- **Every browser test was run in Microsoft Edge** (`PW_CHANNEL=msedge`). No test has
-  run in Firefox or Safari. Nothing of plan 3 has run on GitHub (nothing is
-  pushed; CI has not seen the branch). Plan 3 is not merged.
-- **The genome-scale spec found two things the owner must see** (see
-  "Genome-scale measurements" and "Findings for the owner"): CRISPR target
-  discovery on the 4.6-Mb genome did not finish within 10 minutes in the
-  browser (alone, not within 25 minutes; natively 116 s), and the complete
-  JSON session report on the generated 1-Mb input ended with an engine
-  restart. The final fix wave found the cause of the second (the reply was
-  serialized outside the bridge's handler) and fixed it: that report is now
-  798 MB and downloads in 69 s. No size limit was added.
-- **Not built:** BLAST and literature from the browser (plan 4), the public
-  website, deployment (plan 5). The AI Experiment Planner is "Coming soon".
-  ViennaRNA is not shipped; the structure tab says so. Version 0.3.0 is not
-  tagged. CRISPR is shown as Limited (UI only; CRISPR code untouched): it has
-  no CFD score and no genome-wide off-target search, and the page says so
-  above its tables.
+- **Plans 1 to 3 are on `main`** (foundation, overview, ORF; Sequence tab,
+  RNA, Protein, Restriction & cloning, Primer design; Mutation & variants,
+  CRISPR (Limited), Reports & export, Help). The state and measurements of
+  plan 3 are condensed under "Plan 3 record", those of plan 2 under "Plan 2
+  record", those of plan 1 under "Plan 1 record".
+- **Plan 4 is done on the branch:** a second Web Worker for network calls,
+  Literature search (PubMed, Europe PMC, OpenAlex, Crossref; result list,
+  article detail, five export formats), a BLAST relay (`web/relay/`, a
+  Cloudflare Worker that forwards to NCBI and keeps NCBI's usage limits for
+  all users together), and the BLAST module (consent before sending, job
+  status with resume by request ID, hits, evidence, taxonomy, compare, exports,
+  self-test). Two thin `core.api` wrappers (`export_literature`,
+  `export_blast`); some fixed texts, the literature sort, the BLAST taxonomy
+  overview and the self-test checks moved from `ui/` into UI-free engine code
+  with byte-identical terminal output proven against output captured from the
+  old code; a test that the browser's results equal the native results (11
+  more cases). No scientific result and no default changed; golden-master and
+  characterization snapshots are unchanged; CRISPR code is untouched.
+- **BLAST does not work on the live site yet.** It needs the relay, which only
+  the owner can deploy (see "Owner steps before BLAST works on the live
+  site"). Without `PUBLIC_BLAST_RELAY_URL` in the site build the BLAST module
+  says that no relay is configured and sends nothing. Literature search needs
+  no relay (the providers are called from the page).
+- **What has not happened:**
+  - No live NCBI search has gone through a deployed relay. The relay has run
+    only on the local Node development server and in its tests (with a
+    stand-in for NCBI); its Durable Object path (the Cloudflare Worker) has
+    never run on Cloudflare, and the `wrangler.toml` logging settings follow
+    the documented options and were not verified by a deploy.
+  - The recordings are partly real: the literature responses were recorded
+    live once on 2026-12-07 (query `pUC19 cloning vector`, 5 results); for
+    BLAST the submit answer (`CMD=Put`) and a WAITING page are real, the READY
+    page is **derived** from the WAITING page, and the result XML is the
+    engine self-test's sample, not an NCBI answer (the live search did not
+    reach READY within the 15-minute recorder ceiling). Details:
+    `web/tests/fixtures/network/README.md`. So the BLAST views have never
+    been tested against a real NCBI result XML in the browser.
+  - The tests over the stand-ins are not provider timings. The browser tests
+    never contact a live service.
+  - **Every browser test was run in Microsoft Edge** (`PW_CHANNEL=msedge`).
+    Nothing has run in Firefox or Safari. Nothing of plan 4 has run on GitHub
+    (nothing is pushed; CI has not seen the branch). Plan 4 is not merged.
+  - The final whole-branch review and its fix wave (the plan's last step
+    after Task 10) have not happened when this file was written; the parked
+    findings under "Open points after plan 4" are the input to it.
+- **Not built:** the public website and deployment (plan 5). The AI Experiment
+  Planner is "Coming soon". ViennaRNA is not shipped. Local BLAST+ is not
+  offered in the browser. CRISPR is shown as Limited. Version 0.3.0 is not
+  tagged.
 
-## Finished tasks of plan 3 (commits `7f55e0b..` the Task 10 commit)
+## Owner steps before BLAST works on the live site
 
-The plan was committed as `7f55e0b`. Each task was reviewed by a separate
+1. Create a Cloudflare account (the free plan is enough).
+2. Decide on the project e-mail address that NCBI asks of every client (a
+   project address, never a private one). The relay sends it as `EMAIL` with
+   the tool name `Synapse`. Use the same project address for the literature
+   providers' polite-use parameters (`email` for PubMed, `mailto` for OpenAlex
+   and Crossref); the engine reads it from `SYNAPSE_NCBI_EMAIL`,
+   `SYNAPSE_OPENALEX_EMAIL` and `SYNAPSE_CROSSREF_EMAIL` in the terminal. In
+   the web app no address is set by default, so the providers are called
+   without one; whether and how the page should send the project address is
+   not decided (see the open points).
+3. Deploy the relay as `web/relay/README.md` says: in `web/relay`,
+   `npx wrangler login`, `npx wrangler secret put EMAIL` (the e-mail is never
+   written to a file), `npx wrangler deploy`. `ALLOWED_ORIGINS` in
+   `wrangler.toml` is already `https://synapse-gen.com`; nothing to change.
+4. Put the Worker's URL, ending in `/Blast.cgi`, into `PUBLIC_BLAST_RELAY_URL`
+   for the site build, build and publish the site.
+5. Run one real search through the deployed relay and look at it: that run has
+   not happened and is the first real test of the relay, of the Durable Object
+   path and of the BLAST views against a real result XML. The free plan has
+   daily request and Durable Object limits; read the current numbers when you
+   deploy (links in the relay README).
+
+## Finished tasks of plan 4 (commits `c1b1f52..` the Task 10 commit)
+
+The plan was committed as `c1b1f52`. Each task was reviewed by a separate
 reviewer; findings were fixed in rounds before a task was accepted.
 
 | Task | Content | Last commit | Fix rounds |
 |---|---|---|---|
-| 1 | Mutation: `coding_consequences` wrapper, inventory, bridge | `3a2ac54` | 0 |
-| 2 | Mutation views (comparison, statistics, coding consequences, report, self-test) | `4c8a996` | 2 |
-| 3 | Variants: wrappers, inventory, bridge workspace with replay log | `3ae248d` | 1 |
-| 4 | Variant views (load, normalize, filter, statistics, compare, cohort, export) | `c8f33d8` | 2 (the second only stored two new files with LF) |
-| 5 | CRISPR (Limited): bridge and views | `96d5524` | 0 |
-| 6 | Binding-site check of primer pairs, site primers and CRISPR guides | `643d3e5` | 1 |
-| 7 | Reports and export | `c49c6a1` | 0 |
-| 8 | Help | `5526e53` | 0 |
-| 9 | Browser results of the new modules equal native results | `b881f7a` | 0 |
-| 10 | Genome-scale steps, documentation, this file | the commit after `b881f7a` | 0 |
+| 1 | Network transport (`net_transport.py`: engine requests through a hook) | `e78baa9` | 0 |
+| 2 | Network worker, `NetworkClient`, endpoints, test-build flag | `42df7d8` | 0 (the first implementer hung and was stopped; a second finished the uncommitted work) |
+| 3 | Recorded responses, stand-ins, recorder | `c3284dd` | 1 |
+| 4 | BLAST relay (`web/relay/`) | `a9d37b6` | 2 |
+| 5 | Literature: inventory, `export_literature`, bridge | `fffe453` | 1 |
+| 6 | Literature views | `9a563dc` | 2 |
+| 7 | BLAST: inventory, `export_blast`, moves out of `ui/`, bridge, job loop | `d99edca` | 1 |
+| 8 | BLAST views | `9502d3b` | 1 |
+| 9 | Browser results of literature and BLAST equal the native results | `b142a1d` | 0 |
+| 10 | Documentation, lead-in of the help page, this file | the commit after `b142a1d` | 0 |
 
-Commit `c49c6a1` names Sonnet 5.5 in its trailer where the others name Opus
-5.5 (no history rewrite).
+Several commits (for example `42df7d8` and `605a157`) name Sonnet 5.5 in the
+trailer where others name Opus 5.5 (no history rewrite).
 
-## Test results (final runs of 2026-12-02, on the code of the final fix wave)
+## Test results (runs on the code of the Task 10 commit, 2026-12-08)
+
+Python, bridge, ruff, pyright, `npm run check`, unit, relay, build and
+identity were run by the Task 10 implementer on 2026-12-08 on the code of the
+documentation commit (documentation and the help lead-in changed; no engine
+code). Playwright was not run in full by Task 10 (it ran only `help.spec.ts`
+after the lead-in change: 1 passed); the full run is the controller's on
+`b142a1d`, the last commit with changed code before this one.
 
 | Command | Result |
 |---|---|
-| `python -m unittest discover -s tests -t .` | Ran 791 tests, OK (skipped=5) |
-| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 307 tests, OK |
+| `python -m unittest discover -s tests -t .` | Ran 808 tests, OK (skipped=5) |
+| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 407 tests, OK |
 | `ruff check .` and `scripts/ci/pyright_gate.py` | all checks passed; pyright: 11 errors, all in the allow-listed `analyses/crispr.py` |
 | `npm run check` (in `web/`) | 0 errors, 0 warnings, 4 hints |
-| `npm run test:unit` | 34 test files passed, 411 tests passed |
-| `npx playwright test --grep-invert genome` (Edge) | 77 passed (1.9 min; the genome-scale spec is run on its own, below) |
-| `GENOME_SCALE_INPUT=generated npx playwright test genome-scale` | 1 passed (2.97 min) |
+| `npm run test:unit` | 39 test files passed, 500 tests passed |
+| `npm run test:relay` | 30 tests passed |
+| `npm run test:build` | 2 tests passed |
+| `npx playwright test --grep-invert genome` (Edge; controller's run on `b142a1d`) | 90 passed in 15.5 min (the genome-scale spec ran too, see the rulings; its CRISPR step reported "not finished within 600 s") |
+| `npx playwright test help.spec.ts` (Task 10, after the lead-in change) | 1 passed |
 | `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
 
-The 4 listed differences are the same BLAST environment checks as in plan 1.
+The 4 listed differences are BLAST environment checks (`blast/default_root`,
+`blast/executable_candidate_bins_in_project`, `blast/self_test`,
+`blast/user_path_relative`), as in plans 1 to 3. The browser-equals-native
+test now has 11 more cases (literature and BLAST) in its own project
+`identity-network`; it ran in the controller's full run and in Task 9.
+Recorded and stand-in timings of the literature and BLAST tests are not
+provider timings and are not listed.
 
 ## Genome-scale measurements
 
@@ -165,6 +219,77 @@ Cancelling the step during the 600-s wait worked: the engine returned to
 same order: load 31 s, RNA run 78 to 82 s, digest 7 s; the restriction overview
 analysis with 22 enzymes took 36.9 s after the 2026-12-01 speed-up (it had not
 finished within 600 s before).
+
+**Plan 4.** The controller's full Playwright run on `b142a1d` included the
+genome-scale spec (see the rulings of plan 4) and its CRISPR step again
+reported "not finished within 600 s". No new genome figure was recorded for
+plan 4; the figures above are those of plans 2 and 3.
+
+## Rulings of plan 4 that changed behavior or interfaces
+
+The code is right where it differs from the plan text
+`docs/superpowers/plans/2026-12-03-web-04-literature-blast.md`. Positions,
+fields and fixed phrases of the new modules are in
+`docs/superpowers/plans/2026-12-03-web-04-inventory.md`.
+
+- **R0, branch.** Work on `web/04-literature-blast` in the main checkout (no
+  worktree), as plans 1 to 3 did.
+- **R1, models.** Implementers and task reviewers on Sonnet, the final review
+  on Opus (Sonnet if stopped); costs: somewhat shallower per-task review.
+- **R2, endpoints file.** Task 2 creates `web/src/app/engine/endpoints.ts`
+  (named in its interfaces, not in its file list), which Tasks 2, 7 and 8 need.
+- **R3, `endpoint_for`.** Task 7 adds `net_transport.endpoint_for(url)` to
+  Task 1's module, as the plan says.
+- **R4, port 4321.** The local development server on port 4321 was stopped
+  during execution so that Playwright never tests a stale engine; the owner's
+  local link was down meanwhile.
+- **R5, relay result fetches.** A result fetch (`FORMAT_TYPE`) is allowed only
+  after the relay's cache holds READY for that request ID (at most 3 per
+  request ID and hour); before READY it counts as a status request (1 per
+  minute per request ID); `FORMAT_OBJECT` is matched case-insensitively. This
+  keeps the engine's resume (cached READY status, then the XML fetch) working
+  and closes a bypass of the per-ID limit. Cost: a client that fetches XML
+  without a prior status poll through the relay is limited to 1 per minute
+  until READY.
+- **R6, literature sort and texts.** The date and citations sort and the
+  "data sources and limitations" texts were first copied into the bridge and
+  the page. They were moved into UI-free engine code
+  (`analyses/_literature/ranking.py` `sort_articles`, `info.py`); the terminal
+  and the bridge both call it, with a test of the terminal's rendered output.
+  `core.api.literature_search` is unchanged, so `sort_by` date or citations
+  has no effect there (open point). Cost: one fix round.
+- **R7, resume without a new dialog.** "Wait again", "Collect again" and the
+  automatic re-arming after a reload need no new consent dialog for a job the
+  user submitted with consent: only the request ID is sent (a NOTE names the
+  IDs). The resume-question dialog is shown for "Resume Search by Request ID"
+  with a new ID. Cost: a broad reading of the "nothing sent without
+  confirmation" rule would want a prompt there too.
+
+Accepted deviations that changed behavior or interfaces:
+
+- Literature runs in the network worker, BLAST in the analysis worker with the
+  waiting done in JavaScript; the bridge's BLAST clients use
+  `min_request_interval=0` and collect with `max_wait=0`, so Python never
+  sleeps. The relay holds the shared limits.
+- The test build is recognized by an explicit flag
+  (`PUBLIC_SYNAPSE_TEST_BUILD`); a production build never honors the test
+  endpoint map (`npm run test:build`).
+- A finished BLAST result is not persisted; after a reload a finished job
+  stays listed and "Collect again" fetches it while NCBI holds the request ID.
+- `blast_status` and `blast_collect` accept only request IDs the session knows
+  (submitted or resumed here, or restored).
+- The web-only labels of the BLAST views (for example "Review and send",
+  "Collect again", job state words) and the BLAST compare columns are
+  TypeScript or bridge text, not terminal text; the guide's E-value sentence
+  is checked against `docs/USER_GUIDE.md` by a unit test.
+- The relay's `ALLOWED_ORIGINS` in `wrangler.toml` is `https://synapse-gen.com`
+  (a placeholder was found and fixed in review); the relay also accepts
+  `http://localhost` and `http://127.0.0.1` on any port.
+- `npx playwright test --grep-invert genome` matches test titles, not file
+  names, so the genome-scale spec also ran in the full runs of plan 4 (its
+  CRISPR step reported "not finished within 600 s", as in plan 3). The
+  Playwright projects are chained (`chromium`, `literature`, `blast`,
+  `identity-network`), so a failure in an earlier project stops the later ones.
 
 ## Rulings of plan 3 that changed behavior or interfaces
 
@@ -304,6 +429,63 @@ the user sees or an interface. They still apply.
   shows every number 1-based inclusive. The per-field base is recorded in the
   inventory `docs/superpowers/plans/2026-11-30-web-02-inventory.md`.
 
+## Open points after plan 4
+
+None of these is fixed. Grouped by their effect on the user. Plan 3's, plan
+2's and plan 1's points that plan 4 did not close follow under "Open points
+after plan 3" and "Open points of plans 1 and 2". None of the parked items
+below has been through the final whole-branch review and fix wave yet.
+
+**Needs an owner decision or an owner action**
+- The relay must be deployed and one real search run through it (see "Owner
+  steps before BLAST works on the live site"). Its Durable Object path has
+  never run on Cloudflare.
+- Whether the web app should send the project's e-mail address to the
+  literature providers (polite-use parameters); today it sends none.
+- `core.api.literature_search` accepts `sort_by` date or citations without
+  applying it (the terminal sorts afterwards in its menu; the web calls
+  `sort_articles`). An engine fix would change a public function.
+- The terminal's BLAST taxonomy "Definition-inferred" count can never be
+  non-zero (inference only applies to hits without a name); moved unchanged.
+- One BLAST self-test check, `nested_runtime_alias`, fails in Pyodide (`os.link`
+  is missing); the page shows it as FAIL with the engine's detail (32 of 33
+  checks pass in the browser, 33 of 33 natively).
+- The relay matches its guarded parameter names case-sensitively (a request
+  with `rid` and `RID` may slip past the duplicate check; reject case variants
+  or forward only an allowlist) and keys request IDs case-sensitively (should
+  be uppercase). Parked from Task 4 for the final fix wave.
+- Branch `web/04-literature-blast`: merge and push. CRISPR target discovery on
+  a genome-scale record (finding 9) is still open.
+
+**Behavior the user can meet (plan 4)**
+- BLAST: a finished result is not stored (see above); "Stop" during an
+  in-flight collect can leave a state mismatch; a reset of the generation
+  counters can cost one extra status request; the busy-text wording for one
+  minute; the compare differences are formatted `:.4f` in the bridge
+  (engine-side, web-only format); the terminal's menu-6 hit list formats
+  identity inline (same output as `display.percent_text`).
+- Network worker: after a network cancel the restart is eager; `NetworkClient.cancel`
+  is a no-op during a restart; the worker protocol handler is duplicated; the
+  probe `__open_request` of the test build bypasses the installed `urlopen`;
+  a broad "Timeout" fallback; `run_js` per request.
+- Literature: the consent dialog was parked as not modal (Task 6; the BLAST
+  dialog has focus handling and `aria-modal`); `pyFloat` exponent formats.
+- Transport: silent `except` on setting `xhr.timeout` and headers; no test of
+  `_parse_headers`, of the default timeout or of the content type; use of the
+  private `socket._GLOBAL_DEFAULT_TIMEOUT`.
+- Relay: the development server's `/__advance` runs before the origin check
+  (local, environment-gated).
+- The recording stand-ins listen on fixed ports (literature 4391, NCBI 4392),
+  so no two specs that start them may run in parallel.
+
+**Doc accuracy and process**
+- Tests: the identity case does not guard against vacuity (the article or hit
+  count should be greater than 0; carried to the final fix wave);
+  `_recorded()` and the windowed read are duplicated in `native_digests.py` and
+  `test_digests.py`; one test calls `literature_export` twice; `_UTC_STAMP`
+  matches any `+00:00` stamp in export text.
+- Commits `42df7d8`, `605a157` and others name Sonnet 5.5 in the trailer.
+
 ## Open points after plan 3
 
 None of these is fixed. Grouped by their effect on the user. The plan-2 and
@@ -316,7 +498,7 @@ plan-1 points that plan 3 did not close follow under "Open points of plans
   longer restarts the engine (finding 10, fixed); a report too large for the
   browser's memory gives the engine's red ERROR. Neither has a size limit.
 - Two browser tabs share the IndexedDB key `current` (plan 1, still open).
-- Branch `web/03-mutation-reports`: merge and push.
+- Branch `web/03-mutation-reports` was merged and pushed after this list was written.
 
 **Behavior the user can meet (plan 3)**
 - Mutation: the IUPAC-R record needs a declared type first (engine); Coding
@@ -499,7 +681,7 @@ tests" (now updated), and the plan-2 note that report export may need
 
 ## Findings for the owner
 
-Pre-existing issues and measurements found during plans 2 and 3. None is
+Pre-existing issues and measurements found during plans 2 to 4. None is
 fixed; each is the owner's decision. Findings 1 to 6 are from plan 2 and are
 still open except where marked.
 
@@ -552,31 +734,122 @@ still open except where marked.
 11. **`web/tests/e2e/types.spec.ts` "102 bp" locator (fixed).** It matched the
     header chip and the KPI and flaked twice; it is now scoped to the KPI
     cards.
+12. **`core.api.literature_search` accepts `sort_by` date or citations without
+    applying it.** The terminal sorts in its menu afterwards; the web calls the
+    engine's `sort_articles` (plan 4 R6). Found in plan 4.
+13. **The terminal's BLAST taxonomy overview counts "Definition-inferred"
+    hits, but the count can never be non-zero** (inference applies only to
+    hits that have no name). Moved unchanged into `analyses/_blast/evidence.py`;
+    not fixed. Found in plan 4.
+14. **One BLAST self-test check fails in the browser.** `nested_runtime_alias`
+    needs `os.link`, which Pyodide's file system lacks; the page shows FAIL
+    with the engine's detail (32 of 33 pass; natively 33 of 33). The identity
+    job lists the same difference (`blast/self_test`). Found in plan 4.
+15. **The relay has never run on Cloudflare.** Its tests use the Node
+    development server and a stand-in for NCBI; the Durable Object path, the
+    logging settings and the free-plan limits are unverified. Its guarded
+    parameter names and request IDs are matched case-sensitively (parked).
+    Found in plan 4.
 
-## Next: plan 4 of 5
+## Next: final review of plan 4, then plan 5 of 5
 
-Plan 4: network worker, literature, the BLAST relay and the BLAST module.
-Plan 5: public website, documentation pages, legal pages, film, deployment
-and release readiness. Each plan is written when the previous one is done.
-Before plan 4: the owner's decision on the points under "Needs an owner
-decision" (including findings 9 and 10) and on merging and pushing this
-branch.
+Before plan 5: the owner's decisions on the points under "Needs an owner
+decision or an owner action" in "Open points after plan 4", the relay
+deployment and one real search through it, and the merge and push of
+`web/04-literature-blast`. The plan's final whole-branch review (Opus) and its
+fix wave come first; they take the parked findings above as input.
+Plan 5: public website, documentation pages, legal pages, film, deployment and
+release readiness. It is written when plan 4 is done.
 
 ## How to resume
 
 ```bash
-git switch web/03-mutation-reports
+git switch web/04-literature-blast
 python -m unittest discover -s tests -t .
 python -m unittest discover -s web/engine/tests -t web/engine
-cd web && npm ci && npm run check && npm run test:unit
-PW_CHANNEL=msedge PYTHON="<absolute path to the Python with the engine>" npx playwright test
+cd web && npm ci && npm run check && npm run test:unit && npm run test:relay && npm run test:build
+PW_CHANNEL=msedge PYTHON="<absolute path to the Python with the engine>" npx playwright test --grep-invert genome
 npm run test:identity
 ```
 
 `build:engine` needs Python on the PATH, or `PYTHON` set to an interpreter.
-The genome-scale spec alone: `npx playwright test genome-scale`; with
-`GENOME_SCALE_INPUT=generated` it took 2.97 minutes in the final fix wave.
-With the cached genome the spec took 15.6 minutes inside the Task 10 full run.
+Nothing else may listen on port 4321 (the end-to-end server) or on 4391 and
+4392 (the stand-ins). `--grep-invert genome` matches titles, so the
+genome-scale spec runs too (about 15 minutes with the full suite); run the
+spec alone with `npx playwright test genome-scale`, with
+`GENOME_SCALE_INPUT=generated` for the generated 1-Mb input. Re-recording the
+network responses is done by hand only (`web/tests/fixtures/network/README.md`),
+never from a test or CI.
+
+## Plan 3 record (mutation and variants, CRISPR (Limited), reports and export, help; on `main`)
+
+Plan 3 was merged into `main` (`a33686a`) and pushed. Its state when it was finished:
+
+- **Plan 3 is done on the branch:** Mutation & variants (mutation comparison,
+  statistics, coding consequences, report and self-test; variant load, add,
+  normalize, filter, statistics, analyze, compare, cohort, export, report and
+  self-test), CRISPR shown as Limited (target discovery with SpCas9,
+  SpCas9-NG, SaCas9 and Cas12a; user interface only, the CRISPR code is
+  untouched), Reports & export (session status, JSON and Markdown report,
+  per-result JSON), Help (the user guide inside the app), a binding-site
+  check of primer pairs, site primers and CRISPR guides against the loaded
+  variants, four thin `core.api` wrappers, a test that the browser's results
+  equal the native results (8 more cases) and three more genome-scale steps.
+  No scientific result and no default changed; golden-master and
+  characterization snapshots are unchanged.
+- **Every browser test was run in Microsoft Edge** (`PW_CHANNEL=msedge`). No test has
+  run in Firefox or Safari. Nothing of plan 3 has run on GitHub (nothing is
+  pushed; CI has not seen the branch). Plan 3 is not merged.
+- **The genome-scale spec found two things the owner must see** (see
+  "Genome-scale measurements" and "Findings for the owner"): CRISPR target
+  discovery on the 4.6-Mb genome did not finish within 10 minutes in the
+  browser (alone, not within 25 minutes; natively 116 s), and the complete
+  JSON session report on the generated 1-Mb input ended with an engine
+  restart. The final fix wave found the cause of the second (the reply was
+  serialized outside the bridge's handler) and fixed it: that report is now
+  798 MB and downloads in 69 s. No size limit was added.
+- **Not built:** BLAST and literature from the browser (plan 4), the public
+  website, deployment (plan 5). The AI Experiment Planner is "Coming soon".
+  ViennaRNA is not shipped; the structure tab says so. Version 0.3.0 is not
+  tagged. CRISPR is shown as Limited (UI only; CRISPR code untouched): it has
+  no CFD score and no genome-wide off-target search, and the page says so
+  above its tables.
+
+### Finished tasks of plan 3 (commits `7f55e0b..` the Task 10 commit)
+
+The plan was committed as `7f55e0b`. Each task was reviewed by a separate
+reviewer; findings were fixed in rounds before a task was accepted.
+
+| Task | Content | Last commit | Fix rounds |
+|---|---|---|---|
+| 1 | Mutation: `coding_consequences` wrapper, inventory, bridge | `3a2ac54` | 0 |
+| 2 | Mutation views (comparison, statistics, coding consequences, report, self-test) | `4c8a996` | 2 |
+| 3 | Variants: wrappers, inventory, bridge workspace with replay log | `3ae248d` | 1 |
+| 4 | Variant views (load, normalize, filter, statistics, compare, cohort, export) | `c8f33d8` | 2 (the second only stored two new files with LF) |
+| 5 | CRISPR (Limited): bridge and views | `96d5524` | 0 |
+| 6 | Binding-site check of primer pairs, site primers and CRISPR guides | `643d3e5` | 1 |
+| 7 | Reports and export | `c49c6a1` | 0 |
+| 8 | Help | `5526e53` | 0 |
+| 9 | Browser results of the new modules equal native results | `b881f7a` | 0 |
+| 10 | Genome-scale steps, documentation, this file | the commit after `b881f7a` | 0 |
+
+Commit `c49c6a1` names Sonnet 5.5 in its trailer where the others name Opus
+5.5 (no history rewrite).
+
+### Test results (final runs of 2026-12-02, on the code of the final fix wave)
+
+| Command | Result |
+|---|---|
+| `python -m unittest discover -s tests -t .` | Ran 791 tests, OK (skipped=5) |
+| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 307 tests, OK |
+| `ruff check .` and `scripts/ci/pyright_gate.py` | all checks passed; pyright: 11 errors, all in the allow-listed `analyses/crispr.py` |
+| `npm run check` (in `web/`) | 0 errors, 0 warnings, 4 hints |
+| `npm run test:unit` | 34 test files passed, 411 tests passed |
+| `npx playwright test --grep-invert genome` (Edge) | 77 passed (1.9 min; the genome-scale spec is run on its own, below) |
+| `GENOME_SCALE_INPUT=generated npx playwright test genome-scale` | 1 passed (2.97 min) |
+| `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
+
+The 4 listed differences are the same BLAST environment checks as in plan 1.
 
 ## Plan 2 record (analysis modules, on `main`)
 

@@ -270,12 +270,12 @@ loudly, because the suite blocks the network.
   versions (`math.log2`, compensated `sum()` since 3.12); the snapshot
   comparison allows 1e-12.
 
-## 10. Web layer (`web/`, Phase 11, plans 1 to 3)
+## 10. Web layer (`web/`, Phase 11, plans 1 to 4)
 
 The browser version runs the unchanged Python package in the visitor's
 browser. Plan 1 changed nothing under `analyses/`, `core/`, `ui/`, `fileio/`
-or `data/`; the few changes of plans 2 and 3 are listed under "Plan 2" and
-"Plan 3" below. None
+or `data/`; the few changes of plans 2 to 4 are listed under "Plan 2",
+"Plan 3" and "Plan 4" below. None
 of these packages imports web code. Design:
 `docs/superpowers/specs/2026-11-26-web-app-design.md`; measurements that
 led to it: `docs/superpowers/specs/2026-11-26-spike-findings.md`.
@@ -356,8 +356,8 @@ web/
   accessibility scan of the main views).
 - **Limits of plan 1.** Two analysis views existed (sequence overview and
   ORFs); plan 2 added the modules below. The public website pages, BLAST
-  and literature search from the browser follow in plans 3 to 5
-  (`docs/PHASE11_CONTINUATION.md`).
+  and literature search from the browser followed in plans 3 and 4; the
+  website follows in plan 5 (`docs/PHASE11_CONTINUATION.md`).
 
 ### Plan 2: analysis modules
 
@@ -423,7 +423,7 @@ and variants, reports and export, and CRISPR are not in the browser.
 
 Plan 3 (branch `web/03-mutation-reports`, from `main` at `268d740`, not merged)
 adds Mutation & variants, CRISPR shown as Limited, Reports & export and Help.
-The Planner, BLAST and literature are not in the browser.
+The Planner, BLAST and literature were not in the browser after plan 3.
 
 - **Bridge modules and registered functions.**
   `modules_mutation.py`: `run_mutation`, `run_coding`, `mutation_report`,
@@ -488,3 +488,76 @@ The Planner, BLAST and literature are not in the browser.
   VCF and TSV export, CRISPR SpCas9, session report) run in the browser and
   natively; `genome-scale.spec.ts` gained CRISPR SpCas9, a generated VCF of
   100,000 records and the session report (JSON) on the genome input.
+
+### Plan 4: network worker, literature, BLAST relay and BLAST
+
+Plan 4 (branch `web/04-literature-blast`, from `main` at `a33686a`, not merged,
+not pushed) adds the Literature and BLAST modules. The AI Experiment Planner
+is still "Coming soon".
+
+- **Transport.** `net_transport.py` installs a hook so that the engine's own
+  `urlopen` calls in `analyses/_literature` and `analyses/_blast` go through
+  `open_request`; in the browser `pyodide_open_request` performs a synchronous
+  XHR inside a worker and decodes the body in JavaScript. `endpoint_for(url)`
+  maps NCBI's BLAST URL to the relay and answers `None` when none is
+  configured. `web/src/app/engine/endpoints.ts` builds the map from
+  `PUBLIC_BLAST_RELAY_URL`. A test build, recognized by an explicit flag
+  (`PUBLIC_SYNAPSE_TEST_BUILD`), may map the providers and NCBI to local
+  stand-ins; a production build drops that code (`npm run test:build` checks
+  this).
+- **Two workers.** The analysis worker (`engine.worker.ts`) is unchanged in
+  role. A second worker, `network.worker.ts`, started through
+  `networkClient.ts`, runs the literature search with its own Pyodide session,
+  so a long search or a wait for a provider never blocks an analysis; it can
+  be cancelled and restarted on its own. BLAST runs in the analysis worker:
+  every request is short and the waiting between status requests is done in
+  JavaScript (`web/src/app/state/blast.svelte.ts`), never by a sleeping Python
+  call.
+- **Bridge modules and registered functions.**
+  `modules_literature.py`: `literature_context`, `literature_search`,
+  `literature_article`, `literature_export`, `literature_sources_info`.
+  `modules_blast.py`: `blast_options`, `blast_query`, `blast_submit`,
+  `blast_status`, `blast_collect`, `blast_resume_rid`, `blast_jobs`,
+  `blast_job_update`, `blast_job_remove`, `blast_hit`, `blast_taxonomy`,
+  `blast_compare`, `blast_export`, `blast_self_test`. `blast_status` and
+  `blast_collect` accept only request IDs the session knows. Nothing is sent
+  without the user's confirmation; the consent texts come from the engine.
+  `digests.py` gained `export_text_digest` and the stamp stripping that the
+  literature and BLAST digests need.
+- **New `core.api` wrappers** (thin, each tested natively against the
+  engine's own call): `export_literature(run, fmt)` and
+  `export_blast(run, fmt)`. Moves out of `ui/` into UI-free engine code, each
+  with a test that the terminal's output is byte-identical to the output
+  captured from the old code: the literature sort (`sort_articles`) and fixed
+  texts (`analyses/_literature/info.py`), and the BLAST texts, the taxonomy
+  overview and the self-test checks (`analyses/_blast/info.py`, `evidence.py`,
+  `ncbi.py`, `selftest.py`; re-exported by `analyses/blast.py`).
+  `core.api.literature_search` itself is unchanged.
+- **BLAST jobs.** The jobs the user submitted or resumed are part of the
+  session state (`session.blast_jobs`, optional in the project-file schema
+  `docs/superpowers/specs/project-file.schema.json`; the schema version is
+  unchanged), so a reload re-arms the waits and only the request ID is sent.
+  A finished result is not stored; "Collect again" fetches it while NCBI
+  still holds the request ID.
+- **Relay.** `web/relay/` is a small Cloudflare Worker (a Durable Object keeps
+  the shared limits) with a Node development server and an in-memory gate for
+  tests. It forwards only to NCBI's `Blast.cgi`, adds the project's `TOOL` and
+  `EMAIL` (a secret, never written to a file), answers other origins with 403,
+  and keeps NCBI's limits for all users together: one submission per 10
+  seconds, one status request per minute for each request ID, result fetches
+  only after READY (at most 3 per request ID and hour), 30 requests per
+  minute per client address. It stores only rate-limit timestamps and
+  terminal statuses and never a sequence or a body. Details and the deploy
+  steps: `web/relay/README.md`.
+- **Recorded responses.** `web/tests/fixtures/network/` holds the recorded
+  provider and NCBI responses and its README states what is real and what is
+  derived; two stand-ins serve them (`recorded_open_request.py` and
+  `net-standins.ts`, fixed ports 4391 and 4392). No test or CI run contacts a
+  live service.
+- **Tests.** `identity-modules.spec.ts` has a third test (`@network`, its own
+  Playwright project `identity-network`) with 11 cases over the recordings
+  (literature search, 5 literature exports, BLAST run, 3 BLAST exports,
+  session report after a BLAST collect) run in the browser and natively. The
+  Playwright projects are chained (`chromium`, then `literature`, then
+  `blast`, then `identity-network`). `npm run test:relay` and
+  `npm run test:build` are new; CI runs them.

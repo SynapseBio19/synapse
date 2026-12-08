@@ -446,12 +446,23 @@ Searches NCBI's servers or a local BLAST+ database.
   database of this size: smaller is better, and 0 means "too small to
   represent". Similarity does not prove the same function.
 
+*Web app:* the web version has this module for searches on NCBI's servers
+(remote searches only; local BLAST+ is not offered in the browser). It asks
+before it sends anything, shows the job and lets you resume a search with its
+request ID. Because a page cannot reach NCBI directly, it needs a relay that
+the project owner deploys; until one is set up, the module says so and sends
+nothing.
+
 ### Literature Search (10)
 
 Searches PubMed, Europe PMC, OpenAlex and Crossref together, removes
 duplicates, ranks by a transparent relevance score and exports JSON,
 CSV, text, RIS or BibTeX. Rankings are a starting point for reading, not a judgement
 of quality.
+
+*Web app:* the web version has this module (result list, article detail and
+the five export formats). It asks before it sends your query to the
+providers.
 
 ### AI Experiment Planner (11)
 

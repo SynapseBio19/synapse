@@ -40,7 +40,7 @@ describe("prepareGuide", () => {
 describe("lead-in", () => {
   it("is the fixed copy", () => {
     expect(HELP_LEAD_IN).toBe(
-      "This guide was written for the terminal version. In the web app the modules are in the sidebar. The web app does not offer local BLAST, energy-based RNA folding (ViennaRNA) or the AI Experiment Planner, and CRISPR is marked Limited. BLAST and literature search are not yet in the web app.",
+      "This guide was written for the terminal version. In the web app the modules are in the sidebar. The web app does not offer local BLAST, energy-based RNA folding (ViennaRNA) or the AI Experiment Planner, and CRISPR is marked Limited. BLAST searches on NCBI's servers need a relay that the project owner deploys; until it is set up, the BLAST module says so.",
     );
   });
 });
