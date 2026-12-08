@@ -56,7 +56,7 @@
         },
         "blast_jobs": {
           "type": "array",
-          "description": "Optional (files written before BLAST existed have none). The NCBI BLAST searches of the session, in submission order: a search that was submitted keeps its request ID so that a reopened project asks NCBI for it again instead of submitting it twice (NCBI keeps a request ID only for a limited time). The query sequence is not stored here; it is rebuilt from `source` when its SHA-256 still matches.",
+          "description": "Optional (files written before BLAST existed have none). The NCBI BLAST searches of the session, in submission order: a search that was submitted keeps its request ID so that a reopened project does not submit it twice (NCBI keeps a request ID only for a limited time). A project file opened by the user restores a waiting search as stopped and sends nothing to NCBI; the user's \"Wait again\" asks NCBI for it (only the request ID is sent). The browser's own autosave re-arms the wait. The query sequence is not stored here; it is rebuilt from `source` when its SHA-256 still matches.",
           "items": {
             "type": "object",
             "required": ["rid", "state"],

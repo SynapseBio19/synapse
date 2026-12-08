@@ -11,7 +11,7 @@
 // re-arms its timers (`resumeAll`, called after every restore). The clock and the engine are injectable for tests;
 // the page's clock (`globalThis.setTimeout`, `Date.now`) is read when it is used, so a mocked page clock drives it.
 import type { BlastJob } from "../persistence/projectFile";
-import { session, type ResultView } from "./session.svelte";
+import { session, type ResultView, type RestoreOrigin } from "./session.svelte";
 
 export type { BlastJob };
 
@@ -138,6 +138,15 @@ export class BlastStore {
   constructor(clock: Clock = realClock, engine: BlastEngine = sessionEngine) {
     this.clock = clock;
     this.engine = engine;
+  }
+
+  /**
+   * The engine's session was rebuilt by a cancel or restart: the collected result and the run kept for "Compare BLAST
+   * Runs" lived in the old engine, so their result ids are dead. The jobs stay (a DONE search offers "Collect again").
+   */
+  forgetResults(): void {
+    this.result = null;
+    this.resultRid = null;
   }
 
   /** Forgets everything and stops every timer (a new session, tests). */
@@ -277,12 +286,23 @@ export class BlastStore {
    * are read and each waiting one is checked when it was due, or at once when that time has passed. Nothing is done
    * without a relay.
    */
-  async resumeAll(): Promise<void> {
+  async resumeAll(origin: RestoreOrigin = "autosave"): Promise<void> {
     this.reset();
     const options = await this.loadOptions();
     await this.readJobs();
-    if (!options || !options.relay_configured) return;
     const waiting = this.jobs.filter((job) => job.state === "WAITING");
+    if (origin === "project") {
+      // A project file may come from anyone: opening it sends nothing to NCBI. The user decides with "Wait again".
+      if (waiting.length > 0) {
+        session.addNotice({
+          level: "note",
+          text: `This project has BLAST searches that were still waiting for NCBI (request ${waiting.length === 1 ? "ID" : "IDs"} ${waiting.map((job) => job.rid).join(", ")}). They are stopped and nothing was sent. "Wait again" asks NCBI about the request ID; only the request ID is sent.`,
+        });
+      }
+      for (const job of waiting) await this.persist(job.rid, { state: "STOPPED" });
+      return;
+    }
+    if (!options || !options.relay_configured) return;
     if (waiting.length > 0) {
       session.addNotice({
         level: "note",
@@ -337,7 +357,12 @@ export class BlastStore {
     const previous = this.timers.get(rid);
     if (previous !== undefined) this.clock.clearTimeout(previous);
     this.timers.set(rid, this.clock.setTimeout(() => void this.check(rid, generation), delayMs));
-    await this.persist(rid, { state: "WAITING", next_check_at: Math.round(this.clock.now() + delayMs) });
+    // Only a change of the job's state (or its first arming) is saved with the session: the next check time of an
+    // armed job is told to the engine, but a minute of waiting does not rewrite the whole session. A reload then asks
+    // at once if the saved time has passed, and the relay's one-per-minute rule keeps that harmless.
+    const job = this.jobs.find((item) => item.rid === rid);
+    const save = !job || job.state !== "WAITING" || job.next_check_at === null;
+    await this.persist(rid, { state: "WAITING", next_check_at: Math.round(this.clock.now() + delayMs) }, save);
   }
 
   private current(rid: string, generation: number): boolean {
@@ -428,10 +453,11 @@ export class BlastStore {
   private async persist(
     rid: string,
     patch: { state: BlastJob["state"]; next_check_at?: number; message?: string },
+    save = true,
   ): Promise<void> {
     this.merge(rid, { next_check_at: null, ...patch });
     try {
-      await this.engine.call("blast_job_update", { rid, ...patch }, true);
+      await this.engine.call("blast_job_update", { rid, ...patch }, save);
     } catch {
       // the loop goes on; the engine restores the last state it saved if it was restarted
     }
@@ -440,4 +466,6 @@ export class BlastStore {
 
 export const blast = new BlastStore();
 // A restored session re-arms the waits of its searches.
-session.restoredHooks.push(() => void blast.resumeAll());
+session.restoredHooks.push((origin) => void blast.resumeAll(origin));
+// A cancel rebuilt the engine: the result it held (and its compare run) is gone, the jobs are not.
+session.restartedHooks.push(() => blast.forgetResults());

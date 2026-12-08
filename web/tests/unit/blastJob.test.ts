@@ -67,7 +67,7 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 type Handler = (args: Record<string, any>, n: number) => unknown;
 
 class FakeEngine implements BlastEngine {
-  calls: { fn: string; args: Record<string, any>; at: number }[] = [];
+  calls: { fn: string; args: Record<string, any>; at: number; changes?: boolean }[] = [];
   jobs: BlastJob[] = [];
   private counts: Record<string, number> = {};
   constructor(private clock: FakeClock, private handlers: Record<string, Handler> = {}) {}
@@ -77,8 +77,8 @@ class FakeEngine implements BlastEngine {
   count(fn: string): number {
     return this.calls.filter((call) => call.fn === fn).length;
   }
-  async call<T>(fn: string, args: Record<string, any> = {}): Promise<T> {
-    this.calls.push({ fn, args, at: this.clock.t });
+  async call<T>(fn: string, args: Record<string, any> = {}, changes?: boolean): Promise<T> {
+    this.calls.push({ fn, args, at: this.clock.t, changes });
     this.counts[fn] = (this.counts[fn] ?? 0) + 1;
     const handler = this.handlers[fn];
     if (handler) {
@@ -507,6 +507,102 @@ describe("the session", () => {
   it("re-arms the waits after every restore of a saved session", async () => {
     const { session } = await import("../../src/app/state/session.svelte");
     expect(session.restoredHooks.length).toBeGreaterThan(0);
+  });
+
+  it("restores waiting searches of the browser's own autosave as waiting, with the NOTE", async () => {
+    const { session } = await import("../../src/app/state/session.svelte");
+    session.notices = [];
+    const { engine, store } = setup();
+    engine.jobs = [jobOf({ rid: "A1", next_check_at: 100_000 })];
+    await store.resumeAll("autosave");
+    expect(store.jobs[0].state).toBe("WAITING");
+    expect(session.notices.find((n) => n.text.includes("A1"))?.text).toContain("Checking NCBI again");
+    await clock.advance(100_000);
+    expect(engine.count("blast_status")).toBe(1);
+  });
+
+  it("restores waiting searches of a project file as stopped, sends nothing and names the request IDs", async () => {
+    const { session } = await import("../../src/app/state/session.svelte");
+    session.notices = [];
+    const { engine, store } = setup();
+    engine.jobs = [jobOf({ rid: "A1" }), jobOf({ rid: "B2" }), jobOf({ rid: "C3", state: "DONE" })];
+    await store.resumeAll("project");
+    await clock.advance(10 * 60_000);
+    expect(store.jobs.map((job) => job.state)).toEqual(["STOPPED", "STOPPED", "DONE"]);
+    expect(engine.jobs.map((job) => job.state)).toEqual(["STOPPED", "STOPPED", "DONE"]);
+    expect(engine.count("blast_status")).toBe(0);
+    expect(engine.count("blast_collect")).toBe(0);
+    expect(clock.pending).toBe(0);
+    const note = session.notices.find((n) => n.text.includes("A1, B2"));
+    expect(note?.level).toBe("note");
+    expect(note?.text).toContain("Wait again");
+    expect(note?.text).not.toContain("C3");
+    // "Wait again" is the user's decision: it asks NCBI then.
+    await store.resume("A1");
+    await clock.advance(0);
+    expect(engine.count("blast_status")).toBe(1);
+  });
+
+  it("opening a project file passes its origin to the hooks", async () => {
+    const { session } = await import("../../src/app/state/session.svelte");
+    const seen: string[] = [];
+    const hook = (origin: string) => { seen.push(origin); };
+    const real = session.restoredHooks.splice(0, session.restoredHooks.length, hook);
+    const client = {
+      call: async (fn: string) => (fn === "restore" ? { records: [], selected_record: null, selected_orf: null } : { params: {}, records: [], selected_record: null }),
+      setRestoreState() {}, takeRestoreWarnings: () => [], cancel: async () => {},
+    };
+    (session as any).client = client;
+    try {
+      const empty = { records: [], selected_record: null, selected_orf_key: null, params: {}, declared: {} } as any;
+      await session.restoreFrom(empty, "project");
+      await session.restoreFrom(empty);
+    } finally {
+      session.restoredHooks.splice(0, session.restoredHooks.length, ...real);
+      (session as any).client = null;
+    }
+    expect(seen).toEqual(["project", "autosave"]);
+  });
+
+  it("forgetting the results after a cancel drops the BLAST result and its id, but keeps the job done", async () => {
+    const { engine, store } = setup({ blast_status: () => ({ status: "READY" }) });
+    await store.start(REQUEST);
+    await clock.advance(67_000);
+    expect(store.result?.result_id).toBe("blast-1");
+    expect(store.jobs[0].state).toBe("DONE");
+    store.forgetResults();
+    expect(store.result).toBeNull();
+    expect(store.resultRid).toBeNull();
+    expect(store.jobs[0].state).toBe("DONE");
+    expect(engine.count("blast_collect")).toBe(1);
+  });
+
+  it("the module's store is registered with the restart hook", async () => {
+    const { session } = await import("../../src/app/state/session.svelte");
+    const { blast } = await import("../../src/app/state/blast.svelte");
+    blast.result = { result_id: "blast-9", module: "blast", data: {} } as any;
+    blast.resultRid = "X1";
+    session.restartedHooks.forEach((hook) => hook());
+    expect(blast.result).toBeNull();
+    expect(blast.resultRid).toBeNull();
+  });
+
+  it("a minute of waiting does not save the session; a change of state does", async () => {
+    const { engine, store } = setup();
+    await store.start(REQUEST);
+    const saved = () => engine.calls.filter((c) => c.fn === "blast_job_update" && c.changes === true).length;
+    expect(saved()).toBe(1); // the first arming
+    await clock.advance(67_000);
+    await clock.advance(60_000);
+    await clock.advance(60_000);
+    expect(engine.count("blast_status")).toBe(3);
+    expect(saved()).toBe(1);
+    // the next check time is still told to the engine
+    const updates = engine.calls.filter((c) => c.fn === "blast_job_update");
+    expect(updates.length).toBe(4);
+    expect(updates[3].args).toMatchObject({ state: "WAITING", next_check_at: 67_000 + 60_000 + 60_000 + 60_000 });
+    await store.stop(RID);
+    expect(saved()).toBe(2);
   });
 });
 

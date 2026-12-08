@@ -291,6 +291,8 @@ function sameParams(a: Record<string, unknown>, b: Record<string, unknown>): boo
   return true;
 }
 
+export type RestoreOrigin = "autosave" | "project";
+
 export class Session {
   /** Counts the times the engine's session was rebuilt (a cancel, an engine restart, an opened project). */
   restores = $state(0);
@@ -313,8 +315,14 @@ export class Session {
   onFirstLoad: ((record: RecordInfo) => void) | null = null;
   /** Called with the engine's session state after every successful load, selection or run (the autosave). */
   onState: ((state: SessionState) => void) | null = null;
-  /** Called after a saved session (the autosave or a project file) was restored, so a module re-arms its timers. */
-  restoredHooks: (() => void)[] = [];
+  /**
+   * Called after a saved session was restored, so a module re-arms its timers. The origin says whose session it was:
+   * "autosave" is this browser's own (the user's searches), "project" is a file the user opened (it may come from
+   * anyone, so nothing is sent to a third party because of it).
+   */
+  restoredHooks: ((origin: RestoreOrigin) => void)[] = [];
+  /** Called after a cancel or an engine restart rebuilt the engine's session: what a module held for it is dead. */
+  restartedHooks: (() => void)[] = [];
 
   private client: SessionClient | null;
   private pending = $state(0);
@@ -1088,6 +1096,7 @@ export class Session {
     // What the restore could not bring back (a variant set, a declared type, an ORF) is shown, as after opening a project.
     for (const text of client.takeRestoreWarnings?.() ?? []) this.addNotice({ level: "warning", text });
     this.restores += 1;
+    for (const hook of this.restartedHooks) hook();
     try {
       const listed = await this.call<{ records: RecordInfo[]; selected_record: number | null }>(
         client,
@@ -1147,14 +1156,14 @@ export class Session {
    * Replaces the session by a saved one (the browser autosave or an opened project file). A failing restore
    * shows an ERROR and leaves an empty session; the engine's warnings become WARNING notices.
    */
-  restoreFrom(state: SessionState): Promise<boolean> {
+  restoreFrom(state: SessionState, origin: RestoreOrigin = "autosave"): Promise<boolean> {
     this.pending += 1;
-    const run = this.tail.then(() => this.doRestore(state));
+    const run = this.tail.then(() => this.doRestore(state, origin));
     this.tail = run.catch(() => undefined);
     return run.finally(() => (this.pending -= 1));
   }
 
-  private async doRestore(state: SessionState): Promise<boolean> {
+  private async doRestore(state: SessionState, origin: RestoreOrigin): Promise<boolean> {
     const client = this.requireClient();
     if (!client) return false;
     try {
@@ -1174,7 +1183,7 @@ export class Session {
       for (const text of restored.warnings ?? []) this.addNotice({ level: "warning", text });
       if (this.selected) this.presentType(this.selected);
       await this.syncRestoreState();
-      for (const hook of this.restoredHooks) hook();
+      for (const hook of this.restoredHooks) hook(origin);
       await this.autoRun();
       return true;
     } catch (error) {
@@ -1186,7 +1195,7 @@ export class Session {
       client.setRestoreState(undefined);
       // Whatever the failed restore left in the engine goes too.
       await this.call(client, "restore", { state: { records: [], selected_record: null, selected_orf_key: null, params: {}, declared: {} } }).catch(() => undefined);
-      for (const hook of this.restoredHooks) hook();
+      for (const hook of this.restoredHooks) hook(origin);
       this.addNotice({
         level: "error",
         text: `The saved session could not be restored: ${messageOf(error)} Synapse starts with an empty session.`,

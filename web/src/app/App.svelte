@@ -131,7 +131,7 @@
     await db.addRecentProject(name).catch(() => undefined);
     await refreshRecent();
     variants.reset(); // the Variants page forgets the old session's outputs and notes
-    await showRestored(() => session.restoreFrom(state));
+    await showRestored(() => session.restoreFrom(state, "project"));
     for (const notice of notices) session.addNotice(notice);
   }
 
