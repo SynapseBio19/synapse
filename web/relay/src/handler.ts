@@ -13,9 +13,11 @@ const PATH = "/Blast.cgi";
 
 const BASE_HEADERS = { "X-Content-Type-Options": "nosniff", Vary: "Origin" };
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/;
-const RID_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
+const RID_PATTERN = /^[A-Z0-9_-]{1,40}$/;
 /** Parameters the relay decides on; each may appear once only. */
 const GUARDED = ["CMD", "RID", "FORMAT_OBJECT", "FORMAT_TYPE"];
+/** Names whose other spellings (cmd, Rid, tool, email) are refused, so NCBI never sees a second, differently spelled copy. */
+const RESERVED = new Set([...GUARDED, "TOOL", "EMAIL"]);
 
 /** The configured origins exactly, or http://localhost / http://127.0.0.1 with a port (for development). */
 function originAllowed(origin: string | null, configured: string): origin is string {
@@ -95,6 +97,9 @@ async function route(request: Request, env: Env, gate: Gate, now: () => number, 
     const body = await readLimited(request);
     if (body === null) return reply(413, "Request too large.", origin);
     pairs.push(...new URLSearchParams(new TextDecoder().decode(body)));
+  }
+  for (const [key] of pairs) {
+    if (key !== key.toUpperCase() && RESERVED.has(key.toUpperCase())) return reply(400, `${key.toUpperCase()} must be written in upper case.`, origin);
   }
   for (const name of GUARDED) {
     if (pairs.filter(([key]) => key === name).length > 1) return reply(400, `${name} may appear only once.`, origin);

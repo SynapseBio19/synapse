@@ -180,6 +180,20 @@ describe("relay rules", () => {
     expect(seen).toEqual([]);
   });
 
+  it("rejects other spellings of guarded names, TOOL and EMAIL with 400, in the query and the body", async () => {
+    const { seen, call } = setup();
+    const get = (query: string) => call(new Request(`https://relay.test/Blast.cgi?${query}`, { headers: { Origin: ORIGIN } }));
+    expect((await get("CMD=Get&cmd=Put&RID=A")).status).toBe(400);
+    expect((await get("CMD=Get&rid=X&RID=A")).status).toBe(400);
+    expect((await get("CMD=Get&RID=A&Format_Type=XML")).status).toBe(400);
+    expect((await get("CMD=Get&RID=A&tool=x")).status).toBe(400);
+    expect((await get("CMD=Get&RID=A&email=x")).status).toBe(400);
+    const post = (body: string) => call(new Request("https://relay.test/Blast.cgi", { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/x-www-form-urlencoded" }, body }));
+    expect((await post("CMD=Put&QUERY=ACGT&Cmd=Get")).status).toBe(400);
+    expect((await post("CMD=Put&QUERY=ACGT&Tool=x")).status).toBe(400);
+    expect(seen).toEqual([]);
+  });
+
   it("validates the RID", async () => {
     const { seen, call } = setup();
     const get = (rid: string) => call(new Request(`https://relay.test/Blast.cgi?CMD=Get&RID=${rid}&FORMAT_TYPE=XML`, { headers: { Origin: ORIGIN } }));
@@ -190,7 +204,9 @@ describe("relay rules", () => {
     expect((await call(new Request("https://relay.test/Blast.cgi?CMD=Get&FORMAT_TYPE=XML", { headers: { Origin: ORIGIN } }))).status).toBe(400);
     expect(seen).toEqual([]);
     expect((await get("A".repeat(40))).status).toBe(200);
-    expect((await get("HDHFY8D5014_a-B")).status).toBe(200);
+    expect((await get("HDHFY8D5014_A-B")).status).toBe(200);
+    expect((await get("hdhfy8d5014")).status).toBe(400);
+    expect((await get("Abc")).status).toBe(400);
   });
 
   it("reads the body as a stream and stops at 100 kB, with or without a Content-Length", async () => {
