@@ -891,9 +891,11 @@ def export_literature(run: Any, fmt: str) -> str:
 
     It is exactly what ``analyses._literature.export.export_results`` writes for that suffix (the file is written to
     a temporary folder and read back as UTF-8, so the csv keeps its byte order mark and its "\r\n"); a platform
-    that writes "\r\n" for "\n" is mapped back to "\n" for every other format. An unknown format raises the
+    that writes "\r\n" for "\n" is mapped back to "\n" for every other format, but only where the platform writes
+    that ("os.linesep" is "\r\n"); elsewhere a "\r\n" inside the text stays. An unknown format raises the
     engine's ``ValueError``.
     """
+    import os
     import re
     import tempfile
     from pathlib import Path
@@ -903,7 +905,7 @@ def export_literature(run: Any, fmt: str) -> str:
     suffix = fmt if isinstance(fmt, str) and re.fullmatch(r"[A-Za-z0-9]+", fmt) else "invalid"
     with tempfile.TemporaryDirectory() as folder:
         data = export_results(run, Path(folder) / f"literature.{suffix}").read_bytes()
-    if suffix.lower() != "csv":
+    if suffix.lower() != "csv" and os.linesep == "\r\n":
         data = data.replace(b"\r\n", b"\n")
     return data.decode("utf-8")
 

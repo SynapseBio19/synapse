@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Writes blast-engine-fixture.json: the bridge's own BLAST views as the engine computed them over the recorded NCBI
 answers in web/tests/fixtures/network (never live).
   options   blast_options with a relay configured

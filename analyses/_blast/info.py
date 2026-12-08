@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Fixed phrases of the BLAST screens that the terminal and the web app both show.
 
 They are engine constants so that the web app reads them (bridge `blast_options`) instead of typing them: the

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The texts of the literature "Data sources and scientific limitations" view (one source for the terminal and the web)."""
 
 from __future__ import annotations

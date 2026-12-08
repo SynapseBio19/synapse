@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Writes literature-engine-fixture.json: the bridge's own Literature views as the engine computed them, over the
 recordings in web/tests/fixtures/network (never live).
   context   literature_context for pUC19 (analysis worker)

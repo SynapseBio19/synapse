@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Deploy with `npx wrangler deploy` from web/relay (see README.md). No secrets in this file:
 # EMAIL is set with `npx wrangler secret put EMAIL`.
 name = "synapse-blast-relay"

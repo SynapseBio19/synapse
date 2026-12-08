@@ -6,9 +6,11 @@ bytes and decoded as UTF-8; a platform that writes "\r\n" for "\n" (Windows) is 
 except csv, whose "\r\n" the csv module writes on every platform.
 """
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from analyses._literature.export import export_results
 from analyses import blast as B
@@ -36,7 +38,7 @@ def written_text(run: LiteratureSearchRun, suffix: str) -> str:
     with tempfile.TemporaryDirectory() as folder:
         path = export_results(run, Path(folder) / f"out.{suffix}")
         data = path.read_bytes()
-    if suffix != "csv":
+    if suffix != "csv" and os.linesep == "\r\n":
         data = data.replace(b"\r\n", b"\n")
     return data.decode("utf-8")
 
@@ -61,6 +63,20 @@ class ExportLiteratureTest(unittest.TestCase):
 
     def test_exported_in_all(self):
         self.assertIn("export_literature", api.__all__)
+
+    def test_maps_crlf_back_only_where_the_platform_writes_it(self):
+        def fake_export(run, path):
+            Path(path).write_bytes(b"a\r\nb\n")
+            return Path(path)
+
+        crlf, lf = "\r\n", "\n"
+        with mock.patch("analyses._literature.export.export_results", fake_export):
+            with mock.patch("os.linesep", crlf):
+                self.assertEqual(api.export_literature(None, "txt"), "a\nb\n")
+            with mock.patch("os.linesep", lf):
+                self.assertEqual(api.export_literature(None, "txt"), "a\r\nb\n")
+            with mock.patch("os.linesep", crlf):
+                self.assertEqual(api.export_literature(None, "csv"), "a\r\nb\n")
 
 
 def blast_run() -> B.BlastRun:
