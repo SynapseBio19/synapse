@@ -27,7 +27,7 @@ function buildScripts(testBuild: boolean): string {
   const out = mkdtempSync(join(tmpdir(), "synapse-build-"));
   try {
     // vitest sets NODE_ENV=test, which would make the build a development build (`import.meta.env.DEV`).
-    const env = { ...process.env, NODE_ENV: "production" };
+    const env: Record<string, string | undefined> = { ...process.env, NODE_ENV: "production" };
     for (const name of Object.keys(env)) if (name.startsWith("PUBLIC_SYNAPSE_TEST")) delete env[name];
     if (testBuild) {
       env.PUBLIC_SYNAPSE_TEST_BUILD = "1";
