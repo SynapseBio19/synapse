@@ -77,6 +77,23 @@ async function send(page: Page, form: Locator) {
 }
 
 /** Moves both clocks: the relay's (its limits) first, then the page's (the job loop's timers). */
+/** The BLAST jobs the autosave holds in IndexedDB, as "<RID> <state>". */
+function storedJobs(page: Page): Promise<string[]> {
+  return page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const open = indexedDB.open("synapse");
+        open.onsuccess = () => {
+          const get = open.result.transaction("session").objectStore("session").get("current");
+          get.onsuccess = () =>
+            resolve((get.result?.blast_jobs ?? []).map((job: { rid: string; state: string }) => `${job.rid} ${job.state}`));
+          get.onerror = () => resolve([]);
+        };
+        open.onerror = () => resolve([]);
+      }),
+  );
+}
+
 async function wait(page: Page, ms: number) {
   await relay.advance(ms);
   await page.clock.runFor(ms);
@@ -235,24 +252,7 @@ test("a reload while a search is waiting resumes it; only the request ID is sent
   await send(page, form);
   await expect(main.getByTestId("blast-rid")).toHaveText(native.rid, { timeout: 60_000 });
   // The autosave is debounced: wait until IndexedDB holds the search.
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          () =>
-            new Promise<string[]>((resolve) => {
-              const open = indexedDB.open("synapse");
-              open.onsuccess = () => {
-                const get = open.result.transaction("session").objectStore("session").get("current");
-                get.onsuccess = () => resolve((get.result?.blast_jobs ?? []).map((job: { rid: string }) => job.rid));
-                get.onerror = () => resolve([]);
-              };
-              open.onerror = () => resolve([]);
-            }),
-        ),
-      { timeout: 30_000 },
-    )
-    .toEqual([native.rid]);
+  await expect.poll(() => storedJobs(page), { timeout: 30_000 }).toEqual([`${native.rid} WAITING`]);
   const putsBefore = standins.ncbiCalls().put;
 
   await page.reload();
@@ -272,7 +272,9 @@ test("a reload while a search is waiting resumes it; only the request ID is sent
     expect(received.RID).toBe(native.rid);
     expect(Object.keys(received)).not.toContain("QUERY");
   }
-  // A finished result is not kept across a reload: "Collect again" fetches it.
+  // A finished result is not kept across a reload: "Collect again" fetches it. Reload only once the debounced
+  // autosave holds the finished job (on a slow machine a reload could otherwise restore the earlier WAITING state).
+  await expect.poll(() => storedJobs(page), { timeout: 30_000 }).toEqual([`${native.rid} DONE`]);
   await page.reload();
   await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 90_000 });
   await page.getByRole("link", { name: "BLAST (NCBI)" }).click();
