@@ -41,25 +41,14 @@ export function endpointsFrom(env: Env): Record<string, string> {
   return map;
 }
 
-/** True when a BLAST relay is configured; without one the BLAST bridge refuses. */
-export function blastAvailable(env?: Env): boolean {
-  return text(env ? env.PUBLIC_BLAST_RELAY_URL : import.meta.env.PUBLIC_BLAST_RELAY_URL) !== "";
-}
-
 /**
  * The map of this build. Each variable is read as a static `import.meta.env.PUBLIC_...` access, which Vite replaces
- * at build time: in a production build the test condition is the constant `undefined === "1"`, so the test map and
- * its handling are dropped from the bundle (tests/unit/productionBuild.test.ts checks the build output).
+ * at build time: in a production build the test condition is a constant that is false, so the test map and its
+ * handling are dropped from the bundle (tests/build/productionBuild.test.ts checks the build output).
  */
 // The static `import.meta.env.PUBLIC_...` accesses below are deliberate: Vite replaces them at build time.
 export function networkEndpoints(): Record<string, string> {
   const map = relayEndpoints(import.meta.env.PUBLIC_BLAST_RELAY_URL);
   if (import.meta.env.PUBLIC_SYNAPSE_TEST_BUILD === "1") Object.assign(map, parseTestEndpoints(import.meta.env.PUBLIC_SYNAPSE_TEST_ENDPOINTS));
   return map;
-}
-
-/** True in a test build (the e2e hook of the network worker exists only there). */
-export function isTestBuild(env?: Env): boolean {
-  if (env) return text(env.PUBLIC_SYNAPSE_TEST_BUILD) === "1";
-  return import.meta.env.PUBLIC_SYNAPSE_TEST_BUILD === "1";
 }

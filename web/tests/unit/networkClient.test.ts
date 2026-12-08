@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { EngineError } from "../../src/app/engine/protocol";
 import { NetworkClient } from "../../src/app/engine/networkClient";
-import { blastAvailable, endpointsFrom } from "../../src/app/engine/endpoints";
+import { endpointsFrom } from "../../src/app/engine/endpoints";
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
@@ -116,16 +116,14 @@ describe("NetworkClient", () => {
 describe("endpoints", () => {
   const NCBI = "https://blast.ncbi.nlm.nih.gov/Blast.cgi";
 
-  it("has no mapping and no BLAST without a relay", () => {
+  it("has no mapping without a relay", () => {
     expect(endpointsFrom({})).toEqual({});
-    expect(blastAvailable({})).toBe(false);
-    expect(blastAvailable({ PUBLIC_BLAST_RELAY_URL: "  " })).toBe(false);
+    expect(endpointsFrom({ PUBLIC_BLAST_RELAY_URL: "  " })).toEqual({});
   });
 
   it("maps NCBI's BLAST URL to the relay", () => {
     const env = { PUBLIC_BLAST_RELAY_URL: "https://relay.example.test/blast" };
     expect(endpointsFrom(env)).toEqual({ [NCBI]: "https://relay.example.test/blast" });
-    expect(blastAvailable(env)).toBe(true);
   });
 
   it("reads the test map only in a test build", () => {

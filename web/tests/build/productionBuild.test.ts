@@ -11,7 +11,9 @@ import { describe, expect, it } from "vitest";
 
 const WEB = fileURLToPath(new URL("../../", import.meta.url));
 const MAP_VALUE = "http://127.0.0.1:1/marker-for-the-build-test";
-const MARKERS = ["PUBLIC_SYNAPSE_TEST_ENDPOINTS", "PUBLIC_SYNAPSE_TEST_BUILD", "__open_request", "_probe_args", MAP_VALUE];
+// `__engine`, `__session` and `__network` are the page's test hooks (App.svelte).
+const MARKERS = ["PUBLIC_SYNAPSE_TEST_ENDPOINTS", "PUBLIC_SYNAPSE_TEST_BUILD", "__open_request", "_probe_args", "__engine", "__session", "__network", MAP_VALUE];
+const HOOKS = ["__engine", "__session", "__network"];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -24,7 +26,8 @@ function files(dir: string): string[] {
 function buildScripts(testBuild: boolean): string {
   const out = mkdtempSync(join(tmpdir(), "synapse-build-"));
   try {
-    const env = { ...process.env };
+    // vitest sets NODE_ENV=test, which would make the build a development build (`import.meta.env.DEV`).
+    const env = { ...process.env, NODE_ENV: "production" };
     for (const name of Object.keys(env)) if (name.startsWith("PUBLIC_SYNAPSE_TEST")) delete env[name];
     if (testBuild) {
       env.PUBLIC_SYNAPSE_TEST_BUILD = "1";
@@ -48,6 +51,7 @@ describe("builds", () => {
     expect(text).toContain("__open_request");
     expect(text).toContain("_probe_args");
     expect(text).toContain(MAP_VALUE);
+    for (const hook of HOOKS) expect(text, hook).toContain(hook);
   }, 300_000);
 
   it("a production build contains no test-endpoint map handling and no open-request probe", () => {

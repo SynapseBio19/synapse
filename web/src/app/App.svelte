@@ -190,7 +190,8 @@
       current = moduleFor(record);
     };
     const off = client.onStatus((next) => (status = next));
-    if (import.meta.env.DEV || new URLSearchParams(location.search).get("test") === "1") {
+    // The test hooks exist only in the dev server and in a test build (PUBLIC_SYNAPSE_TEST_BUILD=1), never in production.
+    if (import.meta.env.DEV || import.meta.env.PUBLIC_SYNAPSE_TEST_BUILD === "1") {
       (window as unknown as { __engine: EngineClient; __session: typeof session }).__engine = client;
       (window as unknown as { __session: typeof session }).__session = session;
       (window as unknown as { __network: NetworkClient }).__network = network;
