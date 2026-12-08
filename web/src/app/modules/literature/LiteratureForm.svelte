@@ -3,34 +3,18 @@
   // The terminal's "New Literature Search" prompts as a form: query (the suggestion of the selected record fills it,
   // and is only shown), providers, maximum per source, dates, open access and sort. "Search literature" opens the
   // consent dialog; nothing is sent until the dialog's "Search".
-  import { tick } from "svelte";
   import Notice from "../../components/Notice.svelte";
   import { canSearch, chosenSources, confirmSearch, dismissConsent, literature as st, requestSearch } from "../../state/literature.svelte";
+  import ConsentDialog from "../blast/ConsentDialog.svelte";
   import { consentText, PROVIDERS, SORTS } from "./literatureFormat";
 
   const uid = $props.id();
   const suggestion = $derived(st.suggestion?.suggested_query ?? "");
   const busy = $derived(st.status === "running");
-  let opener: HTMLElement | null = null;
-  let dialog: HTMLElement | undefined = $state();
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    opener = (event.submitter as HTMLElement | null) ?? null;
     requestSearch();
-  }
-
-  $effect(() => {
-    if (st.consentOpen) void tick().then(() => dialog?.focus());
-  });
-
-  function close() {
-    dismissConsent();
-    opener?.focus();
-  }
-
-  function onKey(event: KeyboardEvent) {
-    if (event.key === "Escape") close();
   }
 </script>
 
@@ -82,18 +66,14 @@
 </form>
 
 {#if st.consentOpen}
-  <div
-    class="confirm" role="alertdialog" aria-labelledby="{uid}-ctitle" aria-describedby="{uid}-ctext" tabindex="-1"
-    bind:this={dialog} onkeydown={onKey}
+  <ConsentDialog
+    title="Send the query?" text={consentText(chosenSources())} confirmLabel="Search"
+    onConfirm={() => void confirmSearch()} onCancel={dismissConsent}
   >
-    <h3 id="{uid}-ctitle">Send the query?</h3>
-    <p id="{uid}-ctext">{consentText(chosenSources())}</p>
-    <p class="help">Query: <b>{st.query}</b></p>
-    <div class="row">
-      <button type="button" class="btn primary" onclick={() => void confirmSearch()}>Search</button>
-      <button type="button" class="btn" onclick={close}>Cancel</button>
-    </div>
-  </div>
+    {#snippet details()}
+      Query: <b>{st.query}</b>
+    {/snippet}
+  </ConsentDialog>
 {/if}
 
 <style>
@@ -109,12 +89,6 @@
   .help { margin: 0; font-size: 12px; color: var(--muted); }
   .actions { flex: 1 1 100%; display: flex; align-items: center; gap: 12px; }
   .card :global(.notice) { flex: 1 1 100%; margin: 0; }
-  .confirm { max-width: 46rem; margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel2); }
-  .confirm:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-  .confirm h3 { font-size: 15px; margin: 0 0 6px; }
-  .confirm p { margin: 0 0 8px; color: var(--text); }
-  .confirm .help { color: var(--muted); overflow-wrap: anywhere; }
-  .row { display: flex; gap: 8px; }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .btn.primary { background: var(--cyan); color: #04121c; border-color: var(--cyan); font-weight: 600; }
   .btn:disabled { opacity: 0.6; cursor: default; }

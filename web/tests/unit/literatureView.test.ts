@@ -173,6 +173,47 @@ describe("nothing is sent before the dialog's confirmation", () => {
   });
 });
 
+describe("the consent dialog", () => {
+  it("is modal, takes the focus, traps Tab and gives the focus back on Cancel and Escape, and searches on the confirming button", async () => {
+    const { network } = attach();
+    const form = await open();
+    const opener = within(form).getByRole("button", { name: "Search literature" });
+    for (const close of ["Cancel", "Escape", "Search"]) {
+      opener.focus();
+      await fireEvent.click(opener);
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog.getAttribute("aria-modal")).toBe("true");
+      await waitFor(() => expect(document.activeElement).toBe(dialog));
+      const buttons = within(dialog).getAllByRole("button");
+      buttons[buttons.length - 1].focus();
+      await fireEvent.keyDown(buttons[buttons.length - 1], { key: "Tab" });
+      expect(document.activeElement).toBe(buttons[0]);
+      await fireEvent.keyDown(buttons[0], { key: "Tab", shiftKey: true });
+      expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+      if (close === "Escape") await fireEvent.keyDown(dialog, { key: "Escape" });
+      else await fireEvent.click(within(dialog).getByRole("button", { name: close }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      // After "Search" the form is busy (its button disabled) and the results take over: the focus is not asserted.
+      if (close === "Search") await screen.findByRole("list", { name: "Ranked articles" });
+      else expect(document.activeElement).toBe(opener);
+    }
+    expect(network.filter((c) => c.fn === "literature_search")).toHaveLength(1);
+  });
+
+  it("does not search when the last provider is unticked while the dialog is open", async () => {
+    const { network } = attach();
+    const form = await open();
+    await fireEvent.click(within(form).getByRole("button", { name: "Search literature" }));
+    const dialog = await screen.findByRole("alertdialog");
+    const { literature } = await import("../../src/app/state/literature.svelte");
+    for (const id of Object.keys(literature.sources)) (literature.sources as Record<string, boolean>)[id] = false;
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Search" }));
+    expect(network).toEqual([]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(literature.error).toBe("Enter a query and choose at least one source.");
+  });
+});
+
 describe("frame and results", () => {
   it("shows an ERROR notice when the engine's source texts cannot be read", async () => {
     attach();

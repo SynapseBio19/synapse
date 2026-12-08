@@ -122,6 +122,11 @@ const cancelled = (error: unknown) => (error as { kind?: string } | undefined)?.
 /** The dialog's "Search": sends the query to the chosen providers through the network worker. */
 export async function confirmSearch(): Promise<void> {
   literature.consentOpen = false;
+  // The form could have changed since the dialog opened: nothing is sent without a query and a provider.
+  if (!canSearch()) {
+    literature.error = "Enter a query and choose at least one source.";
+    return;
+  }
   const network = session.network;
   if (!network) {
     literature.error = "The network worker is not available.";
