@@ -53,6 +53,21 @@ export const GROUPS: ModuleGroup[] = [
   },
 ];
 
+/**
+ * Modules that open without a loaded sequence: their views that need one say so (Literature, BLAST by request ID,
+ * Variant Analysis of a VCF, Single Primer Analysis, Help). Every other module needs a loaded sequence.
+ */
+const WITHOUT_SEQUENCE: ReadonlySet<ModuleId> = new Set<ModuleId>(["literature", "blast", "mutation", "primers", "help"]);
+
+export function worksWithoutSequence(id: ModuleId): boolean {
+  return WITHOUT_SEQUENCE.has(id);
+}
+
+/** The sentence a module that needs a sequence shows above the loading controls. */
+export function needsSequenceText(id: ModuleId): string {
+  return `${labelOf(id)} needs a sequence. Load a FASTA or GenBank file, paste a sequence or open an example below.`;
+}
+
 export function labelOf(id: ModuleId): string {
   for (const group of GROUPS) for (const e of group.entries) if (e.id === id) return e.label;
   return id;

@@ -5,6 +5,7 @@
   // "Review and send" opens the consent dialog; nothing is sent until its "Send this query to NCBI".
   import { untrack } from "svelte";
   import Notice from "../../components/Notice.svelte";
+  import { NO_QUERY } from "./blastFormat";
   import { blast, type BlastRequest, type BlastSource } from "../../state/blast.svelte";
   import { session } from "../../state/session.svelte";
   import { buttonOf, EVALUE_HELP, type QueryInfo } from "./blastFormat";
@@ -131,13 +132,15 @@
 {#if options && !relay}
   <Notice level="note" text={texts.no_relay ?? ""} />
 {/if}
+{#if choices.length === 0}
+  <Notice level="note" text={NO_QUERY} />
+{/if}
 <form class="card" aria-label="BLAST search settings" novalidate onsubmit={submit}>
   <div class="field wide">
     <label for="{uid}-source">Query sequence</label>
     <select id="{uid}-source" value={sourceKey} onchange={(event) => { touched = true; sourceKey = event.currentTarget.value; }} disabled={choices.length === 0 || blast.starting}>
       {#each choices as choice (choice.key)}<option value={choice.key}>{choice.label}</option>{/each}
     </select>
-    {#if choices.length === 0}<p class="help">Load a sequence first.</p>{/if}
     {#if query}
       <p class="help" data-testid="blast-query">{query.name} | {query.sequence_type} | {query.length} {query.sequence_type === "PROTEIN" ? "aa" : "bp"}</p>
       {#each query.notes as note}<p class="help">{note}</p>{/each}

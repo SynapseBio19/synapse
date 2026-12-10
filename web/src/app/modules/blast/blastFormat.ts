@@ -145,3 +145,6 @@ export const STATE_TEXT: Record<string, string> = {
   STOPPED: "Stopped waiting",
 };
 
+/** Shown above the search form while no sequence is loaded; the other tabs work without one. */
+export const NO_QUERY =
+  "A new BLAST search needs a query sequence. Load one with “Load sequence”. Resume Search by Request ID, the supported programs and the self-test work without one.";

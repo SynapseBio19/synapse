@@ -21,7 +21,7 @@
   import HelpView from "./modules/help/HelpView.svelte";
   import RestrictionView from "./modules/restriction/RestrictionView.svelte";
   import SelectedOrfBar from "./components/SelectedOrfBar.svelte";
-  import { labelOf, type ModuleId, type NoticeItem } from "./modules";
+  import { labelOf, needsSequenceText, worksWithoutSequence, type ModuleId, type NoticeItem } from "./modules";
   import { clearAllData, createAutosave, type SaveStatus } from "./persistence/autosave";
   import * as db from "./persistence/db";
   import {
@@ -186,8 +186,9 @@
     // After the first load the app opens a module, as the terminal does: the overview for
     // nucleotide records, the Protein module for a protein record.
     // The start page itself is closed by load() when the load finishes.
+    // A load started from a module that asked for a sequence stays in that module.
     session.onFirstLoad = (record) => {
-      current = moduleFor(record);
+      if (startOpen || current === "overview" || worksWithoutSequence(current)) current = moduleFor(record);
     };
     const off = client.onStatus((next) => (status = next));
     // The test hooks exist only in the dev server and in a test build (PUBLIC_SYNAPSE_TEST_BUILD=1), never in production.
@@ -270,7 +271,11 @@
 {#snippet view(id: ModuleId)}
   {#if id === "help"}
     <HelpView />
-  {:else if session.records.length === 0 || startOpen}
+  {:else if startOpen || (session.records.length === 0 && !worksWithoutSequence(id))}
+    {#if !startOpen && id !== "overview"}
+      <h1 class="module">{labelOf(id)}</h1>
+      <p class="needs" data-testid="needs-sequence">{needsSequenceText(id)}</p>
+    {/if}
     {#if pendingProject}
       <div class="confirm" role="alertdialog" aria-labelledby="open-title" aria-describedby="open-text">
         <h3 id="open-title">Open this project?</h3>
@@ -339,6 +344,7 @@
   .btn:hover { background: var(--panel2); }
   .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .muted { color: var(--muted); margin: 0; }
+  .needs { margin: 0 0 14px; color: var(--text); }
   .confirm { max-width: 46rem; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel2); }
   .confirm h3 { font-size: 15px; margin: 0 0 6px; }
   .confirm p { margin: 0 0 10px; color: var(--muted); }

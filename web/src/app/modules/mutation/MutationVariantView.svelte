@@ -103,6 +103,8 @@
 
 {#if st.side === "variant"}
   <VariantWorkspace />
+{:else if session.records.length === 0}
+  <p class="muted">Mutation analysis compares two loaded sequences. Load them with “Load sequence”. Variant Analysis works with a VCF file alone.</p>
 {:else if usableRecords.length === 0}
   <p class="muted">Load a DNA or RNA sequence to compare it with another.</p>
 {:else}

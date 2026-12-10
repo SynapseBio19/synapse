@@ -3634,3 +3634,21 @@ pushed; CI has not seen it. **No scientific result and no default changed**
   failing services, two not-found services) and
   `web/tests/unit/checksumReason.test.ts`; the characterization snapshots are
   unchanged (they hold only the "filled missing fields" warning).
+
+## Web app: modules that need no sequence open without one (2026-12-10)
+
+- Owner request: until now every module except Help showed the start page
+  while no sequence was loaded, also those that need none.
+- Literature, BLAST (NCBI), Mutation & variants, Primer design and Help now
+  open without a loaded sequence (`worksWithoutSequence` in
+  `web/src/app/modules.ts`). Their views that need one say so: BLAST above the
+  search form (resume by request ID, the program list and the self-test work
+  without one), Primer design (Single Primer Analysis works without one),
+  Mutation Analysis (Variant Analysis works with a VCF file alone).
+- The other modules show "<Module> needs a sequence. Load a FASTA or GenBank
+  file, paste a sequence or open an example below." above the loading
+  controls; a load started there stays in that module. The first screen of
+  the app is the start page as before.
+- No engine change. Evidence: `web/tests/e2e/no-sequence.spec.ts` (5 tests);
+  full Playwright run in Edge 95 passed (the corrupt-session autosave test
+  failed once in the full run, a known race of plan 1, and passed twice alone).

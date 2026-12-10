@@ -21,7 +21,11 @@
   const uid = $props.id();
   const record = $derived(session.selected);
   const designUsable = $derived(record !== null && isNucleotide(record));
-  const unusableText = "Primer design needs a record that is determined to be DNA or RNA.";
+  const unusableText = $derived(
+    record === null
+      ? "Primer design needs a sequence. Load one with “Load sequence”. Single Primer Analysis works without one."
+      : "Primer design needs a record that is determined to be DNA or RNA.",
+  );
   const settingsNote = "Settings changed since the last run. Run again to apply them.";
 
   let defaults: PrimerDefaults | null = $state.raw(null);
