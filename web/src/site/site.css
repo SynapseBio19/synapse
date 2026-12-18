@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The shell of the public pages. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { line-height: 1.6; font-size: var(--text-base); overflow-wrap: anywhere; }
+a { color: var(--cyan); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+h1, h2, h3 { line-height: 1.2; }
+h1 { font-size: var(--text-xl); }
+
+.skip-link { position: absolute; left: var(--space-2); top: -4rem; background: var(--panel2); color: var(--text); padding: var(--space-2) var(--space-4); border: 1px solid var(--cyan); z-index: 10; }
+.skip-link:focus { top: var(--space-2); }
+
+.site-header { background: var(--panel); border-bottom: 1px solid var(--line); }
+.header-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); max-width: var(--page-width); margin: 0 auto; padding: var(--space-3) var(--space-4); }
+.brand { color: var(--text); font-weight: 700; letter-spacing: 0.08em; text-decoration: none; text-transform: uppercase; }
+.nav-menu { margin-left: auto; }
+.nav-menu summary { cursor: pointer; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: 0.375rem; }
+.nav-menu ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.nav-menu a { display: block; padding: var(--space-2) var(--space-3); color: var(--text); text-decoration: none; }
+.nav-menu a[aria-current="page"] { color: var(--cyan); }
+.nav-menu a:hover { text-decoration: underline; }
+.phone-note { max-width: var(--page-width); margin: 0 auto; padding: 0 var(--space-4) var(--space-3); color: var(--muted); }
+
+.button { display: inline-block; padding: var(--space-2) var(--space-4); border-radius: 0.375rem; background: var(--cyan); color: var(--bg); font-weight: 600; text-decoration: none; }
+.button:hover { text-decoration: underline; }
+
+main { display: block; }
+.section { padding: var(--space-8) var(--space-4); }
+.section-inner { max-width: var(--page-width); margin: 0 auto; }
+.section-inner p { max-width: var(--measure); }
+
+.site-footer { border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); }
+.footer-inner { max-width: var(--page-width); margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.footer-inner ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); list-style: none; margin: 0 0 var(--space-4); padding: 0; }
+.footer-inner p { margin: 0; }
+
+/* Wide screens: the menu is always open and needs no button. */
+@media (min-width: 880px) {
+  .nav-menu ul { display: flex; gap: var(--space-2); margin: 0; }
+  @supports selector(::details-content) {
+    .nav-menu summary { display: none; }
+    .nav-menu::details-content { content-visibility: visible; display: block; }
+  }
+  h1 { font-size: var(--text-2xl); }
+}
+
+/* The computer/phone rule: the same as `isComputer` in app/device/gate.ts (width >= 700, height >= 480, fine pointer). */
+.phone-only { display: none; }
+@media (max-width: 699px), (max-height: 479px), not (any-pointer: fine) {
+  .computer-only { display: none !important; }
+  .phone-only { display: block; }
+}

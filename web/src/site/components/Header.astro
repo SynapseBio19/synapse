@@ -1,0 +1,33 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { SITE } from "../content/site";
+
+interface Props {
+  path: string;
+}
+const { path } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="header-row">
+    <a class="brand" href="/" aria-label="Synapse, home">Synapse</a>
+    <details class="nav-menu">
+      <summary>Menu</summary>
+      <nav aria-label="Main">
+        <ul>
+          {
+            SITE.nav.map((item) => (
+              <li class={item.computerOnly ? "computer-only" : undefined}>
+                <a href={item.href} aria-current={path === item.href ? "page" : undefined}>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </details>
+    <a class="button computer-only" href="/app">Open the app</a>
+  </div>
+  <p class="phone-only phone-note">The app runs in a browser on a computer.</p>
+</header>

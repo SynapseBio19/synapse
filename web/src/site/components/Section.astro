@@ -1,0 +1,13 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+interface Props {
+  id?: string;
+  /** Accessible name of the section when it has a heading with this id. */
+  labelledby?: string;
+}
+const { id, labelledby } = Astro.props;
+---
+
+<section class="section" id={id} aria-labelledby={labelledby}>
+  <div class="section-inner"><slot /></div>
+</section>

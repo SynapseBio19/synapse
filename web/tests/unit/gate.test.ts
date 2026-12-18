@@ -15,7 +15,20 @@ describe("isComputer", () => {
   it("rejects 800x600 without a fine pointer", () => {
     expect(isComputer({ width: 800, height: 600, anyFinePointer: false })).toBe(false);
   });
-  it("rejects a small window even with a fine pointer", () => {
-    expect(isComputer({ width: 1200, height: 600, anyFinePointer: true })).toBe(false);
+  it("accepts 1200x600 with a fine pointer", () => {
+    expect(isComputer({ width: 1200, height: 600, anyFinePointer: true })).toBe(true);
+  });
+  it("accepts a 1366x768 laptop whose window leaves 650 px of inner height", () => {
+    expect(isComputer({ width: 1366, height: 650, anyFinePointer: true })).toBe(true);
+  });
+  it("accepts 1280x590 with a fine pointer", () => {
+    expect(isComputer({ width: 1280, height: 590, anyFinePointer: true })).toBe(true);
+  });
+  it("rejects a phone in landscape (844x390), with or without a fine pointer", () => {
+    expect(isComputer({ width: 844, height: 390, anyFinePointer: false })).toBe(false);
+    expect(isComputer({ width: 844, height: 390, anyFinePointer: true })).toBe(false);
+  });
+  it("rejects a window narrower than 700 px even with a fine pointer", () => {
+    expect(isComputer({ width: 699, height: 900, anyFinePointer: true })).toBe(false);
   });
 });

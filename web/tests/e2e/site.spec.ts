@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const PAGES = ["/", "/features/", "/validation/", "/docs/", "/download/", "/about/", "/impressum/", "/privacy/", "/404.html"];
+const NAV = ["Features", "Validation", "Documentation", "Download", "About"];
+
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const TABLET = { viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true };
+const PHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
+
+for (const [name, options] of [["1440x900", DESKTOP], ["768x1024 touch", TABLET], ["360x740 touch", PHONE]] as const) {
+  test.describe(`landing page at ${name}`, () => {
+    test.use(options);
+
+    test("has no horizontal scroll", async ({ page }) => {
+      await page.goto("/");
+      const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+      expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+    });
+
+    test("shows 'Open the app' only on a computer", async ({ page }) => {
+      await page.goto("/");
+      const open = page.getByRole("link", { name: "Open the app" });
+      const download = page.getByRole("link", { name: "Download", exact: true });
+      const note = page.getByText("The app runs in a browser on a computer.");
+      if (name === "1440x900") {
+        await expect(open).toBeVisible();
+        await expect(download).toBeVisible();
+        await expect(note).toBeHidden();
+      } else {
+        await expect(open).toBeHidden();
+        await expect(download).toBeHidden();
+        await expect(note).toBeVisible();
+      }
+    });
+  });
+}
+
+test.describe("the menu", () => {
+  test.use(PHONE);
+  test("opens with the keyboard and its links are then visible", async ({ page }) => {
+    await page.goto("/");
+    const features = page.getByRole("link", { name: "Features", exact: true });
+    await expect(features).toBeHidden();
+    await page.getByText("Menu", { exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(features).toBeVisible();
+    await expect(page.getByRole("link", { name: "About", exact: true })).toBeVisible();
+  });
+});
+
+test.describe("the menu on a wide screen", () => {
+  test.use(DESKTOP);
+  test("is always open and has no button", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Menu", { exact: true })).toBeHidden();
+    for (const label of NAV) await expect(page.getByRole("link", { name: label, exact: true })).toBeVisible();
+  });
+});
+
+test.describe("the computer/phone rule in CSS", () => {
+  // Same rule as isComputer in app/device/gate.ts: width >= 700, height >= 480, a fine pointer.
+  for (const [width, height, shown] of [[1280, 590, true], [1366, 650, true], [699, 900, false], [844, 390, false]] as const) {
+    test(`${width}x${height} with a mouse: 'Open the app' ${shown ? "shown" : "hidden"}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      const open = page.getByRole("link", { name: "Open the app" });
+      if (shown) await expect(open).toBeVisible();
+      else await expect(open).toBeHidden();
+      expect(await page.evaluate(() => matchMedia("(max-width: 699px), (max-height: 479px), not (any-pointer: fine)").matches)).toBe(!shown);
+    });
+  }
+});
+
+test.describe("content pages", () => {
+  test.use(DESKTOP);
+  for (const path of PAGES) {
+    test(`${path} requests only its own origin and never the engine`, async ({ page, baseURL }) => {
+      const urls: string[] = [];
+      page.on("request", (request) => urls.push(request.url()));
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      const origin = new URL(baseURL!).origin;
+      expect(urls.filter((url) => !url.startsWith(origin) && !url.startsWith("data:"))).toEqual([]);
+      expect(urls.filter((url) => url.includes("/app/engine/"))).toEqual([]);
+    });
+
+    test(`${path} has no axe violation at 1440x900`, async ({ page }) => {
+      await page.goto(path);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+  }
+});
+
+test.describe("content pages on a phone", () => {
+  test.use(PHONE);
+  for (const path of PAGES) {
+    test(`${path} has no axe violation at 360x740`, async ({ page }) => {
+      await page.goto(path);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+  }
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ ...DESKTOP, javaScriptEnabled: false });
+  for (const label of NAV) {
+    test(`the '${label}' link works`, async ({ page }) => {
+      await page.goto("/");
+      await page.getByRole("link", { name: label, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: label })).toBeVisible();
+    });
+  }
+});
+
+test.describe("the app is unchanged", () => {
+  test("/app and /app?test=1 still render the app root", async ({ page }) => {
+    await page.goto("/app");
+    await expect(page.locator('[data-testid="app-root"]')).toBeVisible();
+    await page.goto("/app?test=1");
+    await expect(page.locator('[data-testid="app-root"]')).toBeVisible();
+  });
+});

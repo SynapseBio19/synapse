@@ -1,17 +1,14 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import "../styles/tokens.css";
+import SiteLayout from "../site/SiteLayout.astro";
+import Section from "../site/components/Section.astro";
+import { PAGE_STUB } from "../site/owner-input";
+import { SITE } from "../site/content/site";
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SYNAPSE</title>
-  </head>
-  <body>
-    <main>
-      <h1>SYNAPSE</h1>
-    </main>
-  </body>
-</html>
+<SiteLayout title={SITE.name} description="Synapse is open-source software for analyzing and designing DNA, RNA and protein sequences, in your browser or on your computer." path="/">
+  <Section>
+    <h1>SYNAPSE</h1>
+    <p>{PAGE_STUB}</p>
+  </Section>
+</SiteLayout>
