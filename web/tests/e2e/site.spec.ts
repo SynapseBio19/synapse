@@ -61,7 +61,7 @@ test.describe("the menu on a wide screen", () => {
 
 test.describe("the computer/phone rule in CSS", () => {
   // Same rule as isComputer in app/device/gate.ts: width >= 700, height >= 480, a fine pointer.
-  for (const [width, height, shown] of [[1280, 590, true], [1366, 650, true], [699, 900, false], [844, 390, false]] as const) {
+  for (const [width, height, shown] of [[1280, 590, true], [1366, 650, true], [700, 480, true], [700, 479, false], [699, 900, false], [844, 390, false]] as const) {
     test(`${width}x${height} with a mouse: 'Open the app' ${shown ? "shown" : "hidden"}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/");
@@ -101,6 +101,28 @@ test.describe("content pages on a phone", () => {
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
   }
+});
+
+test.describe("the phone menu", () => {
+  test.use(PHONE);
+  for (const path of PAGES) {
+    test(`${path} has no axe violation with the menu open`, async ({ page }) => {
+      await page.goto(path);
+      await page.getByText("Menu", { exact: true }).click();
+      await expect(page.getByRole("link", { name: "Features", exact: true })).toBeVisible();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+  }
+});
+
+test.describe("without JavaScript on a phone", () => {
+  test.use({ ...PHONE, javaScriptEnabled: false });
+  test("the menu opens and a link works", async ({ page }) => {
+    await page.goto("/");
+    await page.getByText("Menu", { exact: true }).click();
+    await page.getByRole("link", { name: "About", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+  });
 });
 
 test.describe("without JavaScript", () => {

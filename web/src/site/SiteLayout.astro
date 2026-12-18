@@ -13,8 +13,10 @@ interface Props {
   /** Path of the page with its trailing slash, e.g. "/features/"; the canonical URL is SITE_URL + path. */
   path: string;
   ogImage?: string;
+  /** Ask search engines to leave the page out (the 404 page). */
+  noindex?: boolean;
 }
-const { title, description, path, ogImage } = Astro.props;
+const { title, description, path, ogImage, noindex } = Astro.props;
 const fullTitle = path === "/" ? `${SITE.name} — ${SITE.slogan}` : `${title} · ${SITE.name}`;
 const url = `${SITE_URL}${path}`;
 ---
@@ -25,6 +27,7 @@ const url = `${SITE_URL}${path}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={url} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE.name} />

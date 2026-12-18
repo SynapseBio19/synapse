@@ -28,6 +28,10 @@ describe("isComputer", () => {
     expect(isComputer({ width: 844, height: 390, anyFinePointer: false })).toBe(false);
     expect(isComputer({ width: 844, height: 390, anyFinePointer: true })).toBe(false);
   });
+  it("accepts exactly 700x480 and rejects 700x479 (fine pointer)", () => {
+    expect(isComputer({ width: 700, height: 480, anyFinePointer: true })).toBe(true);
+    expect(isComputer({ width: 700, height: 479, anyFinePointer: true })).toBe(false);
+  });
   it("rejects a window narrower than 700 px even with a fine pointer", () => {
     expect(isComputer({ width: 699, height: 900, anyFinePointer: true })).toBe(false);
   });

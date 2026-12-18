@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // `npm run test:build`: the whole public site, built once for production and checked page by page.
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
-import { buildSiteOnce, type BuiltSite } from "./buildSite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildSiteOnce, cleanupSite, type BuiltSite } from "./buildSite";
+import { attr, externalCssLoads, externalLoads, linkProblems, stylesheetPaths, tags } from "./siteChecks";
 
 let site: BuiltSite;
 beforeAll(async () => {
   site = await buildSiteOnce();
 }, 300_000);
+afterAll(() => cleanupSite());
 
 /** The pages of the site proper: every .html file outside the app (and the 404 page, which has no address of its own). */
 function contentPages(): [string, string][] {
@@ -20,8 +22,6 @@ function urlOf(path: string): string {
   return "/" + path.replace(/(^|\/)index\.html$/, "$1");
 }
 
-const attr = (tag: string, name: string): string | undefined => new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, "i").exec(tag)?.[1];
-const tags = (html: string, name: string): string[] => html.match(new RegExp(`<${name}\\b[^>]*>`, "gi")) ?? [];
 
 describe("the whole site", () => {
   it("has the expected pages", () => {
@@ -61,21 +61,9 @@ describe("the whole site", () => {
     }
   });
 
-  it("resolves every internal link and source to a file of the build", () => {
-    for (const [path, html] of site.pages) {
-      if (path.startsWith("app/")) continue;
-      const refs = [...tags(html, "a"), ...tags(html, "link"), ...tags(html, "script"), ...tags(html, "img")]
-        .flatMap((tag) => [attr(tag, "href"), attr(tag, "src")])
-        .filter((ref): ref is string => ref !== undefined);
-      for (const ref of refs) {
-        if (!ref.startsWith("/") || ref.startsWith("//")) continue;
-        const target = decodeURIComponent(ref.split("#")[0]!.split("?")[0]!);
-        const candidates = [join(site.dir, target)];
-        if (target.endsWith("/") || !/\.[a-z0-9]+$/i.test(target)) candidates.push(join(site.dir, target, "index.html"));
-        const found = candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
-        expect(found, `${path}: ${ref} does not resolve`).toBeDefined();
-      }
-    }
+  it("resolves every internal link and source, has no relative href, and every fragment is an id on its target page", () => {
+    const exists = (rel: string) => existsSync(join(site.dir, rel)) && statSync(join(site.dir, rel)).isFile();
+    expect(linkProblems({ pages: site.pages, exists })).toEqual([]);
   });
 
   it("has a 404 page that works from any depth (absolute links only)", () => {
@@ -101,13 +89,19 @@ describe("the whole site", () => {
     expect(readFile("robots.txt")).toContain("Sitemap: https://synapse-gen.com/sitemap.xml");
   });
 
-  it("loads nothing from another origin and carries no inline script", () => {
+  it("loads nothing from another origin (pages and the CSS they use)", () => {
+    const stylesheets = new Set<string>();
     for (const [path, html] of contentPages()) {
-      for (const tag of [...tags(html, "script"), ...tags(html, "link"), ...tags(html, "img"), ...tags(html, "iframe"), ...tags(html, "source"), ...tags(html, "video")]) {
-        if (attr(tag, "rel") === "canonical") continue;
-        const ref = attr(tag, "src") ?? attr(tag, "href");
-        if (ref) expect(ref, `${path}: ${tag}`).not.toMatch(/^(https?:)?\/\//);
-      }
+      expect(externalLoads(html), path).toEqual([]);
+      for (const href of stylesheetPaths(html)) stylesheets.add(href);
+    }
+    // Astro inlines small stylesheets as <style> (covered by externalLoads) and links larger ones; the site's CSS must be one of the two.
+    expect(contentPages().every(([, html]) => /<style\b/.test(html) || stylesheetPaths(html).length > 0)).toBe(true);
+    for (const href of stylesheets) expect(externalCssLoads(readFile(href.replace(/^\//, ""))), href).toEqual([]);
+  });
+
+  it("carries no inline script and no inline event handler", () => {
+    for (const [path, html] of contentPages()) {
       // Any <script> element with a body (or without src) is an inline script; the hero module (Task 8) will be the one exception.
       for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
         expect(attr(`<script ${match[1]}>`, "src"), `${path}: inline script`).toBeDefined();
@@ -122,7 +116,68 @@ describe("the whole site", () => {
   });
 });
 
-import { readFileSync } from "node:fs";
 function readFile(name: string): string {
   return readFileSync(join(site.dir, name), "utf-8");
 }
+
+describe("the shell's own details", () => {
+  it("prints the version of pyproject.toml in every footer", () => {
+    const version = /^version = "(.+)"$/m.exec(readFileSync("../pyproject.toml", "utf-8"))![1];
+    for (const [path, html] of contentPages()) {
+      expect(/<footer[\s\S]*<\/footer>/.exec(html)?.[0], path).toContain(`<p>Synapse ${version}</p>`);
+    }
+  });
+
+  it("marks only the 404 page noindex", () => {
+    for (const [path, html] of contentPages()) {
+      const noindex = tags(html, "meta").some((m) => attr(m, "name") === "robots" && attr(m, "content") === "noindex");
+      expect(noindex, path).toBe(path === "404.html");
+    }
+  });
+});
+
+describe("the checks can fail (small inputs of their own)", () => {
+  const external = (html: string) => externalLoads(`<html><head>${html}</head><body></body></html>`);
+  it("finds every kind of load from another origin", () => {
+    expect(external('<script src="https://x.test/a.js"></script>')).toHaveLength(1);
+    expect(external('<link rel="stylesheet" href="//x.test/a.css">')).toHaveLength(1);
+    expect(external('<img src="http://x.test/a.png">')).toHaveLength(1);
+    expect(external('<img src="/a.png" srcset="/a.png 1x, https://x.test/b.png 2x">')).toHaveLength(1);
+    expect(external('<video poster="https://x.test/p.jpg"></video>')).toHaveLength(1);
+    expect(external('<embed src="https://x.test/e">')).toHaveLength(1);
+    expect(external('<object data="https://x.test/o"></object>')).toHaveLength(1);
+    expect(external('<iframe src="https://x.test/"></iframe>')).toHaveLength(1);
+    expect(external('<form action="https://x.test/post"></form>')).toHaveLength(1);
+    expect(external('<meta http-equiv="refresh" content="0; url=https://x.test/">')).toHaveLength(1);
+    expect(external("<style>@import 'https://x.test/a.css'; a{background:url(https://x.test/b.png)}</style>")).toHaveLength(2);
+    expect(external('<p style="background: url(\'//x.test/b.png\')"></p>')).toHaveLength(1);
+  });
+  it("allows links to other sites, canonical, og:url and local loads", () => {
+    expect(external('<link rel="canonical" href="https://synapse-gen.com/">')).toEqual([]);
+    expect(external('<meta property="og:url" content="https://synapse-gen.com/">')).toEqual([]);
+    expect(externalLoads('<a href="https://github.com/x">x</a><img src="/a.png" srcset="/a.png 1x"><form action="/x"></form>')).toEqual([]);
+    expect(externalCssLoads("a{background:url(/a.png)} b{background:url(data:image/png;base64,AAAA)}")).toEqual([]);
+  });
+  it("finds url() and @import to another origin in CSS", () => {
+    expect(externalCssLoads('@import "https://x.test/a.css"; a{background:url("https://x.test/b.png")}')).toHaveLength(2);
+  });
+
+  const page = (html: string) => `<html><body>${html}</body></html>`;
+  const env = (pages: Record<string, string>) => {
+    const map = new Map(Object.entries(pages));
+    return { pages: map, exists: (rel: string) => map.has(rel) };
+  };
+  it("fails on a relative href, a missing target and a missing fragment", () => {
+    expect(linkProblems(env({ "index.html": page('<a href="x/">x</a>') }))).toHaveLength(1);
+    expect(linkProblems(env({ "index.html": page('<a href="/gone/">x</a>') }))).toHaveLength(1);
+    expect(linkProblems(env({ "index.html": page('<a href="/a/#nope">x</a>'), "a/index.html": page('<h2 id="yes">y</h2>') }))).toHaveLength(1);
+    expect(linkProblems(env({ "index.html": page('<a href="#nope">x</a>') }))).toHaveLength(1);
+  });
+  it("accepts a good link, a present fragment, other sites and the app's own links", () => {
+    expect(linkProblems(env({
+      "index.html": page('<a href="/a/#yes">x</a><a href="#top" id="top">t</a><a href="https://github.com/x">g</a><a href="mailto:a@b.c">m</a>'),
+      "a/index.html": page('<h2 id="yes">y</h2>'),
+    }))).toEqual([]);
+    expect(linkProblems(env({ "index.html": page('<a href="/app#module">x</a>'), "app/index.html": page("") }))).toEqual([]);
+  });
+});

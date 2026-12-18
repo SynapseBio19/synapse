@@ -36,7 +36,7 @@ const REPOSITORY = "https://github.com/SynapseBio19/synapse";
 export const SITE: SiteInfo = {
   name: "Synapse",
   slogan: OWNER_INPUT("hero slogan"),
-  subline: OWNER_INPUT("hero subline"),
+  subline: "Analyze DNA, RNA and protein sequences in one transparent workflow, in your browser.",
   repository: REPOSITORY,
   licenseUrl: `${REPOSITORY}/blob/main/LICENSE`,
   version: readVersion(),

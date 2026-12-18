@@ -22,12 +22,20 @@ function files(dir: string): string[] {
 }
 
 let cached: Promise<BuiltSite> | undefined;
+let builtDir: string | undefined;
+
+/** Removes the temp build folder; call it from afterAll. */
+export function cleanupSite(): void {
+  if (builtDir) rmSync(builtDir, { recursive: true, force: true });
+  builtDir = undefined;
+  cached = undefined;
+}
 
 /** Builds the production site (no PUBLIC_SYNAPSE_TEST* variables) into a temp directory, once. */
 export function buildSiteOnce(): Promise<BuiltSite> {
   cached ??= (async () => {
     const dir = mkdtempSync(join(tmpdir(), "synapse-site-"));
-    process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+    builtDir = dir;
     // vitest sets NODE_ENV=test, which would make the build a development build.
     const env: Record<string, string | undefined> = { ...process.env, NODE_ENV: "production", ASTRO_TELEMETRY_DISABLED: "1" };
     for (const name of Object.keys(env)) if (name.startsWith("PUBLIC_SYNAPSE_TEST")) delete env[name];
