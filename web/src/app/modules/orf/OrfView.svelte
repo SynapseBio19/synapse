@@ -197,7 +197,7 @@
       <KpiCard label="Topology" value={data.parameters.topology} />
     </div>
     {#if circular}
-      <Notice level="note" text="Circular sequence: ORFs across the origin are included; partial ORFs are not reported." />
+      <Notice level="note" text="Circular sequence: ORFs across the origin are included. It has no ends, so there are no partial ORFs." />
     {/if}
 
     <section class="card">

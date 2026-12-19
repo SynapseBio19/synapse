@@ -3683,3 +3683,19 @@ pushed; CI has not seen it. **No scientific result and no default changed**
 - No engine change; the lookups themselves are unchanged. Evidence: a new
   test in `web/tests/unit/literatureView.test.ts` and in
   `web/tests/unit/blastView.test.ts`, both failing before the change.
+
+## Web app: Method & limits wraps long values; the circular ORF note (2026-12-19)
+
+- Found while taking the website's screenshots: in the "Method & limits" box
+  a long parameter value (a list of enzymes, the primer settings as JSON)
+  ran past the right edge of the box and was cut off. Values now wrap inside
+  the box at every width; the parameter names are unchanged.
+- The note of the ORFs page for circular sequences said "partial ORFs are
+  not reported" while "Include partial ORFs" was ticked, which read as a
+  contradiction. The engine drops partial ORFs for circular sequences
+  (`analyses/_orf/finder.py`, `topology="circular"`), so the note now says
+  "Circular sequence: ORFs across the origin are included. It has no ends,
+  so there are no partial ORFs." The engine's own limitation text is
+  unchanged.
+- No engine change. Evidence: a new test in `web/tests/e2e/restriction.spec.ts`
+  (failing before the fix); `web/tests/e2e/orf.spec.ts` checks the new note.

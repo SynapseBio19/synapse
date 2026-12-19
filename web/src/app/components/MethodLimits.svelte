@@ -101,8 +101,12 @@
   summary { cursor: pointer; color: var(--cyan); }
   summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   h4 { font-size: 13px; margin: 12px 0 4px; color: var(--text); }
-  table { border-collapse: collapse; font-size: 13px; }
+  .method { min-width: 0; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
   th, td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); font-weight: normal; }
+  /* Long values (a list of enzymes, a JSON config) wrap inside the box; the names stay in one piece where they fit. */
+  td { overflow-wrap: anywhere; }
+  th[scope="row"] { overflow-wrap: break-word; }
   thead th { color: var(--muted); }
   ul { margin: 0; padding-left: 18px; color: var(--muted); }
   .muted { color: var(--muted); margin: 0; }

@@ -25,6 +25,18 @@ async function openRestriction(page: Page) {
   return main;
 }
 
+// Nothing in the Method & limits box (the enzymes list is a long value) may reach past the box's right edge.
+async function methodBoxHoldsItsContent(page: Page, width?: number) {
+  if (width) await page.setViewportSize({ width, height: 900 });
+  const box = page.locator("main details.method").first();
+  await expect(box).toBeVisible();
+  const overflow = await box.evaluate((el) => {
+    const edge = el.getBoundingClientRect().right;
+    return [...el.querySelectorAll("*")].filter((child) => child.getBoundingClientRect().right > edge + 0.5).map((child) => child.tagName + ":" + (child.textContent ?? "").slice(0, 30));
+  });
+  expect(overflow).toEqual([]);
+}
+
 async function axe(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
@@ -142,4 +154,18 @@ test("an RNA record is refused with the engine's message", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: FIXTURE.rna_error })).toBeVisible({ timeout: 60_000 });
   await expect(main.getByRole("button", { name: "Run again" })).toBeVisible();
   await axe(page);
+});
+
+test("the Method & limits box wraps the long list of enzymes inside itself at 1440 and 1000 px", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPuc19(page);
+  const main = await openRestriction(page);
+  const form = main.getByRole("form", { name: "Restriction settings" });
+  await form.getByLabel("Enzymes", { exact: true }).fill("EcoRI,HindIII,BamHI");
+  await form.getByRole("button", { name: "Run analysis" }).click();
+  await expect(main.getByTestId("restriction-source")).toContainText("Enzymes: EcoRI, HindIII, BamHI", { timeout: 120_000 });
+  await expect(main.locator("details.method").first().getByText("enzymes")).toBeVisible();
+  await methodBoxHoldsItsContent(page);
+  await methodBoxHoldsItsContent(page, 1000);
 });

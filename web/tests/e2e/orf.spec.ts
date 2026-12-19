@@ -30,7 +30,7 @@ test("tutorial step 2: pUC19 with genetic code 11 — KPIs, table, origin, selec
   await expect(kpi(main, "Genetic code")).toHaveText("11");
   await expect(kpi(main, "GC content")).toHaveText("50.63 %");
   await expect(kpi(main, "Topology")).toHaveText("circular");
-  await expect(main.getByText("Circular sequence: ORFs across the origin are included; partial ORFs are not reported.")).toBeVisible();
+  await expect(main.getByText("Circular sequence: ORFs across the origin are included. It has no ends, so there are no partial ORFs.")).toBeVisible();
 
   const table = main.getByRole("table", { name: "Detected ORFs" });
   const rows = table.locator("tbody tr");
