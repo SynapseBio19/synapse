@@ -261,3 +261,19 @@ test.describe("Features, Validation, Download and About on a computer", () => {
     await expect(page.locator("#cite")).toContainText("@software{synapse,");
   });
 });
+
+test.describe("the claims table where the layout switches (860 px)", () => {
+  for (const width of [900, 859, 860]) {
+    test(`/validation/ has no horizontal scroll at ${width} px and keeps each caveat beside its number`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/validation/");
+      const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+      expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+      const caveat = page.getByText("4,294 single-segment CDS");
+      await expect(caveat).toBeVisible();
+      await expect(page.locator("tr", { has: caveat }).getByText("4,250 of 4,250")).toBeVisible();
+      // No cell is wider than the table.
+      expect(await page.locator("table.claims").first().evaluate((t) => t.scrollWidth <= t.clientWidth + 1)).toBe(true);
+    });
+  }
+});

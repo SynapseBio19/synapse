@@ -12,6 +12,8 @@ export interface Caveat {
   text: string;
   source: ClaimSource;
   quote: string;
+  /** More sentences of the same source that the text also states (each is found and its numbers are counted). */
+  extraQuotes?: string[];
 }
 
 export interface Claim {
@@ -144,20 +146,26 @@ export const NOT_VALIDATED = "Synapse is research and teaching software and is n
 export const sourceUrl = (source: ClaimSource): string => `https://github.com/SynapseBio19/synapse/blob/main/${source}`;
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Genome scale (docs/BENCHMARKS.md section 1): the current code on the whole E. coli K-12 genome, run by the terminal
-// version's engine. Stored and tested like the claims above. Only the "After (Phase 10)" column and the peak memory are
-// used; the former times of the table are not repeated.
+// Run times (docs/BENCHMARKS.md section 1): the current code on the E. coli K-12 genome or, where the row says so, on a
+// part of it, run by the terminal version's engine. Stored and tested like the claims above. Only the "After (Phase 10)"
+// column and the peak memory are used; the former times of the table are not repeated.
 
-const MACHINE_CAVEAT: Caveat = {
-  text: "Measured on one machine (Intel Core Ultra 7 255HX, 15.4 GB of memory, Windows 11) with native CPython 3.14.6, as the terminal version runs. These are not browser times.",
+const VARIATION = "Wall times vary by a few percent between runs.";
+const MACHINE_TEXT =
+  "Measured on one machine (Intel Core Ultra 7 255HX, 15.4 GB of memory, Windows 11) with CPython 3.14.6, as the terminal version runs. These are not browser times.";
+const MACHINE_QUOTE = "| CPU | Intel Core Ultra 7 255HX (20 logical processors) | | Memory | 15.4 GB | | System | Windows 11 (10.0.26200), CPython 3.14.6 |";
+
+const caveat = (extraText: string, ...extraQuotes: string[]): Caveat => ({
+  text: `${MACHINE_TEXT} ${VARIATION}${extraText ? ` ${extraText}` : ""}`,
   source: "docs/BENCHMARKS.md",
-  quote: "| CPU | Intel Core Ultra 7 255HX (20 logical processors) | | Memory | 15.4 GB | | System | Windows 11 (10.0.26200), CPython 3.14.6 |",
-};
+  quote: MACHINE_QUOTE,
+  extraQuotes: [VARIATION, ...extraQuotes],
+});
 
-const row = (label: string, value: string, quote: string): Claim => ({ label, value, source: "docs/BENCHMARKS.md", quote, caveat: MACHINE_CAVEAT });
+const row = (label: string, value: string, quote: string, extra: Caveat = caveat("")): Claim => ({ label, value, source: "docs/BENCHMARKS.md", quote, caveat: extra });
 
 export const GENOME_SCALE: Claim[] = [
-  row("Load FASTA: the 4.6 Mb record", "0.3 s, 42 MB peak memory", "| Load FASTA | 4.6 Mb record | 0.3 s | 0.3 s | 42 MB |"),
+  row("Load FASTA: the genome record (4.6 Mb)", "0.3 s, 42 MB peak memory", "| Load FASTA | 4.6 Mb record | 0.3 s | 0.3 s | 42 MB |"),
   row(
     "Sequence overview of the whole genome (defaults: 100-nt profiles, step 1)",
     "41 s, 0.64 GB peak memory",
@@ -177,17 +185,42 @@ export const GENOME_SCALE: Claim[] = [
     "RNA analysis of the whole genome as one transcript",
     "137 s, 2.1 GB peak memory",
     "| RNA analysis | whole genome as one transcript | > 600 s (time limit) | 137 s | 2.1 GB |",
+    caveat("The RNA module is meant for transcripts; for a genome, analyze the ORFs.", "The RNA module is meant for transcripts; for a genome, analyze the ORFs."),
   ),
   row(
     "Restriction digest of the whole genome (all 22 enzymes, 119,067 cuts, 93,240 fragments)",
     "5.9 s, 0.48 GB peak memory",
     "| Restriction digest | all 22 enzymes, 119,067 cuts, 93,240 fragments | > 900 s (time limit) | 5.9 s | 0.48 GB |",
   ),
-  row("Primer design for the target 2,000,001-2,000,600", "1.7 s, 65 MB peak memory", "| Primer design | target 2,000,001-2,000,600 | 1.6 s | 1.7 s | 65 MB |"),
-  row("Protein analysis of thrA (2,463 nt)", "0.27 s, 42 MB peak memory", "| Protein analysis | thrA (2,463 nt) | 0.35 s | 0.27 s | 42 MB |"),
   row(
-    "Sequence comparison of 2 Mb against 2 Mb with one SNP",
+    "Primer design for one target region of the genome (positions 2,000,001-2,000,600)",
+    "1.7 s, 65 MB peak memory",
+    "| Primer design | target 2,000,001-2,000,600 | 1.6 s | 1.7 s | 65 MB |",
+  ),
+  row("Protein analysis of one gene, thrA (2,463 nt)", "0.27 s, 42 MB peak memory", "| Protein analysis | thrA (2,463 nt) | 0.35 s | 0.27 s | 42 MB |"),
+  row(
+    "Sequence comparison of two 2-Mb sequences that differ by one SNP",
     "73 s, 0.45 GB peak memory",
     "| Sequence comparison | 2 Mb against 2 Mb with one SNP | 84 s | 73 s (unchanged code; run-to-run variation) | 0.45 GB |",
+    caveat("The module recommends at most 2,000 nt.", "The module recommends at most 2,000 nt."),
   ),
+];
+
+/**
+ * The one browser measurement of docs/BENCHMARKS.md, for the restriction digest only. Nothing is claimed for other
+ * analyses in the browser. The like-for-like terminal time is the one of the same section (25 s), not the 5.9 s of the
+ * table above, which belongs to a different measurement.
+ */
+export const BROWSER_MEASUREMENT: Claim[] = [
+  {
+    label: "Restriction digest of the whole genome in the browser (Edge)",
+    value: "37 s",
+    source: "docs/BENCHMARKS.md",
+    quote: "In the browser (Edge, `genome-scale.spec.ts`) the analysis takes 37 s on the genome",
+    caveat: {
+      text: "This is the restriction digest only, measured by the project's browser test; nothing is claimed for other analyses. For the same digest the terminal version took 25 s in the measurement of the same section.",
+      source: "docs/BENCHMARKS.md",
+      quote: "| 4.64 Mb genome, linear (119,067 sites) | did not finish within 15 minutes | 25 s | not comparable |",
+    },
+  },
 ];

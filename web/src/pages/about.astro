@@ -3,6 +3,7 @@
 import SiteLayout from "../site/SiteLayout.astro";
 import Section from "../site/components/Section.astro";
 import { SITE } from "../site/content/site";
+import { WEB_APP_SENTENCE } from "../site/content/install";
 import { bibtex, citationText, loadCitation } from "../site/content/citation";
 
 const citation = loadCitation();
@@ -18,12 +19,13 @@ const author = citation.authors.map((a) => `${a.given} ${a.family}`).join(", ");
     <div class="page-head">
       <h1>About</h1>
       <p>{citation.abstract}</p>
+      <p>{WEB_APP_SENTENCE.text}</p>
     </div>
 
     <dl class="facts">
       <div><dt>Author</dt><dd>{author}</dd></div>
       <div><dt>Version</dt><dd>{SITE.version}</dd></div>
-      <div><dt>Licence</dt><dd><a href={SITE.licenseUrl}>GNU AGPL-3.0-or-later</a></dd></div>
+      <div><dt>License</dt><dd><a href={SITE.licenseUrl}>GNU AGPL-3.0-or-later</a></dd></div>
       <div><dt>Source code</dt><dd><a href={SITE.repository}>GitHub repository</a></dd></div>
     </dl>
   </Section>

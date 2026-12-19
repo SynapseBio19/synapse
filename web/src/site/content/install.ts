@@ -28,3 +28,10 @@ export const INSTALL_REQUIREMENT: Quoted = {
   quotes: ["Python 3.10 or newer", "The analyses themselves use only the Python standard library."],
   source: "docs/USER_GUIDE.md",
 };
+
+/** Shown beside the CITATION.cff abstract, which describes only the terminal and Python side. */
+export const WEB_APP_SENTENCE: Quoted = {
+  text: "Synapse also runs as a web app in the browser, with its analyses running on your own computer.",
+  quotes: ["The web version opens in a browser at synapse-gen.com/app.", "Its analyses run in the page, on your own computer"],
+  source: "docs/USER_GUIDE.md",
+};

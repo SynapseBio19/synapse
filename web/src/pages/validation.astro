@@ -3,12 +3,12 @@
 import SiteLayout from "../site/SiteLayout.astro";
 import Section from "../site/components/Section.astro";
 import ClaimTable from "../site/components/ClaimTable.astro";
-import { GENOME_SCALE, NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation";
+import { BROWSER_MEASUREMENT, GENOME_SCALE, NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation";
 ---
 
 <SiteLayout
   title="Validation"
-  description="How Synapse's results compare with established tools and curated data, how long whole-genome analyses take, and what has not been validated, each number with its limit."
+  description="How Synapse's results compare with established tools and curated data, how long analyses of a bacterial genome take, and what has not been validated, each number with its limit."
   path="/validation/"
 >
   <Section>
@@ -28,13 +28,16 @@ import { GENOME_SCALE, NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/cont
     </p>
     <ClaimTable claims={VALIDATION} caption="Agreement of Synapse with reference tools and curated data" first="Comparison" second="Result" />
 
-    <h2 id="genome-scale">Run times on a whole genome</h2>
+    <h2 id="genome-scale">Run times on a bacterial genome and parts of it</h2>
     <p class="section-intro">
-      The whole <em>Escherichia coli</em> K-12 genome analyzed in one go, with native CPython on the machine named in{" "}
-      <a href={sourceUrl("docs/BENCHMARKS.md")} rel="noopener">docs/BENCHMARKS.md</a>, as the terminal version runs it. Run times in
-      the browser version are slower and are not benchmarks: the browser runs the same analyses on your own computer, so how long they
-      take depends on it.
+      Analyses of the <em>Escherichia coli</em> K-12 genome or, where the row says so, of a part of it: one gene, one target region
+      or two 2-Mb sequences. The times are from the terminal version, run with CPython 3.14.6 on the machine named in{" "}
+      <a href={sourceUrl("docs/BENCHMARKS.md")} rel="noopener">docs/BENCHMARKS.md</a>. They are not browser times.
     </p>
-    <ClaimTable claims={GENOME_SCALE} caption="Run time and peak memory of whole-genome analyses with native CPython" first="Analysis and setting" second="Time and peak memory" />
+    <ClaimTable claims={GENOME_SCALE} caption="Run time and peak memory of analyses of a bacterial genome and of parts of it, with CPython 3.14.6" first="Analysis and setting" second="Time and peak memory" />
+
+    <h2 id="browser">One measurement in the browser</h2>
+    <p class="section-intro">The documentation reports one browser measurement, for the restriction digest. Nothing is claimed for other analyses.</p>
+    <ClaimTable claims={BROWSER_MEASUREMENT} caption="The one run time measured in the browser" first="Analysis and setting" second="Time" />
   </Section>
 </SiteLayout>

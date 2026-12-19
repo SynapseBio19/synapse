@@ -5,13 +5,13 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildSiteOnce, cleanupSite, type BuiltSite } from "./buildSite";
-import { NOT_VALIDATED, GENOME_SCALE, VALIDATION } from "../../src/site/content/validation";
-import { INSTALL_COMMANDS, INSTALL_REQUIREMENT, INSTALL_START } from "../../src/site/content/install";
+import { NOT_VALIDATED, BROWSER_MEASUREMENT, GENOME_SCALE, VALIDATION } from "../../src/site/content/validation";
+import { INSTALL_COMMANDS, INSTALL_REQUIREMENT, INSTALL_START, WEB_APP_SENTENCE } from "../../src/site/content/install";
 import { SCREENS, caption } from "../../src/site/content/screens";
 import { TERMINAL_ONLY, TOOLS } from "../../src/site/content/tools";
 import { loadCitation } from "../../src/site/content/citation";
 import {
-  attr, bannedWordProblems, copyRuleProblems, crisprProblems, externalCssLoads, externalLoads, jpegSize, linkProblems, localBlastProblems,
+  attr, bannedWordProblems, britishSpellingProblems, copyRuleProblems, crisprProblems, externalCssLoads, externalLoads, jpegSize, linkProblems, localBlastProblems,
   manifestProblems, normalizeSpace, pageText, plannerProblems, screenImageProblems, stylesheetPaths, tags, type ScreenEntry, type ScreensEnv,
 } from "./siteChecks";
 
@@ -394,6 +394,15 @@ describe("the copy-rule checks can fail (small inputs of their own)", () => {
     expect(localBlastProblems(body("<p>BLAST on NCBI's servers.</p>"))).toEqual([]);
   });
 
+  it("fails on the British spelling licence in any form and accepts license", () => {
+    expect(britishSpellingProblems(body("<p>The licence is AGPL.</p>"))).toHaveLength(1);
+    expect(britishSpellingProblems(body("<dl><dt>Licence</dt></dl>"))).toHaveLength(1);
+    expect(britishSpellingProblems(body("<p>Both licences apply.</p>"))).toHaveLength(1);
+    expect(britishSpellingProblems(body('<a title="Licence">x</a>'))).toHaveLength(1);
+    expect(britishSpellingProblems(body("<p>The license is AGPL; a licensee may copy it.</p>"))).toEqual([]);
+    expect(copyRuleProblems(body("<p>The licence</p>"), NOT_VALIDATED)).toHaveLength(1);
+  });
+
   it("judges a mention by the card, the card class or the section around it, never by text elsewhere on the page", () => {
     const elsewhere = "<p>Coming soon. Limited. No CFD score and no genome-wide off-target search.</p>";
     // A class containing "card" makes a div a card.
@@ -593,7 +602,7 @@ describe("Features, Validation, Download and About/Cite", () => {
   describe("Validation", () => {
     const body = (): string => text("validation/index.html");
     it("shows every claim's label, value and caveat text on the page, in the table", () => {
-      for (const claim of [...VALIDATION, ...GENOME_SCALE]) {
+      for (const claim of [...VALIDATION, ...GENOME_SCALE, ...BROWSER_MEASUREMENT]) {
         expect(body(), `label of ${claim.value}`).toContain(normalizeSpace(claim.label));
         expect(body(), `value of ${claim.label}`).toContain(normalizeSpace(claim.value));
         expect(body(), `caveat of ${claim.label}`).toContain(normalizeSpace(claim.caveat.text));
@@ -608,15 +617,21 @@ describe("Features, Validation, Download and About/Cite", () => {
       }
     });
 
-    it("names the machine and native CPython for the genome-scale table, says browser times are slower and no benchmark, and carries the not-validated sentence", () => {
-      expect(body()).toContain("native CPython on the machine named in docs/BENCHMARKS.md");
-      expect(body()).toMatch(/run times in the browser version are slower/i);
+    it("says the run times are from the terminal version with CPython 3.14.6 on the named machine and not browser times, and carries the not-validated sentence", () => {
+      expect(pageText(page("validation/index.html"), { joinInline: true })).toContain("run with CPython 3.14.6 on the machine named in docs/BENCHMARKS.md. They are not browser times.");
+      expect(body()).not.toContain("native CPython");
+      expect(body()).not.toMatch(/browser version are slower|slower in the browser/i);
       expect(body()).toContain(NOT_VALIDATED);
     });
 
-    it("has two tables, each with a caption for screen readers", () => {
-      expect(page("validation/index.html").match(/<table\b/g)?.length).toBe(2);
-      expect(page("validation/index.html").match(/<caption\b/g)?.length).toBe(2);
+    it("does not call a part of the genome a whole-genome run", () => {
+      expect(body()).toContain("Run times on a bacterial genome and parts of it");
+      expect(body()).not.toMatch(/in one go|whole-genome/i);
+    });
+
+    it("has three tables, each with a caption for screen readers", () => {
+      expect(page("validation/index.html").match(/<table\b/g)?.length).toBe(3);
+      expect(page("validation/index.html").match(/<caption\b/g)?.length).toBe(3);
     });
   });
 
@@ -646,6 +661,11 @@ describe("Features, Validation, Download and About/Cite", () => {
       expect(text("about/index.html")).toContain("Ali Onur Bayraktar");
       expect(text("about/index.html")).toContain(normalizeSpace(c.abstract));
       expect(html()).toContain('href="https://github.com/SynapseBio19/synapse/blob/main/LICENSE"');
+    });
+    it("says beside the abstract that Synapse also runs as a web app, and spells License the American way", () => {
+      expect(text("about/index.html")).toContain(WEB_APP_SENTENCE.text);
+      expect(text("about/index.html")).toContain("License GNU AGPL-3.0-or-later");
+      expect(text("download/index.html")).toContain("License: GNU AGPL-3.0-or-later");
     });
     it("keeps id=cite around the citation, with the citation text and a BibTeX block", () => {
       const cite = /<section[^>]*\sid="cite"[\s\S]*?<\/section>/.exec(html())?.[0] ?? "";

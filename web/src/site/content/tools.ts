@@ -17,7 +17,7 @@ export interface Tool {
   guideAnchor: string;
   /** Does the browser app have the module? */
   webApp: boolean;
-  /** Does the terminal/desktop version have it? */
+  /** Does the terminal version have it? */
   terminal: boolean;
 }
 
@@ -33,7 +33,7 @@ export const TOOLS: Tool[] = [
   {
     id: "rna",
     name: "RNA",
-    summary: "Transcribes an ORF or the whole sequence and reports composition, codon usage, Kozak context and a hairpin screen, with energy-based folding in the desktop and terminal version.",
+    summary: "Transcribes an ORF or the whole sequence and reports composition, codon usage, Kozak context and a hairpin screen, with energy-based folding in the terminal version.",
     status: "available", guideAnchor: "rna-analysis-3", webApp: true, terminal: true,
   },
   {
@@ -63,7 +63,7 @@ export const TOOLS: Tool[] = [
   {
     id: "blast",
     name: "BLAST (NCBI)",
-    summary: "Searches NCBI's servers and shows identity, query coverage, E-value and an evidence label, with local BLAST+ databases available in the desktop and terminal version.",
+    summary: "Searches NCBI's servers and shows identity, query coverage, E-value and an evidence label, with local BLAST+ databases available in the terminal version.",
     status: "available", guideAnchor: "blast-search-9", webApp: true, terminal: true,
   },
   {

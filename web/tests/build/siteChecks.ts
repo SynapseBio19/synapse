@@ -137,7 +137,7 @@ export interface ClaimLike {
   value: string;
   source: string;
   quote: string;
-  caveat?: { text: string; source: string; quote: string };
+  caveat?: { text: string; source: string; quote: string; extraQuotes?: string[] };
 }
 
 /**
@@ -160,7 +160,9 @@ export function claimProblems(claim: ClaimLike, read: (source: string) => string
   if (text.length < 40) problems.push(`caveat text "${text}" is too short`);
   if (text.length > 450) problems.push("caveat text is longer than 450 characters (one or two plain sentences)");
   problems.push(...quoteProblems("caveat", caveat.quote, read(caveat.source)));
-  const supported = new Set([...numbersIn(normalizeSpace(caveat.quote)), ...quoteNumbers]);
+  const extra = caveat.extraQuotes ?? [];
+  for (const quote of extra) problems.push(...quoteProblems("caveat", quote, read(caveat.source)));
+  const supported = new Set([...numbersIn(normalizeSpace(caveat.quote)), ...extra.flatMap((q) => numbersIn(normalizeSpace(q))), ...quoteNumbers]);
   for (const number of numbersIn(text)) if (!supported.has(number)) problems.push(`the number ${number} of the caveat text is in neither quote`);
   return problems;
 }
@@ -323,9 +325,18 @@ export function localBlastProblems(html: string): string[] {
   return problems;
 }
 
+/**
+ * The site is written in American English: "license", never "licence" (also "licences", "licenced"). Not applied to the
+ * rendered user guide (/docs/), which is a document of its own and is left out of every copy rule.
+ */
+export function britishSpellingProblems(html: string): string[] {
+  const hit = /\blicence[sd]?\b/i.exec(pageText(html));
+  return hit ? [`British spelling "${hit[0]}" (write "license")`] : [];
+}
+
 /** All copy rules for one page. */
 export function copyRuleProblems(html: string, notValidated: string): string[] {
-  return [...bannedWordProblems(html, notValidated), ...plannerProblems(html), ...crisprProblems(html), ...localBlastProblems(html)];
+  return [...bannedWordProblems(html, notValidated), ...plannerProblems(html), ...crisprProblems(html), ...localBlastProblems(html), ...britishSpellingProblems(html)];
 }
 
 // ---- The real screenshots of the app (public/screens, made by `npm run screens`) --------------------------------------

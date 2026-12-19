@@ -4,10 +4,10 @@
 // The site's content files against their sources: every claim's quote is in its source document, and its numbers are in the quote.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { INSTALL_COMMANDS, INSTALL_REQUIREMENT, INSTALL_START, type Quoted } from "../../src/site/content/install";
+import { INSTALL_COMMANDS, INSTALL_REQUIREMENT, INSTALL_START, WEB_APP_SENTENCE, type Quoted } from "../../src/site/content/install";
 import { SCREENS, caption } from "../../src/site/content/screens";
 import { CRISPR_LIMITS, TERMINAL_ONLY, TOOLS } from "../../src/site/content/tools";
-import { GENOME_SCALE, NOT_VALIDATED, VALIDATION, sourceUrl, type Claim } from "../../src/site/content/validation";
+import { BROWSER_MEASUREMENT, GENOME_SCALE, NOT_VALIDATED, VALIDATION, sourceUrl, type Claim } from "../../src/site/content/validation";
 import { renderGuide } from "../../src/site/guide";
 import { claimProblems, normalizeSpace } from "../build/siteChecks";
 
@@ -107,6 +107,22 @@ describe("the claim check can fail", () => {
   });
 });
 
+describe("the extra quotes of a caveat", () => {
+  const files: Record<string, string> = { "docs/BENCHMARKS.md": "Wall times vary by a few percent between runs. The module recommends at most 2,000 nt. Another sentence with 7 in it." };
+  const claim: Claim = {
+    label: "x", value: "7 s", source: "docs/BENCHMARKS.md", quote: "Another sentence with 7 in it.",
+    caveat: { text: "Wall times vary by a few percent between runs. At most 2,000 nt are recommended.", source: "docs/BENCHMARKS.md", quote: "Wall times vary by a few percent between runs.", extraQuotes: ["The module recommends at most 2,000 nt."] },
+  };
+  const read = (name: string) => files[name] ?? "";
+  it("accepts extra quotes that are in the source and counts their numbers", () => {
+    expect(claimProblems(claim, read)).toEqual([]);
+  });
+  it("fails on an extra quote that is not in the source, and on a number that no quote holds", () => {
+    expect(claimProblems({ ...claim, caveat: { ...claim.caveat, extraQuotes: ["The module recommends at most 3,000 nt."] } }, read)).not.toEqual([]);
+    expect(claimProblems({ ...claim, caveat: { ...claim.caveat, extraQuotes: undefined } }, read)).not.toEqual([]); // 2,000 is then in no quote
+  });
+});
+
 describe("TOOLS", () => {
   it("has the ten cards of the design, in order", () => {
     expect(TOOLS.map((tool) => tool.name)).toEqual([
@@ -131,6 +147,10 @@ describe("TOOLS", () => {
     expect(planner.status).toBe("coming-soon");
     expect([planner.webApp, planner.terminal]).toEqual([false, false]);
     expect(TOOLS.filter((tool) => tool.status === "coming-soon")).toHaveLength(1);
+  });
+
+  it("speaks of the terminal version only in its own copy (there is no separate desktop program)", () => {
+    for (const tool of TOOLS) expect(tool.summary, tool.id).not.toMatch(/desktop/i);
   });
 
   it("gives every other tool the web app and the terminal version, and every tool one plain sentence", () => {
@@ -173,15 +193,48 @@ describe("GENOME_SCALE rows", () => {
     });
   }
 
-  it("says in every caveat that the machine is named, the run is native CPython and the browser is not meant", () => {
+  it("says in every caveat which machine and which CPython, that these are not browser times, and that wall times vary", () => {
     const labels = GENOME_SCALE.map((claim) => claim.label);
     expect(new Set(labels).size).toBe(labels.length);
     for (const claim of GENOME_SCALE) {
       expect(claim.caveat.text, claim.label).toContain("Intel Core Ultra 7 255HX");
-      expect(claim.caveat.text, claim.label).toContain("native CPython");
-      expect(claim.caveat.text, claim.label).toContain("not browser times");
+      expect(claim.caveat.text, claim.label).toContain("CPython 3.14.6");
+      expect(claim.caveat.text, claim.label).not.toContain("native");
+      expect(claim.caveat.text, claim.label).toContain("These are not browser times.");
+      expect(claim.caveat.text, claim.label).toContain("Wall times vary by a few percent between runs.");
+      expect(claim.caveat.extraQuotes, claim.label).toContain("Wall times vary by a few percent between runs.");
       expect(claim.caveat.text, claim.label).toMatch(/^[A-Z0-9].*[.)]$/s);
     }
+  });
+
+  it("gives the RNA row and the comparison row the limit the benchmark document states for them", () => {
+    const rna = GENOME_SCALE.find((claim) => claim.label.startsWith("RNA analysis"))!;
+    expect(rna.caveat.text).toContain("The RNA module is meant for transcripts; for a genome, analyze the ORFs.");
+    expect(rna.caveat.extraQuotes).toContain("The RNA module is meant for transcripts; for a genome, analyze the ORFs.");
+    const comparison = GENOME_SCALE.find((claim) => claim.label.startsWith("Sequence comparison"))!;
+    expect(comparison.caveat.text).toContain("The module recommends at most 2,000 nt.");
+    expect(comparison.caveat.extraQuotes).toContain("The module recommends at most 2,000 nt.");
+  });
+
+  it("states the real scope of each row in its label (a gene, a target region, two 2-Mb sequences are not the whole genome)", () => {
+    const label = (part: string) => GENOME_SCALE.find((claim) => claim.label.includes(part))!.label;
+    expect(label("thrA")).toContain("one gene");
+    expect(label("2,000,001")).toContain("one target region");
+    expect(label("2-Mb")).toContain("two 2-Mb sequences");
+    expect(label("2-Mb")).not.toMatch(/whole genome/);
+    expect(label("thrA")).not.toMatch(/whole genome/);
+    expect(label("2,000,001")).not.toMatch(/whole genome/);
+  });
+});
+
+describe("BROWSER_MEASUREMENT", () => {
+  it("is the one browser time of BENCHMARKS.md, for the restriction digest only, tested like a claim", () => {
+    expect(BROWSER_MEASUREMENT).toHaveLength(1);
+    const claim = BROWSER_MEASUREMENT[0]!;
+    expect(claim.value).toBe("37 s");
+    expect(claim.label).toContain("Restriction digest");
+    expect(claim.caveat.text).toContain("nothing is claimed for other analyses");
+    expect(claimProblems(claim, repoFile)).toEqual([]);
   });
 });
 
@@ -204,6 +257,14 @@ describe("the Download page's text", () => {
   });
   it("states the requirement as the plan words it", () => {
     expect(INSTALL_REQUIREMENT.text).toBe("Requires Python 3.10 or newer; the core needs only the standard library.");
+  });
+});
+
+describe("the web app sentence of the About page", () => {
+  it("is found in the guide", () => {
+    const guide = normalizeSpace(repoFile("docs/USER_GUIDE.md"));
+    for (const quote of WEB_APP_SENTENCE.quotes) expect(guide, quote).toContain(normalizeSpace(quote));
+    expect(WEB_APP_SENTENCE.text).toBe("Synapse also runs as a web app in the browser, with its analyses running on your own computer.");
   });
 });
 
