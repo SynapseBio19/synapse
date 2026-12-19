@@ -11,8 +11,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 const OUT = process.env.SCREENS_OUT ?? fileURLToPath(new URL("../../public/screens/", import.meta.url));
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
 const MAX_BYTES = 350 * 1024;
+// Paths that may be dirty: the pictures and the manifest, this spec and its configuration (they do not change what the
+// app shows), Playwright's output and what is never committed.
+const NEVER_COMMITTED = /^(web\/public\/screens\/|web\/tests\/screens\/|web\/playwright\.screens\.config\.ts$|web\/test-results\/|\.claude\/|HANDOFF_NEXT_SESSION\.md$|Synapse_Website\/|\.superpowers\/)/;
 
-const git = (...args: string[]): string => execFileSync("git", args, { cwd: REPO, encoding: "utf-8" }).trim();
+const git = (...args: string[]): string => execFileSync("git", args, { cwd: REPO, encoding: "utf-8" }).trimEnd();
 
 interface Entry {
   file: string; title: string; alt: string; module: string; input: string;
@@ -38,12 +41,14 @@ const kpi = async (scope: Locator, label: string): Promise<string> =>
   ((await scope.locator(".kpi", { hasText: label }).locator(".v").first().textContent()) ?? "").trim();
 
 test("screenshots of the app", async ({ page }) => {
-  // The pictures show the production build of the commit that is checked out; changes to the app itself would make the
-  // manifest's commit untrue.
-  const dirty = git("status", "--porcelain", "--", "web/src", "web/engine", "web/scripts", "web/astro.config.mjs", "core", "analyses", "pyproject.toml");
-  expect(dirty, "the app has uncommitted changes").toBe("");
+  // The pictures show the production build of the commit that is checked out; any change in the repository would make
+  // the manifest's commit untrue. Only the pictures themselves, the test output and files that are never committed
+  // may differ.
+  const dirty = git("status", "--porcelain", "--untracked-files=all").split("\n").filter((line) => line.trim() !== "")
+    .filter((line) => !NEVER_COMMITTED.test(line.slice(3).replace(/^"|"$/g, "")));
+  expect(dirty, "the working tree has uncommitted changes").toEqual([]);
   const commit = git("rev-parse", "--short", "HEAD");
-  const date = new Date().toLocaleDateString("en-CA");
+  const date = new Date().toISOString().slice(0, 10); // UTC, like the app's own timestamps
   const entries: Omit<Entry, "commit" | "date" | "input" | "viewport" | "synapseVersion">[] = [];
   const add = (file: string, title: string, module: string, alt: string) => entries.push({ file, title, module, alt });
 
@@ -56,6 +61,8 @@ test("screenshots of the app", async ({ page }) => {
   const version = ((await main.locator("dt", { hasText: "Synapse version" }).locator("+ dd").first().textContent()) ?? "").trim();
   expect(version).toMatch(/^\d+\.\d+\.\d+/);
   const [length, gc, topology, cpg] = [await kpi(cards, "Length"), await kpi(cards, "GC content"), await kpi(cards, "Topology"), await kpi(cards, "CpG islands")];
+  // The expected values of the pUC19 example: any other result stops the run, so a wrong number never reaches a picture.
+  expect([length, gc, topology, cpg], "sequence overview").toEqual(["2,686 bp", "50.63 %", "circular", "2"]);
   await shot(page, "sequence-overview.jpg");
   add("sequence-overview.jpg", "Sequence overview", "Sequence overview",
     `The Sequence overview of the pUC19 example in Synapse: a ${topology} sequence of ${length} with ${gc} GC content and ${cpg} CpG islands, `
@@ -76,6 +83,8 @@ test("screenshots of the app", async ({ page }) => {
   const orfRange = /ORF 1 · ([−-]) strand · ([\d,–]+) · (\d[\d,]* bp) · (\d+ aa)/.exec(selected);
   expect(orfRange, "selected ORF text").not.toBeNull();
   expect(orfRange![1], "ORF 1 lies on the reverse strand").toBe("−");
+  expect([found, longest], "ORFs").toEqual(["17", "861 bp"]);
+  expect(orfRange!.slice(2, 5), "ORF 1").toEqual(["1,626–2,486", "861 bp", "286 aa"]);
   await shot(page, "orf-map.jpg");
   add("orf-map.jpg", "ORF map and table", "ORFs",
     `The ORFs page for pUC19 with genetic code 11: ${found} ORFs found, the longest ${longest}, drawn in the linear map by reading frame, `
@@ -92,6 +101,8 @@ test("screenshots of the app", async ({ page }) => {
   await expect(cutMap.locator("text.site-label")).toHaveCount(3);
   const labels = (await cutMap.locator("text.site-label").allTextContents()).map((t) => t.trim());
   const [analyzed, cuts, fragments] = [await kpi(main, "Enzymes analyzed"), await kpi(main, "Cut events"), await kpi(main, "Fragments")];
+  expect([analyzed, cuts, fragments], "restriction KPIs").toEqual(["3", "3", "3"]);
+  expect(labels, "cut sites").toEqual(["EcoRI 396", "BamHI 417", "HindIII 447"]);
   await scrollTo(main.getByRole("tab", { name: "Restriction Map" }));
   await shot(page, "restriction-map.jpg");
   add("restriction-map.jpg", "Restriction map", "Restriction & cloning",
@@ -111,11 +122,17 @@ test("screenshots of the app", async ({ page }) => {
     first.locator("td").nth(1).textContent(), first.locator("td").nth(2).textContent(),
     first.getByTestId("forward-tm").textContent(), first.getByTestId("reverse-tm").textContent(), first.getByTestId("product-size").textContent(),
   ]);
-  await scrollTo(main.getByRole("heading", { name: "Ranked pairs" }));
+  const [fwdSeq, revSeq, fwdTm, revTm, ampliconSize] = [fwd!.trim(), rev!.trim(), ftm!.trim(), rtm!.trim(), size!.trim()];
+  expect([evaluated, ranked, best.replace(/\s+/g, " ").split(" ")[0]], "primer KPIs").toEqual(["1,498", "10", "90.74/100"]);
+  expect([fwdSeq, revSeq, fwdTm, revTm, ampliconSize], "primer pair 1").toEqual(["TAAAACGACGGCCAGTGAA", "ACCATGATTACGCCAAGCT", "60.35", "60.20", "87"]);
+  // The result cards on top, the ranked table under them: the cards of the result start at the top edge.
+  await scrollTo(main.locator(".kpi", { hasText: "Pairs evaluated" }));
+  const tableBox = await pairs.boundingBox();
+  expect(tableBox!.y + 150, "the table starts well inside the picture").toBeLessThan(900);
   await shot(page, "primer-design.jpg");
   add("primer-design.jpg", "Primer design", "Primer design",
-    `The ranked primer pairs for the pUC19 target region 380 to 480: ${evaluated} pairs evaluated and ${ranked} ranked, best score ${best.replace(/\s+/g, " ")}; `
-    + `the table lists the pairs with their primers and melting temperatures, rank 1 being ${fwd!.trim()} and ${rev!.trim()} at ${ftm!.trim()} and ${rtm!.trim()} °C for an amplicon of ${size!.trim()} bp.`);
+    `The result of a primer design for the pUC19 target region 380 to 480: ${evaluated} pairs evaluated, ${ranked} ranked, best pair score ${best.replace(/\s+/g, " ")}, `
+    + `above the table of ranked pairs; the first rows list the scores, the primers and their melting temperatures, rank 1 being ${fwdSeq} and ${revSeq} at ${fwdTm} and ${revTm} °C.`);
 
   await page.getByRole("link", { name: "Reports & export" }).click();
   await expect(main.getByRole("heading", { name: "Reports & export", level: 1 })).toBeVisible();
@@ -125,10 +142,10 @@ test("screenshots of the app", async ({ page }) => {
   const done = statusRows.filter((r) => /^COMPLETED/.test(r[1] ?? "")).map((r) => r[0]!);
   const notRun = statusRows.filter((r) => r[1] === "NOT RUN").length;
   expect(done.length + notRun, "every status row is read").toBe(statusRows.length);
+  expect([done.length, notRun], "analyses completed / not run").toEqual([4, 8]);
   await shot(page, "reports-export.jpg");
   add("reports-export.jpg", "Reports & export", "Reports & export",
-    `The Reports & export page with the session status of the loaded pUC19 record: ${done.length} analyses are completed (${done.join(", ")}) and ${notRun} are not run; `
-    + "an Export Report tab offers the whole session as a report.");
+    `The Reports & export page with the session status of the loaded pUC19 record: ${done.length} analyses are completed (${done.join(", ")}) and ${notRun} are not run.`);
 
   const manifest: Entry[] = entries.map((e) => ({
     ...e, input: "data/examples/pUC19.fasta", synapseVersion: version, commit, date, viewport: "1440x900",

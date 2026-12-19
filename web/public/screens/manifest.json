@@ -6,7 +6,7 @@
     "alt": "The Sequence overview of the pUC19 example in Synapse: a circular sequence of 2,686 bp with 50.63 % GC content and 2 CpG islands, a composition chart, the GC profile along the sequence and a Method & limits box that records the input checksum and the Synapse version.",
     "input": "data/examples/pUC19.fasta",
     "synapseVersion": "0.2.0.dev0",
-    "commit": "6de8283",
+    "commit": "afa6a9e",
     "date": "2026-12-19",
     "viewport": "1440x900"
   },
@@ -17,7 +17,7 @@
     "alt": "The ORFs page for pUC19 with genetic code 11: 17 ORFs found, the longest 861 bp, drawn in the linear map by reading frame, with ORF 1 (reverse strand, 1,626–2,486, 861 bp, 286 aa) selected and highlighted.",
     "input": "data/examples/pUC19.fasta",
     "synapseVersion": "0.2.0.dev0",
-    "commit": "6de8283",
+    "commit": "afa6a9e",
     "date": "2026-12-19",
     "viewport": "1440x900"
   },
@@ -28,7 +28,7 @@
     "alt": "The Restriction Map tab for pUC19 with EcoRI, HindIII and BamHI: 3 enzymes analyzed, 3 cut events and 3 fragments, shown on a circular map of the 2,686 bp plasmid with the sites EcoRI 396, BamHI 417, HindIII 447 close together.",
     "input": "data/examples/pUC19.fasta",
     "synapseVersion": "0.2.0.dev0",
-    "commit": "6de8283",
+    "commit": "afa6a9e",
     "date": "2026-12-19",
     "viewport": "1440x900"
   },
@@ -36,10 +36,10 @@
     "file": "primer-design.jpg",
     "title": "Primer design",
     "module": "Primer design",
-    "alt": "The ranked primer pairs for the pUC19 target region 380 to 480: 1,498 pairs evaluated and 10 ranked, best score 90.74/100; the table lists the pairs with their primers and melting temperatures, rank 1 being TAAAACGACGGCCAGTGAA and ACCATGATTACGCCAAGCT at 60.35 and 60.20 °C for an amplicon of 87 bp.",
+    "alt": "The result of a primer design for the pUC19 target region 380 to 480: 1,498 pairs evaluated, 10 ranked, best pair score 90.74/100, above the table of ranked pairs; the first rows list the scores, the primers and their melting temperatures, rank 1 being TAAAACGACGGCCAGTGAA and ACCATGATTACGCCAAGCT at 60.35 and 60.20 °C.",
     "input": "data/examples/pUC19.fasta",
     "synapseVersion": "0.2.0.dev0",
-    "commit": "6de8283",
+    "commit": "afa6a9e",
     "date": "2026-12-19",
     "viewport": "1440x900"
   },
@@ -47,10 +47,10 @@
     "file": "reports-export.jpg",
     "title": "Reports & export",
     "module": "Reports & export",
-    "alt": "The Reports & export page with the session status of the loaded pUC19 record: 4 analyses are completed (Sequence Overview, ORF Analysis, Restriction Analysis, Primer Design) and 8 are not run; an Export Report tab offers the whole session as a report.",
+    "alt": "The Reports & export page with the session status of the loaded pUC19 record: 4 analyses are completed (Sequence Overview, ORF Analysis, Restriction Analysis, Primer Design) and 8 are not run.",
     "input": "data/examples/pUC19.fasta",
     "synapseVersion": "0.2.0.dev0",
-    "commit": "6de8283",
+    "commit": "afa6a9e",
     "date": "2026-12-19",
     "viewport": "1440x900"
   }

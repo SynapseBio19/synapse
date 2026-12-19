@@ -17,6 +17,10 @@ const probe = process.env.TEST_WORKER_INDEX !== undefined ? undefined : spawnSyn
     socket.on("error", done);
   }
 `], { timeout: 10_000 });
+if (probe && probe.status !== 0 && probe.status !== 3) {
+  // A probe that did not run (no exit status, a timeout, a crash) proves nothing about the port: stop.
+  throw new Error(`The check whether port ${PORT} is free did not finish (status ${probe.status}, ${probe.error?.message ?? "no error message"}). Run again.`);
+}
 if (probe?.status === 3) {
   throw new Error(`Port ${PORT} is already in use. "npm run screens" never reuses a running server: stop whatever listens on port ${PORT} and run it again.`);
 }
