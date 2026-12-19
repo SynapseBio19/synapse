@@ -8,7 +8,7 @@
   import Sidebar from "./Sidebar.svelte";
   import TopBar from "./TopBar.svelte";
 
-  let { status, notices = [], onCancel, onDismiss, onLoad, onSave, canSave = false, recordSwitcher, view, current = $bindable("overview"), saveStatus = "saved" }: {
+  let { status, notices = [], onCancel, onDismiss, onLoad, onSelect, onSave, canSave = false, recordSwitcher, view, current = $bindable("overview"), saveStatus = "saved" }: {
     status: EngineStatus;
     /** The autosave state shown in the top bar. */
     saveStatus?: SaveStatus;
@@ -17,6 +17,8 @@
     onDismiss?: (notice: NoticeItem) => void;
     /** The top bar's "Load sequence" button. */
     onLoad?: () => void;
+    /** The user chose a module in the sidebar, also the one that is already open. */
+    onSelect?: () => void;
     /** The top bar's "Save project" button. */
     onSave?: () => void;
     canSave?: boolean;
@@ -30,7 +32,7 @@
 <div class="shell" data-testid="app-root">
   <TopBar {status} {onCancel} {onLoad} {onSave} {canSave} {recordSwitcher} {saveStatus} />
   <div class="wrap">
-    <Sidebar {current} onSelect={(id) => (current = id)} />
+    <Sidebar {current} onSelect={(id) => { current = id; onSelect?.(); }} />
     <main>
       {#each notices as notice}
         <Notice level={notice.level} text={notice.text} onDismiss={onDismiss && (() => onDismiss(notice))} />

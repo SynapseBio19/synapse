@@ -218,6 +218,18 @@
     startOpen = true;
   }
 
+  /** Leaves the start page without loading; an unanswered "Open this project?" is dropped. */
+  function closeStart() {
+    startOpen = false;
+    pendingProject = null;
+  }
+
+  /** Choosing a loaded record shows it, also from the start page. */
+  function selectRecord(index: number) {
+    closeStart();
+    void session.selectRecord(index);
+  }
+
   /**
    * A load that leaves records behind closes the start page, unless the user opened the start
    * page again while the load was still running (they want to load something else).
@@ -242,6 +254,7 @@
   <Shell
     {status}
     bind:current
+    onSelect={closeStart}
     notices={session.notices}
     onCancel={() => session.cancel()}
     onDismiss={(notice) => session.dismissNotice(notice)}
@@ -255,7 +268,7 @@
 {/if}
 
 {#snippet recordSwitcher()}
-  <RecordSwitcher records={session.records} selected={session.selected} onSelect={(i) => session.selectRecord(i)} />
+  <RecordSwitcher records={session.records} selected={session.selected} onSelect={selectRecord} />
 {/snippet}
 
 {#snippet recentList()}
@@ -269,9 +282,12 @@
 {/snippet}
 
 {#snippet view(id: ModuleId)}
-  {#if id === "help"}
+  {#if id === "help" && !startOpen}
     <HelpView />
   {:else if startOpen || (session.records.length === 0 && !worksWithoutSequence(id))}
+    {#if startOpen && (session.records.length > 0 || worksWithoutSequence(id))}
+      <button class="btn back" type="button" onclick={closeStart}>← Back to {labelOf(id)}</button>
+    {/if}
     {#if !startOpen && id !== "overview"}
       <h1 class="module">{labelOf(id)}</h1>
       <p class="needs" data-testid="needs-sequence">{needsSequenceText(id)}</p>
@@ -343,6 +359,7 @@
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .btn:hover { background: var(--panel2); }
   .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .back { margin-bottom: 14px; }
   .muted { color: var(--muted); margin: 0; }
   .needs { margin: 0 0 14px; color: var(--text); }
   .confirm { max-width: 46rem; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel2); }

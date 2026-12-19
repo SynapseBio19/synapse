@@ -67,3 +67,51 @@ test("Mutation & variants opens without a sequence: mutation analysis says it ne
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 });
+
+test("“Load sequence” can be left without loading: by the menu and by the back button", async ({ page }) => {
+  const main = page.locator("main");
+  const loadPage = main.getByRole("heading", { name: "Load a sequence" });
+  await page.getByRole("link", { name: "Primer design" }).click();
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await expect(loadPage).toBeVisible();
+  // The menu opens another module, and the same one again.
+  await page.getByRole("link", { name: "BLAST (NCBI)" }).click();
+  await expect(main.getByRole("tab", { name: "Resume Search by Request ID" })).toBeVisible();
+  await expect(loadPage).toHaveCount(0);
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await expect(loadPage).toBeVisible();
+  await page.getByRole("link", { name: "BLAST (NCBI)" }).click();
+  await expect(main.getByRole("tab", { name: "Resume Search by Request ID" })).toBeVisible();
+  // The back button returns to the module that was open.
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await main.getByRole("button", { name: "Back to BLAST (NCBI)" }).click();
+  await expect(main.getByRole("tab", { name: "Resume Search by Request ID" })).toBeVisible();
+  await expect(loadPage).toHaveCount(0);
+  // Help shows the load page too, and the way back.
+  await page.getByRole("link", { name: "Help" }).click();
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await expect(loadPage).toBeVisible();
+  await main.getByRole("button", { name: "Back to Help" }).click();
+  await expect(loadPage).toHaveCount(0);
+  // Without a sequence there is nothing to go back to from a module that needs one.
+  await page.getByRole("link", { name: "ORFs" }).click();
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await expect(loadPage).toBeVisible();
+  await expect(main.getByRole("button", { name: /^Back to/ })).toHaveCount(0);
+});
+
+test("with a sequence loaded, “Load sequence” can be left for any module and the sequence stays", async ({ page }) => {
+  const main = page.locator("main");
+  const loadPage = main.getByRole("heading", { name: "Load a sequence" });
+  await main.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await expect(loadPage).toBeVisible();
+  await main.getByRole("button", { name: "Back to Sequence overview" }).click();
+  await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await page.getByRole("link", { name: "ORFs" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "ORFs" })).toBeVisible();
+  await expect(loadPage).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Record" }).locator("option")).toHaveCount(1);
+});

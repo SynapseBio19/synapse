@@ -3652,3 +3652,17 @@ pushed; CI has not seen it. **No scientific result and no default changed**
 - No engine change. Evidence: `web/tests/e2e/no-sequence.spec.ts` (5 tests);
   full Playwright run in Edge 95 passed (the corrupt-session autosave test
   failed once in the full run, a known race of plan 1, and passed twice alone).
+
+## Web app: "Load sequence" can be left without loading (2026-12-19)
+
+- Owner report: after "Load sequence" the loading page stayed in front of
+  every module until something was loaded, with or without loaded sequences;
+  the sidebar changed the module only behind it. In Help the button did
+  nothing visible.
+- Choosing a module in the sidebar (also the open one) or a record in the
+  record list now leaves the loading page, and it has a "Back to <module>"
+  button whenever there is something to go back to. "Load sequence" also
+  works in Help.
+- No engine change. Evidence: two new tests in
+  `web/tests/e2e/no-sequence.spec.ts`, both failing before the fix; full
+  Playwright run in Edge 156 passed.
