@@ -162,6 +162,14 @@ const caveat = (extraText: string, ...extraQuotes: string[]): Caveat => ({
   extraQuotes: [VARIATION, ...extraQuotes],
 });
 
+/** For the comparison row, whose own source cell (84 s and 73 s for unchanged code) contradicts "vary by a few percent". */
+const COMPARISON_CAVEAT: Caveat = {
+  text: `${MACHINE_TEXT} The same code took 84 s in an earlier run. The module recommends at most 2,000 nt.`,
+  source: "docs/BENCHMARKS.md",
+  quote: MACHINE_QUOTE,
+  extraQuotes: ["| 84 s | 73 s (unchanged code; run-to-run variation) |", "The module recommends at most 2,000 nt."],
+};
+
 const row = (label: string, value: string, quote: string, extra: Caveat = caveat("")): Claim => ({ label, value, source: "docs/BENCHMARKS.md", quote, caveat: extra });
 
 export const GENOME_SCALE: Claim[] = [
@@ -202,25 +210,27 @@ export const GENOME_SCALE: Claim[] = [
     "Sequence comparison of two 2-Mb sequences that differ by one SNP",
     "73 s, 0.45 GB peak memory",
     "| Sequence comparison | 2 Mb against 2 Mb with one SNP | 84 s | 73 s (unchanged code; run-to-run variation) | 0.45 GB |",
-    caveat("The module recommends at most 2,000 nt.", "The module recommends at most 2,000 nt."),
+    COMPARISON_CAVEAT,
   ),
 ];
 
 /**
- * The one browser measurement of docs/BENCHMARKS.md, for the restriction digest only. Nothing is claimed for other
- * analyses in the browser. The like-for-like terminal time is the one of the same section (25 s), not the 5.9 s of the
- * table above, which belongs to a different measurement.
+ * The one browser measurement of docs/BENCHMARKS.md. It belongs to the restriction overview analysis
+ * (`analyze_restriction`, all 22 Type II enzymes), which is a different analysis from the restriction digest of the table
+ * above (5.9 s), so the two numbers are not compared. The like-for-like terminal time is the 25 s of the same section.
+ * Nothing is claimed for other analyses in the browser.
  */
 export const BROWSER_MEASUREMENT: Claim[] = [
   {
-    label: "Restriction digest of the whole genome in the browser (Edge)",
+    label: "Restriction overview analysis of the whole genome in the browser (Edge, all 22 Type II enzymes)",
     value: "37 s",
     source: "docs/BENCHMARKS.md",
     quote: "In the browser (Edge, `genome-scale.spec.ts`) the analysis takes 37 s on the genome",
     caveat: {
-      text: "This is the restriction digest only, measured by the project's browser test; nothing is claimed for other analyses. For the same digest the terminal version took 25 s in the measurement of the same section.",
+      text: "This is the overview analysis only, a different analysis from the restriction digest in the table above; nothing is claimed for other analyses. The terminal version took 25 s for the same analysis in the same section. The source names no machine for the browser run.",
       source: "docs/BENCHMARKS.md",
       quote: "| 4.64 Mb genome, linear (119,067 sites) | did not finish within 15 minutes | 25 s | not comparable |",
+      extraQuotes: ["`analyze_restriction` with all 22 Type II enzymes on"],
     },
   },
 ];

@@ -201,8 +201,15 @@ describe("GENOME_SCALE rows", () => {
       expect(claim.caveat.text, claim.label).toContain("CPython 3.14.6");
       expect(claim.caveat.text, claim.label).not.toContain("native");
       expect(claim.caveat.text, claim.label).toContain("These are not browser times.");
-      expect(claim.caveat.text, claim.label).toContain("Wall times vary by a few percent between runs.");
-      expect(claim.caveat.extraQuotes, claim.label).toContain("Wall times vary by a few percent between runs.");
+      if (claim.label.startsWith("Sequence comparison")) {
+        // Its own source cell shows 84 s and 73 s for unchanged code, so "vary by a few percent" would contradict it.
+        expect(claim.caveat.text, claim.label).not.toContain("Wall times vary");
+        expect(claim.caveat.text, claim.label).toContain("The same code took 84 s in an earlier run.");
+        expect(claim.caveat.extraQuotes, claim.label).toContain("| 84 s | 73 s (unchanged code; run-to-run variation) |");
+      } else {
+        expect(claim.caveat.text, claim.label).toContain("Wall times vary by a few percent between runs.");
+        expect(claim.caveat.extraQuotes, claim.label).toContain("Wall times vary by a few percent between runs.");
+      }
       expect(claim.caveat.text, claim.label).toMatch(/^[A-Z0-9].*[.)]$/s);
     }
   });
@@ -228,13 +235,23 @@ describe("GENOME_SCALE rows", () => {
 });
 
 describe("BROWSER_MEASUREMENT", () => {
-  it("is the one browser time of BENCHMARKS.md, for the restriction digest only, tested like a claim", () => {
+  it("is the one browser time of BENCHMARKS.md, for the restriction overview analysis only (not the digest), tested like a claim", () => {
     expect(BROWSER_MEASUREMENT).toHaveLength(1);
     const claim = BROWSER_MEASUREMENT[0]!;
     expect(claim.value).toBe("37 s");
-    expect(claim.label).toContain("Restriction digest");
+    expect(claim.label).toBe("Restriction overview analysis of the whole genome in the browser (Edge, all 22 Type II enzymes)");
+    expect(claim.label).not.toMatch(/digest/i);
+    expect(claim.caveat.text).not.toMatch(/restriction digest only|is the restriction digest/i);
+    expect(claim.caveat.text).toContain("a different analysis from the restriction digest");
+    expect(claim.caveat.text).toContain("names no machine");
     expect(claim.caveat.text).toContain("nothing is claimed for other analyses");
+    expect(claim.caveat.extraQuotes).toContain("`analyze_restriction` with all 22 Type II enzymes on");
     expect(claimProblems(claim, repoFile)).toEqual([]);
+  });
+
+  it("names no machine in its source sentence (so the caveat says so)", () => {
+    const sentence = normalizeSpace(BROWSER_MEASUREMENT[0]!.quote);
+    expect(sentence).not.toMatch(/Intel|Core|GB|Windows/);
   });
 });
 

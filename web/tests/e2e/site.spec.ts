@@ -272,8 +272,13 @@ test.describe("the claims table where the layout switches (860 px)", () => {
       const caveat = page.getByText("4,294 single-segment CDS");
       await expect(caveat).toBeVisible();
       await expect(page.locator("tr", { has: caveat }).getByText("4,250 of 4,250")).toBeVisible();
-      // No cell is wider than the table.
-      expect(await page.locator("table.claims").first().evaluate((t) => t.scrollWidth <= t.clientWidth + 1)).toBe(true);
+      // Every table and every cell ends inside the content column: nothing sticks out to the right.
+      const overflow = await page.evaluate(() => {
+        const edge = document.querySelector("main .section-inner")!.getBoundingClientRect().right + 1;
+        return [...document.querySelectorAll("table.claims, table.claims th, table.claims td")].filter((el) => el.getBoundingClientRect().right > edge).length;
+      });
+      expect(overflow).toBe(0);
+      expect(await page.locator("table.claims").count()).toBe(3);
     });
   }
 });
