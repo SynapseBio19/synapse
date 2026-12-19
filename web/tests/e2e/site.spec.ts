@@ -151,6 +151,50 @@ test.describe("without JavaScript", () => {
   }
 });
 
+test.describe("the documentation page", () => {
+  test.describe("on a phone", () => {
+    test.use(PHONE);
+    test("has no horizontal scroll, and its table of contents opens and jumps to a section", async ({ page }) => {
+      await page.goto("/docs/");
+      const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+      expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+      const link = page.getByRole("navigation", { name: "Contents of the user guide" }).getByRole("link", { name: "Using Synapse in the browser" });
+      await expect(link).toBeHidden();
+      await page.getByText("On this page", { exact: true }).click();
+      await link.click();
+      await expect(page.getByRole("heading", { level: 3, name: "Using Synapse in the browser" })).toBeInViewport();
+    });
+
+    test("lets the keyboard reach a code block that scrolls", async ({ page }) => {
+      await page.goto("/docs/");
+      const scrolling = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".guide pre, .guide .table-scroll")].filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.getAttribute("tabindex")),
+      );
+      expect(scrolling.length).toBeGreaterThan(0);
+      expect(scrolling.every((tabindex) => tabindex === "0")).toBe(true);
+    });
+  });
+
+  test.describe("on a wide screen", () => {
+    test.use(DESKTOP);
+    test("shows the table of contents without a button, beside the guide", async ({ page }) => {
+      await page.goto("/docs/");
+      await expect(page.getByText("On this page", { exact: true })).toBeHidden();
+      await expect(page.getByRole("navigation", { name: "Contents of the user guide" }).getByRole("link", { name: "Using Synapse in the browser" })).toBeVisible();
+    });
+  });
+
+  test.describe("without JavaScript", () => {
+    test.use({ ...DESKTOP, javaScriptEnabled: false });
+    test("a table-of-contents link scrolls to its section", async ({ page }) => {
+      await page.goto("/docs/");
+      await page.getByRole("navigation", { name: "Contents of the user guide" }).getByRole("link", { name: "Using Synapse in the browser" }).click();
+      await expect(page).toHaveURL(/#using-synapse-in-the-browser$/);
+      await expect(page.getByRole("heading", { level: 3, name: "Using Synapse in the browser" })).toBeInViewport();
+    });
+  });
+});
+
 test.describe("the app is unchanged", () => {
   test("/app and /app?test=1 still render the app root", async ({ page }) => {
     await page.goto("/app");

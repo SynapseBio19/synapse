@@ -1,13 +1,112 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// The user guide (docs/USER_GUIDE.md), rendered when the site is built. No script: the contents list is a <details>
+// element on narrow screens and always open on wide ones.
 import SiteLayout from "../../site/SiteLayout.astro";
-import Section from "../../site/components/Section.astro";
-import { PAGE_STUB } from "../../site/owner-input";
+import { renderGuide } from "../../site/guide";
+
+const { html, headings } = await renderGuide();
+
+// The contents list names every other section, as the app's Help page does; the guide's own "Contents" list stays in the text.
+interface Entry {
+  slug: string;
+  text: string;
+  children: { slug: string; text: string }[];
+}
+const entries: Entry[] = [];
+for (const heading of headings) {
+  if (heading.text === "Contents") continue;
+  if (heading.depth === 2) entries.push({ slug: heading.slug, text: heading.text, children: [] });
+  else if (heading.depth === 3 && entries.length > 0) entries.at(-1)!.children.push({ slug: heading.slug, text: heading.text });
+}
 ---
 
-<SiteLayout title="Documentation" description="Documentation of Synapse, open-source software for analyzing and designing DNA, RNA and protein sequences." path="/docs/">
-  <Section>
-    <h1>Documentation</h1>
-    <p>{PAGE_STUB}</p>
-  </Section>
+<SiteLayout
+  title="Documentation"
+  description="The Synapse user guide: loading a sequence, every analysis module, reports, and how far the results can be trusted."
+  path="/docs/"
+>
+  <div class="docs">
+    <div class="docs-head">
+      <h1>Documentation</h1>
+      <p>
+        The Synapse user guide. It was written for the terminal version; a paragraph that begins “Web app:” says what
+        differs in the browser version, and the section “Using Synapse in the browser” describes it.
+      </p>
+      <p class="computer-only"><a href="/app">Open the app</a> in this browser to try it.</p>
+    </div>
+    <nav class="toc" aria-label="Contents of the user guide" tabindex="0">
+      <details>
+        <summary>On this page</summary>
+        <ol>
+          {
+            entries.map((entry) => (
+              <li>
+                <a href={`#${entry.slug}`}>{entry.text}</a>
+                {entry.children.length > 0 && (
+                  <ol>
+                    {entry.children.map((child) => (
+                      <li>
+                        <a href={`#${child.slug}`}>{child.text}</a>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </li>
+            ))
+          }
+        </ol>
+      </details>
+    </nav>
+    <div class="guide" set:html={html} />
+  </div>
 </SiteLayout>
+
+<style>
+  .docs { padding: var(--space-8) var(--edge); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .docs-head p { max-width: var(--measure); margin: var(--space-3) 0 0; }
+  .docs-head h1 { margin: 0; }
+
+  /* On wide screens the list scrolls inside its own column, so the keyboard must reach it (tabindex above). */
+  .toc:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .toc details { border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel); }
+  .toc summary { cursor: pointer; padding: var(--space-3) var(--space-4); font-weight: 600; }
+  .toc ol { list-style: none; margin: 0; padding: 0 var(--space-4) var(--space-3); }
+  .toc ol ol { padding: 0 0 0 var(--space-4); }
+  .toc li { margin: 0; }
+  .toc a { display: block; padding: var(--space-1) 0; text-decoration: none; color: var(--text); }
+  .toc a:hover { color: var(--cyan); text-decoration: underline; }
+
+  .guide { min-width: 0; }
+  .guide :global(h2) { font-size: var(--text-lg); margin: var(--space-12) 0 var(--space-3); scroll-margin-top: var(--space-4); }
+  .guide :global(h3) { font-size: 1.1rem; margin: var(--space-8) 0 var(--space-2); scroll-margin-top: var(--space-4); }
+  .guide :global(.heading-link) { color: inherit; text-decoration: none; }
+  .guide :global(.heading-link:hover) { text-decoration: underline; }
+  .guide :global(p), .guide :global(li) { max-width: var(--measure); }
+  .guide :global(ul), .guide :global(ol) { padding-left: var(--space-6); }
+  .guide :global(li) { margin: var(--space-1) 0; }
+  .guide :global(blockquote) { margin: var(--space-4) 0; padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 3px solid var(--line); }
+  .guide :global(hr) { border: 0; border-top: 1px solid var(--line); margin: var(--space-8) 0; }
+  .guide :global(code) { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: var(--panel2); border-radius: 0.25rem; padding: 0.1em 0.3em; }
+  .guide :global(pre) { overflow-x: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 0.375rem; padding: var(--space-3) var(--space-4); }
+  .guide :global(pre code) { background: none; padding: 0; font-size: 0.85rem; overflow-wrap: normal; white-space: pre; }
+  .guide :global(pre), .guide :global(pre code) { overflow-wrap: normal; word-break: normal; }
+  .guide :global(pre:focus-visible), .guide :global(.table-scroll:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .guide :global(.table-scroll) { overflow-x: auto; margin: var(--space-4) 0; }
+  .guide :global(table) { border-collapse: collapse; }
+  .guide :global(th), .guide :global(td) { border: 1px solid var(--line); padding: var(--space-1) var(--space-3); text-align: left; vertical-align: top; overflow-wrap: normal; }
+  .guide :global(th) { background: var(--panel); }
+
+  /* Narrow screens: the contents list is a button that opens it (a <details>, no script). */
+  /* Wide screens: the guide has a column of its own, and the contents list stands beside it, always open and without a button. */
+  @media (min-width: 880px) {
+    .docs { grid-template-columns: 17rem minmax(0, 1fr); column-gap: var(--space-8); align-items: start; }
+    .docs-head { grid-column: 1 / -1; }
+    .toc { position: sticky; top: var(--space-4); max-height: calc(100vh - 2 * var(--space-4)); overflow-y: auto; }
+    @supports selector(::details-content) {
+      .toc summary { display: none; }
+      .toc details::details-content { content-visibility: visible; display: block; }
+    }
+    .toc a { font-size: var(--text-sm); }
+  }
+</style>

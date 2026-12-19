@@ -133,6 +133,42 @@ describe("the copy rules", () => {
   });
 });
 
+describe("the documentation page", () => {
+  const docs = (): string => site.pages.get("docs/index.html")!;
+  const ids = (html: string, levels: string): string[] => [...html.matchAll(new RegExp(`<h([${levels}])\\b[^>]*\\sid="([^"]+)"`, "g"))].map((m) => m[2]!);
+
+  it("holds the guide's new section about the browser, under one h1 and with no script", () => {
+    expect(docs()).toContain('id="using-synapse-in-the-browser"');
+    expect(docs().match(/<h1[\s>]/g)?.length).toBe(1);
+    expect(docs()).toMatch(/<h1[^>]*>\s*Documentation\s*<\/h1>/);
+    expect(docs()).not.toMatch(/<script\b/i);
+  });
+
+  it("has a table of contents that links every h2 and h3 of the guide but not the guide's own Contents list", () => {
+    const toc = /<nav[^>]*aria-label="Contents of the user guide"[\s\S]*?<\/nav>/.exec(docs())?.[0] ?? "";
+    expect(toc).not.toBe("");
+    const linked = [...toc.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    const guideIds = ids(docs().slice(docs().indexOf('<div class="guide"')), "23");
+    expect(linked).toEqual(guideIds.filter((id) => id !== "contents"));
+    expect(linked).toContain("using-synapse-in-the-browser");
+    expect(linked).not.toContain("contents");
+  });
+
+  it("gives the headings the same ids as the app's Help page", () => {
+    const app = site.pages.get("app/index.html")!;
+    const template = /<template id="user-guide">([\s\S]*?)<\/template>/.exec(app)?.[1] ?? "";
+    expect(template).not.toBe("");
+    const fromGuide = ids(docs().slice(docs().indexOf('<div class="guide"')), "123456");
+    // The page's own title replaces the guide's h1.
+    expect(ids(template, "123456").filter((id) => id !== "synapse-user-guide")).toEqual(fromGuide);
+  });
+
+  it("points the 'Web app' notes at the app, and the repository links at GitHub", () => {
+    expect(docs()).toMatch(/href="\/app"/);
+    expect(docs()).toContain('href="https://github.com/SynapseBio19/synapse/blob/main/docs/BENCHMARKS.md"');
+  });
+});
+
 describe("the shell's own details", () => {
   it("prints the version of pyproject.toml in every footer", () => {
     const version = /^version = "(.+)"$/m.exec(readFileSync("../pyproject.toml", "utf-8"))![1];

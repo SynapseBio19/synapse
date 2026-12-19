@@ -1,10 +1,12 @@
+// @vitest-environment jsdom
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// jsdom: the markdown processor of the site build resolves its browser variant under this test setup, which needs a DOM.
 // The site's content files against their sources: every claim's quote is in its source document, and its numbers are in the quote.
 import { readFileSync } from "node:fs";
-import GithubSlugger from "github-slugger";
 import { describe, expect, it } from "vitest";
 import { CRISPR_LIMITS, TOOLS } from "../../src/site/content/tools";
 import { NOT_VALIDATED, VALIDATION, type Claim } from "../../src/site/content/validation";
+import { renderGuide } from "../../src/site/guide";
 import { claimProblems, normalizeSpace } from "../build/siteChecks";
 
 const repoFile = (path: string): string => readFileSync(`../${path}`, "utf-8");
@@ -28,6 +30,17 @@ describe("VALIDATION claims", () => {
     const labels = VALIDATION.map((claim) => claim.label);
     expect(new Set(labels).size).toBe(labels.length);
     for (const claim of VALIDATION) expect(claim.caveat.text, claim.label).toMatch(/^[A-Z0-9].*[.)]$/s);
+  });
+
+  it("says of the ExPASy check that Synapse's probes inferred the weights, and of the E. coli check which CDS were counted and that only sensitivity is measured", () => {
+    const label = (part: string) => VALIDATION.find((claim) => claim.label.includes(part))!;
+    const expasy = label("ExPASy").caveat.text;
+    expect(expasy).toContain("inferred from queries with 420 synthetic probes");
+    expect(expasy).not.toMatch(/derived/i);
+    const coli = label("E. coli").caveat.text;
+    expect(coli).toContain("single-segment");
+    expect(coli).toMatch(/not pseudogenes|non-pseudo/);
+    expect(coli).toMatch(/only sensitivity|sensitivity only/i);
   });
 
   it("says in the labels what was compared with what", () => {
@@ -127,16 +140,9 @@ describe("TOOLS", () => {
     }
   });
 
-  it("points every guideAnchor at a real heading of the user guide (the rule of the app's help module)", () => {
-    // Astro renders docs/USER_GUIDE.md with github-slugger (rehype-slug): the same ids as in the app's help view.
-    const slugger = new GithubSlugger();
-    const ids = new Set<string>();
-    let inCode = false;
-    for (const line of repoFile("docs/USER_GUIDE.md").split(/\r?\n/)) {
-      if (/^\s*(```|~~~)/.test(line)) inCode = !inCode;
-      const heading = !inCode && /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
-      if (heading) ids.add(slugger.slug(heading[1]!.replace(/[*_`]/g, "")));
-    }
+  it("points every guideAnchor at a real heading of the user guide (the rule of the app's help module)", async () => {
+    // The ids are the ones of the rendered guide, which is what /docs/ and the app's Help page show.
+    const ids = new Set((await renderGuide()).headings.map((heading) => heading.slug));
     expect(ids.has("sequence-overview-1")).toBe(true);
     for (const tool of TOOLS) expect(ids.has(tool.guideAnchor), `${tool.id}: #${tool.guideAnchor}`).toBe(true);
     expect(new Set(TOOLS.map((tool) => tool.guideAnchor)).size).toBe(TOOLS.length);

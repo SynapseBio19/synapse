@@ -16,6 +16,7 @@ it where a detail matters.
 1. [What Synapse is, and what it is not](#1-what-synapse-is-and-what-it-is-not)
 2. [Installation](#2-installation)
 3. [Starting a session and loading a sequence](#3-starting-a-session-and-loading-a-sequence)
+   - [Using Synapse in the browser](#using-synapse-in-the-browser)
 4. [How to read the screens](#4-how-to-read-the-screens)
 5. [Tutorial: the plasmid pUC19 from start to report](#5-tutorial-the-plasmid-puc19-from-start-to-report)
 6. [Module reference](#6-module-reference)
@@ -164,6 +165,84 @@ SESSION
 
 [0] Exit
 ```
+
+### Using Synapse in the browser
+
+The web version opens in a browser at synapse-gen.com/app. Its analyses
+run in the page, on your own computer; the engine and its files come from
+the website itself.
+
+- **A computer is needed.** The app starts on a screen at least 700
+  pixels wide and 480 pixels high with a mouse or trackpad. On a phone or
+  another small touch screen it shows a note and a link back to the
+  website, and does not load the engine.
+- **Loading.** The page “Load a sequence” takes FASTA or GenBank files
+  (.fasta, .fa, .fna, .gb, .gbk, .txt; a file can hold several records)
+  dropped on it or picked with “Choose files”, a sequence pasted as plain
+  text or FASTA, or one of two examples: the plasmid pUC19 and a test gene
+  with variants. The “Load sequence” button at the top opens this page
+  again at any time.
+- **Saving.** Synapse saves the session in this browser's own storage
+  (IndexedDB) as you work. The top bar says “Saved in this browser”, or
+  “Not saved — see the message” when saving failed. After a reload the
+  session is back.
+- **Project files.** Once a sequence is loaded, “Save project” downloads
+  the session to your computer as a file named after the first record and
+  ending in `.synapse.json`. “Open project” on the loading page reads such
+  a file; when a session is already open, Synapse first asks “Open this
+  project?” because the file replaces the sequences of the session.
+- **Clearing.** “Clear all data” on the loading page asks first, then
+  deletes the session saved in this browser: your sequences, the selection
+  and the recent projects. Project files you saved are not affected. It
+  cannot be undone.
+- **Modules without a sequence.** Literature, BLAST (NCBI), Mutation &
+  variants, Primer design and Help open without a loaded sequence. Their
+  parts that need one say so: “A new BLAST search needs a query sequence”
+  (resuming a search by its request ID, the list of programs and the
+  self-test work without one); “Single Primer Analysis works without one”;
+  “Mutation analysis compares two loaded sequences” and “Variant Analysis
+  works with a VCF file alone”. Every other module shows “needs a
+  sequence” above the loading controls, and a sequence loaded there opens
+  that module.
+- **Leaving the loading page.** “Load sequence” puts the loading page in
+  front of the open module, and you can leave it without loading anything:
+  choose a module in the sidebar (also the one that was open), choose a
+  record in the record list, or press the “Back to …” button, which names
+  the module you came from. That button is there when a sequence is loaded
+  or the module works without one; in a module that needs a sequence, with
+  nothing loaded, choose a module in the sidebar instead. This works in
+  Help too.
+- **Limited and planned.** The sidebar marks CRISPR as “Limited”: its
+  banner says “no CFD score and no genome-wide off-target search”. The AI
+  Experiment Planner is greyed out and marked “Coming soon”: it is planned
+  and not available.
+
+**What leaves the browser.** Your sequences stay in this browser. Loading,
+saving and the analyses run in the page and send nothing to any server;
+only two modules contact other services, each only after you confirm in a
+dialog. Opening them, typing and cancelling the dialog send nothing.
+
+- **BLAST (NCBI).** The dialog asks “Send this query to NCBI?”. If you
+  confirm, the query sequence and the settings of the search (program,
+  database, parameters) go to NCBI's BLAST service at
+  blast.ncbi.nlm.nih.gov and are processed on NCBI's servers. They travel
+  through the project's relay, which forwards to that address only, adds
+  the project's tool name and, when one is set, a contact address (NCBI
+  asks both of every client), and stores and logs no sequence and no
+  request body (web/relay/README.md). Resuming a search asks “Contact NCBI
+  for request …” and sends only the request ID. The relay is needed: while
+  none is configured the module says “NCBI BLAST is not available in this
+  web app yet: no relay is configured” and sends nothing.
+- **Literature.** The dialog asks “Send the query?” and names the
+  providers you ticked among PubMed, Europe PMC, OpenAlex and Crossref. If
+  you confirm, your browser sends the text of the search query field, the
+  number of results per source, the date range and the open-access choice
+  directly to those providers; no relay is involved. Afterwards Synapse
+  may ask Europe PMC, PubMed and Crossref for missing details (journal,
+  date, abstract, publication type) of up to twelve of the listed
+  articles, by PMID or DOI. These requests carry no query text and no
+  sequence, go to those three services whether or not you ticked them, and
+  are not named in the dialog.
 
 ## 4. How to read the screens
 

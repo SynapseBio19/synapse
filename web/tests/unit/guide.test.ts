@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// jsdom: the markdown processor of the site build resolves its browser variant under this test setup, which needs a DOM.
+// docs/USER_GUIDE.md as the website renders it (src/site/guide.ts), and what the guide itself must say.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import { renderGuide } from "../../src/site/guide";
+import { TOOLS } from "../../src/site/content/tools";
+
+type Rendered = Awaited<ReturnType<typeof renderGuide>>;
+
+const repoFile = (path: string): string => readFileSync(`../${path}`, "utf-8");
+const GUIDE = repoFile("docs/USER_GUIDE.md");
+const plain = (text: string): string => text.replace(/[*_`]/g, "").trim();
+
+/** The headings of the guide's markdown outside code fences: [depth, text]. */
+function markdownHeadings(markdown: string): [number, string][] {
+  const found: [number, string][] = [];
+  let inCode = false;
+  for (const line of markdown.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(line)) inCode = !inCode;
+    const heading = !inCode && /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (heading) found.push([heading[1]!.length, plain(heading[2]!)]);
+  }
+  return found;
+}
+
+/** The text of one section: from its heading to the next heading of the same or a higher level. */
+function section(markdown: string, heading: string): string {
+  const lines = markdown.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^#{1,6}\s/.test(line) && plain(line.replace(/^#+\s+/, "")).startsWith(heading));
+  expect(start, `heading "${heading}"`).toBeGreaterThanOrEqual(0);
+  const depth = /^#+/.exec(lines[start]!)![0].length;
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const next = /^(#{1,6})\s/.exec(lines[i]!);
+    if (next && next[1]!.length <= depth) {
+      end = i;
+      break;
+    }
+  }
+  return lines.slice(start, end).join("\n");
+}
+
+let guide: Rendered;
+beforeAll(async () => {
+  guide = await renderGuide();
+}, 60_000);
+
+describe("renderGuide", () => {
+  it("lists every ## and ### heading of the file, in order, with unique slugs", () => {
+    const expected = markdownHeadings(GUIDE).filter(([depth]) => depth === 2 || depth === 3);
+    const got = guide.headings.filter((h) => h.depth === 2 || h.depth === 3).map((h) => [h.depth, h.text]);
+    expect(got).toEqual(expected);
+    const slugs = guide.headings.map((h) => h.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const slug of slugs) expect(guide.html, slug).toContain(`id="${slug}"`);
+  });
+
+  it("leaves the guide's own title to the page: no h1 in the html", () => {
+    expect(guide.html).not.toMatch(/<h1[\s>]/);
+    expect(guide.headings.some((h) => h.depth === 1)).toBe(false);
+  });
+
+  it("makes every href an anchor to a heading, or an https link; relative file links become repository links", () => {
+    const slugs = new Set(guide.headings.map((h) => h.slug));
+    const hrefs = [...guide.html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)].map((m) => m[1]!);
+    expect(hrefs.length).toBeGreaterThan(20);
+    for (const href of hrefs) {
+      if (href.startsWith("#")) expect(slugs.has(href.slice(1)), href).toBe(true);
+      else expect(href, href).toMatch(/^https:\/\//);
+    }
+    expect(hrefs).toContain("https://github.com/SynapseBio19/synapse/blob/main/docs/BENCHMARKS.md");
+    expect(hrefs).toContain("https://github.com/SynapseBio19/synapse/blob/main/docs/METHODS.md");
+  });
+
+  it("gives every link that leaves the page rel=noopener", () => {
+    const links = [...guide.html.matchAll(/<a\b[^>]*\shref="https:[^"]*"[^>]*>/g)].map((m) => m[0]);
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link, link).toMatch(/\srel="[^"]*noopener[^"]*"/);
+  });
+
+  it("makes every h2 and h3 a link to itself", () => {
+    const headings = [...guide.html.matchAll(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)];
+    expect(headings.length).toBe(guide.headings.filter((h) => h.depth === 2 || h.depth === 3).length);
+    for (const [, , id, inner] of headings) expect(inner, id).toMatch(new RegExp(`^<a class="heading-link" href="#${id}">[\\s\\S]*</a>$`));
+  });
+
+  it("puts a long code line or table in a box that scrolls and can be reached with the keyboard", () => {
+    const pre = guide.html.match(/<pre\b[^>]*>/g) ?? [];
+    expect(pre.length).toBeGreaterThan(3);
+    for (const tag of pre) expect(tag, tag).toContain('tabindex="0"');
+    const tables = guide.html.match(/<table\b/g) ?? [];
+    expect(tables.length).toBeGreaterThan(2);
+    const wrapped = guide.html.match(/<div class="table-scroll" role="group" aria-label="Table" tabindex="0"><table\b/g) ?? [];
+    expect(wrapped.length).toBe(tables.length);
+  });
+
+  it("gives every guideAnchor of the tool cards a heading, and the browser section its own", () => {
+    const slugs = new Set(guide.headings.map((h) => h.slug));
+    for (const tool of TOOLS) expect(slugs.has(tool.guideAnchor), `${tool.id}: #${tool.guideAnchor}`).toBe(true);
+    expect(slugs.has("using-synapse-in-the-browser")).toBe(true);
+  });
+});
+
+describe("docs/USER_GUIDE.md", () => {
+  it("says that the AI Experiment Planner is planned and not available", () => {
+    const text = plain(section(GUIDE, "AI Experiment Planner")).replace(/\s+/g, " ");
+    expect(text).toMatch(/Coming Soon/);
+    expect(text).toMatch(/Planned, not available/);
+  });
+
+  it("names both limits of CRISPR in its section", () => {
+    const text = plain(section(GUIDE, "CRISPR Guide Design")).replace(/\s+/g, " ");
+    expect(text).toContain("no CFD score");
+    expect(text).toContain("no genome-wide off-target search");
+  });
+
+  it("has the browser section in section 3, with an entry in the Contents list", () => {
+    const headings = markdownHeadings(GUIDE);
+    const names = headings.map(([, text]) => text);
+    const browser = names.indexOf("Using Synapse in the browser");
+    expect(browser).toBeGreaterThan(names.indexOf("3. Starting a session and loading a sequence"));
+    expect(browser).toBeLessThan(names.indexOf("4. How to read the screens"));
+    expect(headings[browser]![0]).toBe(3);
+    const contents = section(GUIDE, "Contents");
+    expect(contents).toContain("[Using Synapse in the browser](#using-synapse-in-the-browser)");
+  });
+
+  it("describes the browser version with the app's own words, and nothing it does not have", () => {
+    const text = section(GUIDE, "Using Synapse in the browser");
+    const flat = text.replace(/\s+/g, " ");
+    for (const part of ["Saved in this browser", "Save project", "Open project", "Clear all data", ".synapse.json", "Load sequence", "Back to", "NCBI", "Limited", "Coming soon"]) {
+      expect(flat, part).toContain(part);
+    }
+    expect(flat).toMatch(/Literature, BLAST \(NCBI\), Mutation & variants, Primer design and Help/);
+    // American spelling.
+    expect(flat).not.toMatch(/\b(behaviour|colour|centre|organis\w+|analys(?:e|ed|ing)|licence|favourite|recognis\w+)\b/i);
+    // Every text in double quotes is a label or message of the app: it is in the app's source (or in the BLAST texts of the engine).
+    const sources = appSourceText();
+    const quoted = [...flat.matchAll(/[“"]([^”"]+)[”"]/g)].map((m) => m[1]!.replace(/\s*[….]+$/, "").replace(/<[^>]*>/g, "").trim());
+    expect(quoted.length).toBeGreaterThan(8);
+    for (const label of quoted) expect(sources, `“${label}”`).toContain(label);
+  });
+});
+
+/** Every file the browser app's labels and messages come from, as one text. */
+function appSourceText(): string {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(svelte|ts)$/.test(name)) files.push(path);
+    }
+  };
+  walk("src/app");
+  files.push("../analyses/_blast/info.py", "engine/synapse_bridge/modules_blast.py");
+  return files.map((file) => readFileSync(file, "utf-8")).join("\n").replace(/\s+/g, " ");
+}

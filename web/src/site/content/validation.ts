@@ -43,9 +43,10 @@ export const VALIDATION: Claim[] = [
     quote:
       "Regular CDS found at their stop codon | 4,250 of 4,294 (98.98 %) | | Missed, all shorter than the 90-nt minimum | 44 | | CDS of at least 90 nt found | 4,250 of 4,250 (100 %)",
     caveat: {
-      text: "Found means that an ORF ends at the annotated stop codon; the start agrees with the annotation for only 34.6 % of the found CDS. Over all lengths, 4,250 of 4,294 CDS are found.",
-      source: "docs/BENCHMARKS.md",
-      quote: "ORF start identical to the annotated start | 1,470 (34.6 % of found)",
+      text: "Counted are the 4,294 single-segment CDS that are not pseudogenes; a CDS is found when an ORF ends at its annotated stop codon. Only sensitivity is measured, and the ORF starts at the annotated start for 1,470 of the 4,250 found CDS.",
+      source: "docs/METHODS.md",
+      quote:
+        "Of 4,294 single-segment, non-pseudo CDS, 4,250 (98.98 %) are found at their stop codon; all 44 misses are shorter than 90 nt, so every annotated CDS of at least 90 nt is found. The ORF starts at the annotated start for 1,470 CDS and upstream of it for 2,780 (the outermost in-frame start), never downstream. The three selenoprotein genes end at the internal UGA, as a plain ORF search must. This measures sensitivity; an ORF search is not a gene predictor, and precision against an annotation is not a meaningful measure for it.",
     },
   },
   {
@@ -116,7 +117,7 @@ export const VALIDATION: Claim[] = [
     source: "docs/METHODS.md",
     quote: "399 of 400 agree with Synapse's table.",
     caveat: {
-      text: "ProtParam's weights were derived from 420 synthetic probes, not copied. The one difference is KQ (ProtParam 24.68, Synapse 24.64, the value Biopython also carries); one KQ shifts the index of a 100-residue protein by 0.004.",
+      text: "ProtParam's weights were inferred from queries with 420 synthetic probes, so none of its table is copied. The one difference is KQ (ProtParam 24.68, Synapse 24.64, the value Biopython also carries); one KQ shifts the index of a 100-residue protein by 0.004.",
       source: "docs/METHODS.md",
       quote:
         "ProtParam was queried with 420 synthetic probes (`X*5` and `X*4+Y`); since II = (10/L) * sum of the dipeptide weights, every weight it uses follows from those measurements, so none of its table is copied. 399 of 400 agree with Synapse's table. The one difference is KQ: ProtParam 24.68, Synapse 24.64 (the value Biopython's `DIWV` also carries). Which is the value of the 1990 paper cannot be decided without the paper, so the table is unchanged and the difference is recorded; one KQ shifts the index of a 100-residue protein by 0.004.",
