@@ -8,7 +8,7 @@
   import { NO_QUERY } from "./blastFormat";
   import { blast, type BlastRequest, type BlastSource } from "../../state/blast.svelte";
   import { session } from "../../state/session.svelte";
-  import { buttonOf, EVALUE_HELP, type QueryInfo } from "./blastFormat";
+  import { buttonOf, EVALUE_HELP, NAME_NOTICE, type QueryInfo } from "./blastFormat";
   import ConsentDialog from "./ConsentDialog.svelte";
 
   const uid = $props.id();
@@ -190,6 +190,7 @@
   >
     {#snippet details()}
       Query: <b>{query!.name}</b> ({query!.sequence_type}, {query!.length}). {chosenProgram!.name} against {chosenDatabase!.name}.
+      <p class="name-notice" data-testid="name-notice">{NAME_NOTICE}</p>
     {/snippet}
   </ConsentDialog>
 {/if}

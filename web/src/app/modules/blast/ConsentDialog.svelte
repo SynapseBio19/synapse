@@ -66,6 +66,7 @@
   .confirm:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .confirm h3 { font-size: 15px; margin: 0 0 6px; }
   .confirm p { margin: 0 0 8px; color: var(--text); }
+  .details :global(p) { margin: 6px 0 0; }
   .details { margin: 0 0 8px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
   .row { display: flex; gap: 8px; }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }

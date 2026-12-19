@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EngineError } from "../../src/app/engine/protocol";
 import LiteratureView from "../../src/app/modules/literature/LiteratureView.svelte";
 import {
-  completenessText, consentText, DEFAULT_SOURCES, LITERATURE_TABS, providerNames, pyFloat, RANKING_CAUTION,
+  completenessText, consentText, DEFAULT_SOURCES, LITERATURE_TABS, LOOKUP_NOTICE, providerNames, pyFloat, RANKING_CAUTION,
 } from "../../src/app/modules/literature/literatureFormat";
 import { downloadText } from "../../src/app/modules/shared/download";
 import { resetLiteratureState } from "../../src/app/state/literature.svelte";
@@ -100,6 +100,18 @@ describe("consent sentence", () => {
     expect(consentText(["pubmed", "europe_pmc", "openalex"])).toBe("The query will be sent to PubMed, Europe PMC and OpenAlex.");
     expect(consentText(["pubmed", "europe_pmc", "openalex", "crossref"])).toBe("The query will be sent to PubMed, Europe PMC, OpenAlex and Crossref.");
     expect(providerNames([])).toBe("");
+  });
+
+  it("keeps its sentence and adds the one about the metadata lookups, whatever is ticked", async () => {
+    attach();
+    const form = await open();
+    expect(LOOKUP_NOTICE).toBe(
+      "Synapse then looks up missing details of up to 12 of the found articles by PMID or DOI at Europe PMC, PubMed and Crossref, even if you did not select them.",
+    );
+    await fireEvent.click(within(form).getByRole("button", { name: "Search literature" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/^The query will be sent to/).textContent).toBe("The query will be sent to PubMed, Europe PMC and OpenAlex.");
+    expect(within(dialog).getByTestId("lookup-notice").textContent).toBe(LOOKUP_NOTICE);
   });
 
   it("is what the dialog shows for the boxes that are ticked", async () => {

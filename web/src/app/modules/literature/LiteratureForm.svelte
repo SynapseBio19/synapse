@@ -6,7 +6,7 @@
   import Notice from "../../components/Notice.svelte";
   import { canSearch, chosenSources, confirmSearch, dismissConsent, literature as st, requestSearch } from "../../state/literature.svelte";
   import ConsentDialog from "../blast/ConsentDialog.svelte";
-  import { consentText, PROVIDERS, SORTS } from "./literatureFormat";
+  import { consentText, LOOKUP_NOTICE, PROVIDERS, SORTS } from "./literatureFormat";
 
   const uid = $props.id();
   const suggestion = $derived(st.suggestion?.suggested_query ?? "");
@@ -72,6 +72,7 @@
   >
     {#snippet details()}
       Query: <b>{st.query}</b>
+      <p class="lookup" data-testid="lookup-notice">{LOOKUP_NOTICE}</p>
     {/snippet}
   </ConsentDialog>
 {/if}

@@ -35,7 +35,7 @@ for (const heading of headings) {
       </p>
       <p class="computer-only"><a href="/app">Open the app</a> in this browser to try it.</p>
     </div>
-    <nav class="toc" aria-label="Contents of the user guide" tabindex="0">
+    <nav class="toc" aria-label="Contents of the user guide">
       <details>
         <summary>On this page</summary>
         <ol>
@@ -67,8 +67,6 @@ for (const heading of headings) {
   .docs-head p { max-width: var(--measure); margin: var(--space-3) 0 0; }
   .docs-head h1 { margin: 0; }
 
-  /* On wide screens the list scrolls inside its own column, so the keyboard must reach it (tabindex above). */
-  .toc:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .toc details { border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel); }
   .toc summary { cursor: pointer; padding: var(--space-3) var(--space-4); font-weight: 600; }
   .toc ol { list-style: none; margin: 0; padding: 0 var(--space-4) var(--space-3); }
@@ -102,7 +100,6 @@ for (const heading of headings) {
   @media (min-width: 880px) {
     .docs { grid-template-columns: 17rem minmax(0, 1fr); column-gap: var(--space-8); align-items: start; }
     .docs-head { grid-column: 1 / -1; }
-    .toc { position: sticky; top: var(--space-4); max-height: calc(100vh - 2 * var(--space-4)); overflow-y: auto; }
     @supports selector(::details-content) {
       .toc summary { display: none; }
       .toc details::details-content { content-visibility: visible; display: block; }

@@ -93,8 +93,11 @@ describe("renderGuide", () => {
     for (const tag of pre) expect(tag, tag).toContain('tabindex="0"');
     const tables = guide.html.match(/<table\b/g) ?? [];
     expect(tables.length).toBeGreaterThan(2);
-    const wrapped = guide.html.match(/<div class="table-scroll" role="group" aria-label="Table" tabindex="0"><table\b/g) ?? [];
+    const wrapped = [...guide.html.matchAll(/<div class="table-scroll" role="group" aria-label="(Table: [^"]+)" tabindex="0"><table\b/g)].map((m) => m[1]!);
     expect(wrapped.length).toBe(tables.length);
+    // Each box is named after the heading it stands under, and the names tell the boxes apart.
+    expect(new Set(wrapped).size).toBe(wrapped.length);
+    expect(wrapped).toContain("Table: Optional components");
   });
 
   it("gives every guideAnchor of the tool cards a heading, and the browser section its own", () => {
@@ -126,6 +129,42 @@ describe("docs/USER_GUIDE.md", () => {
     expect(headings[browser]![0]).toBe(3);
     const contents = section(GUIDE, "Contents");
     expect(contents).toContain("[Using Synapse in the browser](#using-synapse-in-the-browser)");
+  });
+
+  it("states exactly what leaves the browser and what the relay keeps (pinned to the code)", () => {
+    const flat = section(GUIDE, "Using Synapse in the browser").replace(/\s+/g, " ");
+    // BLAST sends the query's name as the FASTA header, and says so in the dialog.
+    expect(flat).toContain("the query's name go to NCBI's BLAST service");
+    expect(flat).toContain("sent as the FASTA header of the query");
+    expect(flat).toContain("headers can hold project or sample names");
+    expect(readFileSync("../analyses/_blast/ncbi.py", "utf-8")).toContain('"QUERY": f">{query.name}\\r\\n{query.sequence}"');
+    expect(readFileSync("engine/synapse_bridge/modules_blast.py", "utf-8")).toContain("name=record.description or record.identifier");
+    // The relay keeps rate-limit data, with the times of its code.
+    expect(flat).toContain("the time of the last submission and of the last status request for each request ID");
+    expect(flat).toContain("request times keyed by a one-way hash of the client's address, dropped after about a minute");
+    expect(flat).toContain("final search statuses by request ID for an hour");
+    const gate = readFileSync("relay/src/gate.ts", "utf-8");
+    expect(gate).toContain("CLIENT_WINDOW_MS = 60_000");
+    expect(gate).toContain("TERMINAL_TTL_MS = 3_600_000");
+    expect(gate).toContain("crypto.subtle.digest(\"SHA-256\"");
+    // The saved session and the project file hold the BLAST searches and the variant workspace's log.
+    expect(flat).toContain("also the BLAST searches with their request IDs and the log of the variant workspace");
+    expect(flat).toContain("including the BLAST searches with their request IDs and the variant workspace's log");
+    const project = readFileSync("src/app/persistence/projectFile.ts", "utf-8");
+    expect(project).toContain("variant_set?: { log: VariantStep[]");
+    expect(project).toContain("blast_jobs?: BlastJob[]");
+    // The literature lookups: which service by which identifier, for which fields, for how many articles, and the dialog.
+    expect(flat).toContain("up to twelve of the found articles at Europe PMC, PubMed and Crossref, even if you did not tick them, and the dialog says so");
+    expect(flat).toContain("Europe PMC is asked by the PMID (by the DOI when there is no PMID) for the journal, date, abstract, keywords, authors, PMC ID and open-access flag");
+    expect(flat).toContain("PubMed by the PMID for the journal title and the publication types");
+    expect(flat).toContain("Crossref by the DOI for the journal, date, abstract and authors");
+    const enrichment = readFileSync("../analyses/_literature/enrichment.py", "utf-8");
+    expect(enrichment).toContain("limit: int = 12");
+    expect(enrichment).toContain('query_terms.append(f"EXT_ID:{article.pmid}")');
+    expect(enrichment).toContain('f\'DOI:"{article.normalized_doi()}"\'');
+    expect(enrichment).toContain("https://api.crossref.org/works/{doi}");
+    expect(enrichment).toContain('"id": article.pmid');
+    expect(readFileSync("src/app/modules/literature/literatureFormat.ts", "utf-8")).toContain("up to 12 of the found articles by PMID or DOI at Europe PMC, PubMed and Crossref, even if you did not select them");
   });
 
   it("describes the browser version with the app's own words, and nothing it does not have", () => {

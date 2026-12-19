@@ -3666,3 +3666,20 @@ pushed; CI has not seen it. **No scientific result and no default changed**
 - No engine change. Evidence: two new tests in
   `web/tests/e2e/no-sequence.spec.ts`, both failing before the fix; full
   Playwright run in Edge 156 passed.
+
+## Web app: the consent dialogs name what else is sent (2026-12-19)
+
+- Found while writing the user guide's section on the browser version: a
+  Literature search also looks up missing details of up to 12 found
+  articles by PMID or DOI at Europe PMC, PubMed and Crossref, also at
+  providers that were not selected, and a BLAST search sends the record's
+  name as the FASTA header. The dialogs did not say so.
+- The Literature dialog keeps its sentence and adds "Synapse then looks up
+  missing details of up to 12 of the found articles by PMID or DOI at
+  Europe PMC, PubMed and Crossref, even if you did not select them." The
+  BLAST dialog keeps the engine's notice, shows the name of the query as
+  before and adds "The name shown above is sent with the sequence, as the
+  FASTA header of the query. Names can contain project or sample names."
+- No engine change; the lookups themselves are unchanged. Evidence: a new
+  test in `web/tests/unit/literatureView.test.ts` and in
+  `web/tests/unit/blastView.test.ts`, both failing before the change.

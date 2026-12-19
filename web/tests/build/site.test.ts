@@ -163,6 +163,22 @@ describe("the documentation page", () => {
     expect(ids(template, "123456").filter((id) => id !== "synapse-user-guide")).toEqual(fromGuide);
   });
 
+  it("gives every https link rel=noopener, and puts every table in its own labelled scroll box", () => {
+    const guide = docs().slice(docs().indexOf('<div class="guide"'), docs().indexOf("</main>"));
+    const links = [...guide.matchAll(/<a\b[^>]*\shref="https:[^"]*"[^>]*>/g)].map((m) => m[0]);
+    expect(links.length).toBeGreaterThan(1);
+    for (const link of links) expect(link, link).toMatch(/\srel="[^"]*noopener[^"]*"/);
+    const tables = docs().match(/<table\b/g) ?? [];
+    const boxes = [...docs().matchAll(/<div class="table-scroll" role="group" aria-label="(Table: [^"]+)" tabindex="0"><table\b/g)].map((m) => m[1]);
+    expect(tables.length).toBeGreaterThan(2);
+    expect(boxes.length).toBe(tables.length);
+    expect(new Set(boxes).size).toBe(boxes.length);
+  });
+
+  it("gives the contents list no tab stop of its own", () => {
+    expect(/<nav[^>]*aria-label="Contents of the user guide"[^>]*>/.exec(docs())?.[0]).not.toMatch(/tabindex/);
+  });
+
   it("points the 'Web app' notes at the app, and the repository links at GitHub", () => {
     expect(docs()).toMatch(/href="\/app"/);
     expect(docs()).toContain('href="https://github.com/SynapseBio19/synapse/blob/main/docs/BENCHMARKS.md"');

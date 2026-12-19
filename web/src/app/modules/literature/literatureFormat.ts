@@ -64,6 +64,10 @@ export function consentText(ids: string[]): string {
   return `The query will be sent to ${providerNames(ids)}.`;
 }
 
+/** The second sentence of the consent dialog: the metadata lookups that follow every search (analyses/_literature/enrichment.py). */
+export const LOOKUP_NOTICE =
+  "Synapse then looks up missing details of up to 12 of the found articles by PMID or DOI at Europe PMC, PubMed and Crossref, even if you did not select them.";
+
 /** A float as Python prints it (`str(100.0)` is "100.0"; JSON.parse keeps no trace of the ".0"). */
 export function pyFloat(x: number): string {
   return Number.isInteger(x) ? `${x}.0` : String(x);

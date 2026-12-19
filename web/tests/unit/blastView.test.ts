@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BlastView from "../../src/app/modules/blast/BlastView.svelte";
 import {
-  BLAST_TABS, buttonOf, EVALUE_HELP, resumeQuestion, TERMINAL_ONLY,
+  BLAST_TABS, buttonOf, EVALUE_HELP, NAME_NOTICE, resumeQuestion, TERMINAL_ONLY,
 } from "../../src/app/modules/blast/blastFormat";
 import { downloadText } from "../../src/app/modules/shared/download";
 import type { BlastJob } from "../../src/app/persistence/projectFile";
@@ -130,6 +130,17 @@ describe("consent", () => {
     expect(await screen.findByTestId("blast-rid")).toHaveProperty("textContent", RID);
     expect(screen.getByRole("button", { name: `Copy request ID ${RID}` })).toBeTruthy();
     expect(screen.getByTestId("blast-state").textContent).toBe("Waiting for NCBI");
+  });
+
+  it("adds the web-side sentence that the record's name is sent, beside the name, and leaves the engine's notice as it is", async () => {
+    attach();
+    const form = await open();
+    await fireEvent.click(within(form).getByRole("button", { name: "Review and send" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(CONSENT_SENTENCE)).toBeTruthy();
+    expect(NAME_NOTICE).toBe("The name shown above is sent with the sequence, as the FASTA header of the query. Names can contain project or sample names.");
+    expect(within(dialog).getByTestId("name-notice").textContent).toBe(NAME_NOTICE);
+    expect(dialog.textContent).toContain("Query: lacZ_fragment");
   });
 
   it("shows the NOTE and no Send button when no relay is configured", async () => {

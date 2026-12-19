@@ -26,23 +26,29 @@ interface HastNode {
 
 const element = (tagName: string, properties: Record<string, unknown>, children: HastNode[]): HastNode => ({ type: "element", tagName, properties, children });
 
+const textOf = (node: HastNode): string => (node as HastNode & { value?: string }).value ?? (node.children ?? []).map(textOf).join("");
+
 /**
  * Rewrites the links, drops the guide's own title (the page has its own h1), and puts the boxes that can scroll sideways
- * (code blocks, tables) where the keyboard can reach them.
+ * (code blocks, tables) where the keyboard can reach them. A table's box is named after the heading it stands under.
  */
 function rehypeGuide() {
   return (tree: HastNode) => {
+    let heading = "the guide";
+    const used = new Map<string, number>();
     const visit = (node: HastNode): void => {
       const children = node.children;
       if (!children) return;
-      for (let i = children.length - 1; i >= 0; i -= 1) {
+      for (let i = 0; i < children.length; i += 1) {
         const child = children[i]!;
-        if (child.type === "element" && child.tagName === "h1") {
+        if (child.type !== "element") continue;
+        if (child.tagName === "h1") {
           children.splice(i, 1);
+          i -= 1;
           continue;
         }
+        if (child.tagName === "h2" || child.tagName === "h3") heading = textOf(child).trim();
         visit(child);
-        if (child.type !== "element") continue;
         if (child.tagName === "a" && typeof child.properties?.href === "string") {
           const href = child.properties.href;
           const url = repositoryUrl(href);
@@ -51,7 +57,10 @@ function rehypeGuide() {
         } else if (child.tagName === "pre") {
           child.properties = { ...child.properties, tabIndex: 0 };
         } else if (child.tagName === "table") {
-          children[i] = element("div", { className: ["table-scroll"], role: "group", ariaLabel: "Table", tabIndex: 0 }, [child]);
+          const count = (used.get(heading) ?? 0) + 1;
+          used.set(heading, count);
+          const label = `Table: ${heading}${count > 1 ? ` (${count})` : ""}`;
+          children[i] = element("div", { className: ["table-scroll"], role: "group", ariaLabel: label, tabIndex: 0 }, [child]);
         }
       }
     };

@@ -183,12 +183,16 @@ the website itself.
   with variants. The “Load sequence” button at the top opens this page
   again at any time.
 - **Saving.** Synapse saves the session in this browser's own storage
-  (IndexedDB) as you work. The top bar says “Saved in this browser”, or
+  (IndexedDB) as you work. It holds your sequences and the selection and
+  also the BLAST searches with their request IDs and the log of the
+  variant workspace. The top bar says “Saved in this browser”, or
   “Not saved — see the message” when saving failed. After a reload the
   session is back.
 - **Project files.** Once a sequence is loaded, “Save project” downloads
   the session to your computer as a file named after the first record and
-  ending in `.synapse.json`. “Open project” on the loading page reads such
+  ending in `.synapse.json`; it holds the same, including the BLAST
+  searches with their request IDs and the variant workspace's log.
+  “Open project” on the loading page reads such
   a file; when a session is already open, Synapse first asks “Open this
   project?” because the file replaces the sequences of the session.
 - **Clearing.** “Clear all data” on the loading page asks first, then
@@ -223,26 +227,35 @@ only two modules contact other services, each only after you confirm in a
 dialog. Opening them, typing and cancelling the dialog send nothing.
 
 - **BLAST (NCBI).** The dialog asks “Send this query to NCBI?”. If you
-  confirm, the query sequence and the settings of the search (program,
-  database, parameters) go to NCBI's BLAST service at
-  blast.ncbi.nlm.nih.gov and are processed on NCBI's servers. They travel
-  through the project's relay, which forwards to that address only, adds
-  the project's tool name and, when one is set, a contact address (NCBI
-  asks both of every client), and stores and logs no sequence and no
-  request body (web/relay/README.md). Resuming a search asks “Contact NCBI
-  for request …” and sends only the request ID. The relay is needed: while
+  confirm, the query sequence, the settings of the search (program,
+  database, parameters) and the query's name go to NCBI's BLAST service at
+  blast.ncbi.nlm.nih.gov and are processed on NCBI's servers. The name is
+  the record's description, or its identifier when it has none, and it is
+  sent as the FASTA header of the query; headers can hold project or
+  sample names, and the dialog shows the name that will be sent. The
+  request travels through the project's relay, which forwards to that
+  address only, adds the project's tool name and, when one is set, a
+  contact address (NCBI asks both of every client), and stores and logs no
+  sequence and no request body. It does keep rate-limit data: the time of
+  the last submission and of the last status request for each request ID;
+  request times keyed by a one-way hash of the client's address, dropped
+  after about a minute; and final search statuses by request ID for an
+  hour (web/relay/README.md). Resuming a search asks “Contact NCBI for
+  request …” and sends only the request ID. The relay is needed: while
   none is configured the module says “NCBI BLAST is not available in this
   web app yet: no relay is configured” and sends nothing.
 - **Literature.** The dialog asks “Send the query?” and names the
   providers you ticked among PubMed, Europe PMC, OpenAlex and Crossref. If
   you confirm, your browser sends the text of the search query field, the
   number of results per source, the date range and the open-access choice
-  directly to those providers; no relay is involved. Afterwards Synapse
-  may ask Europe PMC, PubMed and Crossref for missing details (journal,
-  date, abstract, publication type) of up to twelve of the listed
-  articles, by PMID or DOI. These requests carry no query text and no
-  sequence, go to those three services whether or not you ticked them, and
-  are not named in the dialog.
+  directly to those providers; no relay is involved. Then Synapse looks up
+  missing details of up to twelve of the found articles at Europe PMC,
+  PubMed and Crossref, even if you did not tick them, and the dialog says
+  so. Europe PMC is asked by the PMID (by the DOI when there is no PMID)
+  for the journal, date, abstract, keywords, authors, PMC ID and
+  open-access flag; PubMed by the PMID for the journal title and the
+  publication types; Crossref by the DOI for the journal, date, abstract
+  and authors. These requests carry no query text and no sequence.
 
 ## 4. How to read the screens
 

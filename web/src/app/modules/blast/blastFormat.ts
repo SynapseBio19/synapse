@@ -23,6 +23,10 @@ export const BLAST_TABS: { id: BlastTab; label: string }[] = [
 ];
 
 /** What the terminal has and the browser cannot: local searches need executables and databases on disk. */
+/** Web-side sentence of the BLAST consent dialog; the engine's privacy notice stays as it is. */
+export const NAME_NOTICE =
+  "The name shown above is sent with the sequence, as the FASTA header of the query. Names can contain project or sample names.";
+
 export const TERMINAL_ONLY = ["Local BLAST+", "BLAST Database Manager", "Database Status"] as const;
 
 /** The guide's sentence on the E-value (docs/USER_GUIDE.md, "BLAST Search"), shown as help text. */
