@@ -729,6 +729,11 @@ describe("Landing page", () => {
     expect(pageText(hero).indexOf("Analyze.")).toBeLessThan(pageText(hero).indexOf("Most coding sequences"));
   });
 
+  it("states about the modules only what the user guide says", () => {
+    expect(text()).not.toContain("Every module works on the sequence you loaded");
+    expect(text()).toContain("Load a sequence once and use it across the modules; the ORF you select is the one the RNA and protein modules analyze.");
+  });
+
   it("brings none of the dropped phrases back", () => {
     for (const phrase of ["So does Synapse.", "Your research starts here.", "Most proteins start with", "Analyze DNA, RNA and protein sequences in one transparent workflow"]) {
       expect(text(), phrase).not.toContain(phrase);

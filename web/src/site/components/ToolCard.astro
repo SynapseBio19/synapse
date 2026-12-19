@@ -32,13 +32,18 @@ const planned = tool.status === "coming-soon";
 </li>
 
 <style>
-  .tool-card { display: flex; flex-direction: column; gap: var(--space-3); }
+  .tool-card { position: relative; display: flex; flex-direction: column; gap: var(--space-3); }
   .tool-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
   .tool-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel2); }
   /* The Planner is not available: its icon is muted so that it does not look like a working feature. */
   .planned .tool-icon :global(.icon) { color: var(--muted); }
   .tool-limits { color: var(--yellow); }
   .tool-more { margin-top: auto !important; font-size: var(--text-sm); }
-  .linked:hover { border-color: var(--cyan); background: var(--panel2); }
+  /* The one link covers the whole card: a stretched ::after, so the card is one click area with one accessible name. */
+  .tool-more a::after { content: ""; position: absolute; inset: 0; border-radius: 0.75rem; }
+  /* The focus ring goes around the card, which is what the link now is. */
+  .tool-more a:focus-visible { outline: none; }
+  .linked:has(a:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .linked:hover { cursor: pointer; border-color: var(--cyan); background: var(--panel2); }
   @media (prefers-reduced-motion: no-preference) { .tool-card { transition: border-color 0.15s, background-color 0.15s; } }
 </style>

@@ -406,6 +406,25 @@ test.describe("the landing page on a computer", () => {
     expect(await look(planner)).toBe(plannerBefore);
   });
 
+  test("the whole linked card is the click area of its one link; the Planner card is not", async ({ page }) => {
+    await page.goto("/");
+    // A real click on the spot: the stretched link sits on top of the summary, so the element-level click would refuse it.
+    const clickAt = async (loc: import("@playwright/test").Locator) => {
+      await loc.scrollIntoViewIfNeeded();
+      const box = (await loc.boundingBox())!;
+      await page.mouse.click(box.x + 20, box.y + box.height / 2);
+    };
+    const card = page.locator("li.tool-card.linked").first();
+    const href = (await card.getByRole("link").getAttribute("href"))!;
+    expect(await card.getByRole("link").count()).toBe(1);
+    await clickAt(card.locator("p").first()); // the summary, away from the link text
+    await expect(page).toHaveURL(new RegExp(`${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+    await page.goto("/");
+    const before = page.url();
+    await clickAt(page.locator("li.tool-card.planned").locator("p").first());
+    expect(page.url()).toBe(before);
+  });
+
   test("each heading and the slogan are read whole (accent spans leave the words intact)", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(SECTIONS);
