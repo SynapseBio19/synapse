@@ -17,7 +17,8 @@
     "relay:dev": "node relay/dev-server.mjs",
     "test:e2e": "playwright test",
     "test:identity": "node engine/identity/run.mjs",
-    "check": "astro check"
+    "check": "astro check",
+    "icons": "node scripts/build-icons.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

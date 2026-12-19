@@ -37,6 +37,21 @@ for (const [name, options] of [["1440x900", DESKTOP], ["768x1024 touch", TABLET]
   });
 }
 
+for (const [name, options] of [["1440x900", DESKTOP], ["360x740 touch", PHONE]] as const) {
+  test.describe(`the left edge of the page at ${name}`, () => {
+    test.use(options);
+    test("brand, main content and footer start at the same x", async ({ page }) => {
+      await page.goto("/");
+      const left = (selector: string) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().left);
+      const brand = await left(".brand");
+      const main = await left("main .section-inner");
+      const footer = await left(".footer-inner p");
+      expect(Math.abs(brand - main), `brand ${brand} vs main ${main}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(footer - main), `footer ${footer} vs main ${main}`).toBeLessThanOrEqual(1);
+    });
+  });
+}
+
 test.describe("the menu", () => {
   test.use(PHONE);
   test("opens with the keyboard and its links are then visible", async ({ page }) => {

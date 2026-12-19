@@ -12,11 +12,11 @@ interface Props {
   description: string;
   /** Path of the page with its trailing slash, e.g. "/features/"; the canonical URL is SITE_URL + path. */
   path: string;
-  ogImage?: string;
   /** Ask search engines to leave the page out (the 404 page). */
   noindex?: boolean;
 }
-const { title, description, path, ogImage, noindex } = Astro.props;
+const { title, description, path, noindex } = Astro.props;
+const ogImage = `${SITE_URL}/brand/og-image.png`;
 const fullTitle = path === "/" ? `${SITE.name} — ${SITE.slogan}` : `${title} · ${SITE.name}`;
 const url = `${SITE_URL}${path}`;
 ---
@@ -29,16 +29,22 @@ const url = `${SITE_URL}${path}`;
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={url} />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url} />
-    {ogImage && <meta property="og:image" content={ogImage} />}
-    <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Synapse mark, four tapered strokes forming an S with three dots in the gap, on a dark background." />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
-    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    <meta name="twitter:image" content={ogImage} />
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>

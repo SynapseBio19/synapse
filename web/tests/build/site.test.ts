@@ -136,6 +136,75 @@ describe("the shell's own details", () => {
   });
 });
 
+describe("the brand images", () => {
+  const SIZES: [string, number, number][] = [
+    ["favicon-32.png", 32, 32], ["apple-touch-icon.png", 180, 180], ["icon-192.png", 192, 192], ["icon-512.png", 512, 512], ["og-image.png", 1200, 630],
+  ];
+  it("has every PNG at exactly its size (read from the IHDR header)", () => {
+    for (const [name, width, height] of SIZES) {
+      const file = join(site.dir, "brand", name);
+      expect(existsSync(file), name).toBe(true);
+      const bytes = readFileSync(file);
+      expect(bytes.subarray(1, 4).toString("latin1"), `${name}: PNG signature`).toBe("PNG");
+      expect(bytes.subarray(12, 16).toString("latin1"), `${name}: IHDR`).toBe("IHDR");
+      expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], name).toEqual([width, height]);
+    }
+  });
+
+  it("draws the logo and the favicon as small vector files without an embedded raster", () => {
+    for (const name of ["logo-mark.svg", "favicon.svg"]) {
+      const file = join(site.dir, "brand", name);
+      expect(existsSync(file), name).toBe(true);
+      const text = readFileSync(file, "utf-8");
+      expect(statSync(file).size, `${name}: size`).toBeLessThan(3000);
+      expect(text, `${name}: root`).toMatch(/^(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*)*<svg\b[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+      expect(text, `${name}: closed`).toMatch(/<\/svg>\s*$/);
+      expect(text, `${name}: no raster`).not.toMatch(/<image\b|data:image|base64/i);
+      expect(text, `${name}: viewBox`).toContain('viewBox="0 0 64 64"');
+      // Well-formed enough: every opened tag is closed or self-closed.
+      const stack: string[] = [];
+      for (const m of text.matchAll(/<(\/?)([a-zA-Z][\w:-]*)\b[^>]*?(\/?)>/g)) {
+        if (m[3]) continue;
+        if (m[1]) expect(stack.pop(), name).toBe(m[2]);
+        else stack.push(m[2]!);
+      }
+      expect(stack, `${name}: unclosed`).toEqual([]);
+    }
+    const mark = readFileSync(join(site.dir, "brand", "logo-mark.svg"), "utf-8");
+    expect(mark).toContain('role="img"');
+    expect(mark).toContain("<title>Synapse</title>");
+    // The owner approved the original's colors (cyan strokes above, blue below, cyan dots), not the site's color tokens.
+    for (const color of ["#06f4f4", "#3278de", "#01f5fb", "#01dafb"]) expect(mark, color).toContain(color);
+    expect(mark).not.toContain("#22d3ee");
+    expect(readFileSync(join(site.dir, "brand", "favicon.svg"), "utf-8")).toContain("#060b14");
+  });
+
+  it("links the icons and the Open Graph image in the head of every page", () => {
+    for (const [path, html] of contentPages()) {
+      const links = tags(html, "link");
+      const hrefOf = (rel: string, extra?: (l: string) => boolean) => attr(links.find((l) => attr(l, "rel") === rel && (!extra || extra(l))) ?? "", "href");
+      expect(hrefOf("icon", (l) => attr(l, "type") === "image/svg+xml"), `${path}: favicon.svg`).toBe("/brand/favicon.svg");
+      expect(hrefOf("icon", (l) => attr(l, "type") === "image/png"), `${path}: favicon-32.png`).toBe("/brand/favicon-32.png");
+      expect(hrefOf("apple-touch-icon"), `${path}: apple-touch-icon`).toBe("/brand/apple-touch-icon.png");
+      const meta = (property: string) => attr(tags(html, "meta").find((m) => attr(m, "property") === property) ?? "", "content");
+      expect(meta("og:image"), `${path}: og:image`).toBe("https://synapse-gen.com/brand/og-image.png");
+      expect(meta("og:image:width"), `${path}: og:image:width`).toBe("1200");
+      expect(meta("og:image:height"), `${path}: og:image:height`).toBe("630");
+      const twitter = attr(tags(html, "meta").find((m) => attr(m, "name") === "twitter:image") ?? "", "content");
+      expect(twitter, `${path}: twitter:image`).toBe("https://synapse-gen.com/brand/og-image.png");
+    }
+  });
+
+  it("shows the mark in the header as a decorative image (the link already has its name)", () => {
+    for (const [path, html] of contentPages()) {
+      const header = /<header[\s\S]*?<\/header>/.exec(html)?.[0] ?? "";
+      const img = tags(header, "img").find((i) => attr(i, "src") === "/brand/logo-mark.svg");
+      expect(img, `${path}: header mark`).toBeDefined();
+      expect(attr(img!, "alt"), `${path}: alt`).toBe("");
+    }
+  });
+});
+
 describe("the checks can fail (small inputs of their own)", () => {
   const external = (html: string) => externalLoads(`<html><head>${html}</head><body></body></html>`);
   it("finds every kind of load from another origin", () => {

@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- The Open Graph picture (1200x630). `node scripts/build-icons.mjs` renders it and fills #subline from src/site/content/site.ts. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Synapse</title>
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    display: flex; align-items: center; gap: 0; padding: 0 90px; box-sizing: border-box;
+    background: radial-gradient(ellipse at 22% 45%, #0f2a45 0%, #0b1422 45%, #060b14 100%);
+    color: #e6edf6; font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  img { height: 500px; width: 500px; flex: none; margin-right: -30px; }
+  .text { min-width: 0; }
+  h1 { margin: 0 0 28px; font-size: 76px; font-weight: 600; letter-spacing: 0.18em; margin-right: -0.18em; line-height: 1; }
+  #subline { margin: 0; max-width: 500px; font-size: 31px; line-height: 1.4; color: #a9b8cc; }
+</style>
+</head>
+<body>
+<img src="../public/brand/logo-mark.svg" alt="" width="500" height="500" />
+<div class="text">
+  <h1>SYNAPSE</h1>
+  <p id="subline"></p>
+</div>
+</body>
+</html>
