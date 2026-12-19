@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SiteLayout from "../site/SiteLayout.astro";
 import ClaimTable from "../site/components/ClaimTable.astro";
+import Icon from "../site/components/Icon.astro";
 import Figure from "../site/components/Figure.astro";
 import ToolCard from "../site/components/ToolCard.astro";
 import WorkflowChain from "../site/components/WorkflowChain.astro";
@@ -52,7 +53,7 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
 
   <section class="section band" aria-labelledby="workflow">
     <div class="section-inner">
-      <h2 id="workflow">From sequence to insight</h2>
+      <h2 id="workflow">From sequence to <span class="accent">insight</span></h2>
       <p class="section-intro">Load a sequence, find its ORFs, transcribe and translate them, search NCBI with BLAST, and carry on from there.</p>
       <WorkflowChain />
     </div>
@@ -60,7 +61,7 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
 
   <section class="section band" aria-labelledby="tools">
     <div class="section-inner">
-      <h2 id="tools">Tools in one environment</h2>
+      <h2 id="tools">Tools in <span class="accent">one environment</span></h2>
       <p class="section-intro">Every module works on the sequence you loaded; the ORF you select is the one the RNA and protein modules analyze.</p>
       <ul class="tool-grid">
         {TOOLS.map((tool) => <ToolCard tool={tool} />)}
@@ -124,7 +125,7 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
           </p>
         </li>
       </ul>
-      <p class="more">No tracking, no cookies. <a href="/privacy/">Read the privacy policy for the details.</a></p>
+      <p class="more">This website sets no cookies and uses no analytics. <a href="/privacy/">Read the privacy policy for the details.</a></p>
     </div>
   </section>
 
@@ -151,17 +152,20 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
 
   <section class="section band" aria-labelledby="audience">
     <div class="section-inner">
-      <h2 id="audience">Built for research, education and biotechnology</h2>
+      <h2 id="audience">Built for <span class="accent">research, education</span> and <span class="accent">biotechnology</span></h2>
       <ul class="trio">
         <li class="card">
+          <span class="audience-icon"><Icon name="education" /></span>
           <h3>Education</h3>
-          <p>For students and teachers: every result states its method, its parameters and its limitations.</p>
+          <p>For students, teachers and laboratory scientists: the user guide explains the concepts behind each analysis and walks through every menu with a real example.</p>
         </li>
         <li class="card">
+          <span class="audience-icon"><Icon name="research" /></span>
           <h3>Research</h3>
           <p>Research support with analyses you can repeat, because reports record the input checksum, the parameters and the versions.</p>
         </li>
         <li class="card">
+          <span class="audience-icon"><Icon name="biotechnology" /></span>
           <h3>Biotechnology</h3>
           <p>Laboratory work: primer design, restriction and cloning analyses, variant naming and BLAST searches.</p>
         </li>
@@ -176,9 +180,12 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
 
   .band { padding: var(--space-12) var(--space-4); border-top: 1px solid var(--line); }
   .band h2 { margin: 0 0 var(--space-3); font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem); }
-  .band .section-intro { margin-bottom: var(--space-8); }
+  .accent { color: var(--cyan); }
+  /* One rhythm for every section: heading, intro (about 70 characters wide), then the content after a fixed gap. */
+  .band .section-intro { margin-bottom: var(--space-8); max-width: 72ch; font-size: 1.125rem; }
   .band .lead { max-width: var(--measure); }
-  .band .lead + p { margin: var(--space-3) 0 0; color: var(--muted); }
+  .band .lead + p:not(.section-intro) { margin: var(--space-3) 0 0; color: var(--muted); }
+  .band .lead + .section-intro { margin-top: var(--space-3); }
   .more { margin: var(--space-6) 0 0; }
   .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); list-style: none; margin: var(--space-6) 0 0; padding: 0; }
 
@@ -193,6 +200,7 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
   .subline { margin: var(--space-4) 0 0; font-size: var(--text-lg); color: var(--muted); }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
   .button.secondary { background: transparent; color: var(--text); border: 1px solid var(--cyan); }
+  .button.secondary:hover { background: rgb(34 211 238 / 0.14); }
   .hero-phone-note { margin: var(--space-4) 0 0; color: var(--muted); }
   .points { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); list-style: none; margin: var(--space-8) 0 0; padding: 0; }
   .points li { padding: var(--space-1) var(--space-3); border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: var(--text-sm); }
@@ -207,7 +215,9 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
   .tool-grid, .shots, .duo, .trio { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
   .shots { gap: var(--space-8); }
   .shots h3 { margin: 0 0 var(--space-2); font-size: 1.05rem; }
+  .trio { margin-top: var(--space-8); }
   .duo .card, .trio .card { display: flex; flex-direction: column; gap: var(--space-3); }
+  .audience-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel2); }
   @media (min-width: 700px) {
     .tool-grid, .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }

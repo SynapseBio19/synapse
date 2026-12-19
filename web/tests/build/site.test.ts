@@ -9,6 +9,7 @@ import { NOT_VALIDATED, BROWSER_MEASUREMENT, GENOME_SCALE, VALIDATION } from "..
 import { INSTALL_COMMANDS, INSTALL_REQUIREMENT, INSTALL_START, WEB_APP_SENTENCE } from "../../src/site/content/install";
 import { SCREENS, caption } from "../../src/site/content/screens";
 import { TERMINAL_ONLY, TOOLS } from "../../src/site/content/tools";
+import { OWNER_INPUT_PATTERN, PAGE_STUB } from "../../src/site/owner-input";
 import { loadCitation } from "../../src/site/content/citation";
 import {
   attr, bannedWordProblems, britishSpellingProblems, copyRuleProblems, crisprProblems, externalCssLoads, externalLoads, jpegSize, linkProblems, localBlastProblems,
@@ -107,6 +108,12 @@ describe("the whole site", () => {
     // Astro inlines small stylesheets as <style> (covered by externalLoads) and links larger ones; the site's CSS must be one of the two.
     expect(contentPages().every(([, html]) => /<style\b/.test(html) || stylesheetPaths(html).length > 0)).toBe(true);
     for (const href of stylesheets) expect(externalCssLoads(readFile(href.replace(/^\//, ""))), href).toEqual([]);
+  });
+
+  it("carries no known analytics or tracking marker on any content page", () => {
+    // Scripts and other origins are already refused by the two checks around this one; this names what a tracker would look like.
+    const markers = /googletagmanager|google-analytics|gtag\(|\bga\(|plausible|matomo|\b_paq\b|hotjar|fbq\(|segment\.com|mixpanel|clarity\.ms|posthog|umami/i;
+    for (const [path, html] of contentPages()) expect(html.match(markers)?.[0], path).toBeUndefined();
   });
 
   it("carries no inline script and no inline event handler", () => {
@@ -739,8 +746,8 @@ describe("Landing page", () => {
     expect(hero).toMatch(/<a\b[^>]*href="\/validation\/"[^>]*>Validated methods<\/a>/);
     for (const badge of ["Integrated workflow", "Online in the browser, local in the terminal version", "Built for research and teaching"]) expect(pageText(hero)).toContain(badge);
     expect(pageText(hero)).not.toMatch(/desktop version/i);
-    // The header keeps its own button and phone note off this page, so each appears once.
-    expect(html().match(/>Open the app</g)?.length).toBe(1);
+    // The header keeps its button (as on every page) but its phone note stays off this page, because the hero has it.
+    expect(html().match(/>Open the app</g)?.length).toBe(2);
     expect(html().match(/The app runs in a browser on a computer\./g)?.length).toBe(1);
   });
 
@@ -752,6 +759,37 @@ describe("Landing page", () => {
 
   it("has no script, no stub and no owner marker", () => {
     expect(html()).not.toMatch(/<script\b/i);
+    expect(html()).not.toContain(PAGE_STUB);
+    expect(html()).not.toMatch(OWNER_INPUT_PATTERN);
+  });
+
+  it("draws the icons as inline line art: one grid, one stroke width, hidden from screen readers, none in the slogan, none from a library", () => {
+    const icons = html().match(/<svg\b[^>]*class="icon"[^>]*>/g) ?? [];
+    expect(icons.length).toBe(6 + TOOLS.length + 3);
+    for (const icon of icons) {
+      expect(icon).toContain('viewBox="0 0 24 24"');
+      expect(icon).toContain('stroke="currentColor"');
+      expect(icon).toContain('stroke-width="1.75"');
+      expect(icon).toContain('aria-hidden="true"');
+      expect(icon).toContain('focusable="false"');
+    }
+    expect(block(/<p class="slogan"/, "</p>")).not.toContain("<svg");
+    expect(html()).not.toMatch(/<img\b[^>]*\.(png|gif)\b[^>]*>/i);
+    const chain = /<ol\b[^>]*class="[^"]*\bchain\b[^"]*"[^>]*>[\s\S]*?<\/ol>/.exec(html())?.[0] ?? "";
+    expect(chain.match(/<svg\b/g)?.length).toBe(6);
+    expect(cardOf("AI Experiment Planner")).toContain("<svg");
+  });
+
+  it("keeps the heading words whole with a cyan accent as markup only, and the three audience columns each have an icon", () => {
+    const accented = [...html().matchAll(/<span class="accent"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(accented).toEqual(["insight", "one environment", "research, education", "biotechnology"]);
+    expect(html().match(/<h2\b[^>]*>[\s\S]*?<\/h2>/g)!.map((h) => pageText(h, { joinInline: true }))).toContain("Built for research, education and biotechnology");
+  });
+
+  it("does not repeat the reports sentence, and takes the Education text from the user guide", () => {
+    const sentence = "Every result states its method, its parameters and its limitations.";
+    expect(text().split(sentence).length - 1).toBe(1);
+    expect(text()).toContain("the user guide explains the concepts behind each analysis and walks through every menu with a real example");
   });
 
   it("shows the chain of steps as an ordered list", () => {
@@ -813,7 +851,8 @@ describe("Landing page", () => {
     expect(section).toContain("through Synapse's relay");
     expect(section).toContain("up to twelve");
     expect(section).toContain("Europe PMC, PubMed and Crossref");
-    expect(section).toContain("No tracking, no cookies.");
+    expect(section).toContain("This website sets no cookies and uses no analytics.");
+    expect(section).not.toContain("No tracking");
     expect(block(/<h2\b[^>]*>Privacy as a feature/, "<h2 id=\"reports\"")).toContain('href="/privacy/"');
   });
 

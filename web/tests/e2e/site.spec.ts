@@ -21,7 +21,7 @@ for (const [name, options] of [["1440x900", DESKTOP], ["768x1024 touch", TABLET]
 
     test("shows 'Open the app' only on a computer", async ({ page }) => {
       await page.goto("/");
-      const open = page.getByRole("link", { name: "Open the app" });
+      const open = page.getByRole("link", { name: "Open the app" }).first();
       const download = page.getByRole("link", { name: "Download", exact: true });
       const note = page.getByText("The app runs in a browser on a computer.");
       if (name === "1440x900") {
@@ -80,7 +80,7 @@ test.describe("the computer/phone rule in CSS", () => {
     test(`${width}x${height} with a mouse: 'Open the app' ${shown ? "shown" : "hidden"}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/");
-      const open = page.getByRole("link", { name: "Open the app" });
+      const open = page.getByRole("link", { name: "Open the app" }).first();
       if (shown) await expect(open).toBeVisible();
       else await expect(open).toBeHidden();
       expect(await page.evaluate(() => matchMedia("(max-width: 699px), (max-height: 479px), not (any-pointer: fine)").matches)).toBe(!shown);
@@ -299,7 +299,8 @@ test.describe("the landing page on a computer", () => {
 
   test("'Open the app' goes to /app, and 'Validated methods' leads to the validation page", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Open the app" })).toHaveAttribute("href", "/app");
+    for (const link of await page.getByRole("link", { name: "Open the app" }).all()) await expect(link).toHaveAttribute("href", "/app");
+    await expect(page.getByRole("link", { name: "Open the app" })).toHaveCount(2);
     await page.getByRole("link", { name: "Validated methods" }).click();
     await expect(page).toHaveURL(/\/validation\/$/);
   });
@@ -330,9 +331,9 @@ test.describe("the landing page on a computer", () => {
     await expect(crispr.getByText("No CFD score and no genome-wide off-target search.")).toBeVisible();
   });
 
-  test("the tab order is skip link, logo, menu, 'Open the app', 'Explore features', each with a visible focus outline", async ({ page }) => {
+  test("the tab order is skip link, logo, menu, header button, hero 'Open the app', 'Explore features', each with a visible focus outline", async ({ page }) => {
     await page.goto("/");
-    const expected = ["Skip to content", "Synapse, home", "Features", "Validation", "Documentation", "Download", "About", "Open the app", "Explore features"];
+    const expected = ["Skip to content", "Synapse, home", "Features", "Validation", "Documentation", "Download", "About", "Open the app", "Open the app", "Explore features"];
     for (const name of expected) {
       await page.keyboard.press("Tab");
       const focused = page.locator(":focus");
@@ -350,10 +351,67 @@ test.describe("the landing page on a computer", () => {
     expect(await page.locator(".slogan .word").first().evaluate((el) => getComputedStyle(el).color)).toBe("rgb(230, 237, 246)");
   });
 
-  test("the hero media box is 16:9 and does not shift when the page loads", async ({ page }) => {
+  test("the hero media box is 16:9", async ({ page }) => {
     await page.goto("/");
     const box = await page.locator("[data-hero-media]").boundingBox();
     expect(Math.abs(box!.width / box!.height - 16 / 9)).toBeLessThan(0.02);
+  });
+
+  test("the page does not shift while it loads and scrolls (layout-shift entries add up to 0)", async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __cls: number }).__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!entry.hadRecentInput) (window as unknown as { __cls: number }).__cls += entry.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
+    });
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBe(0);
+  });
+
+  test("the section intros run to a comfortable measure and every section keeps a gap between its head and its content", async ({ page }) => {
+    await page.goto("/");
+    for (const intro of await page.locator("p.section-intro").all()) {
+      const width = (await intro.boundingBox())!.width;
+      expect(width, "intro width").toBeGreaterThanOrEqual(600);
+      expect(width).toBeLessThanOrEqual(900);
+    }
+    const gap = async (above: string, below: string) =>
+      page.evaluate(([a, b]) => document.querySelector(b!)!.getBoundingClientRect().top - document.querySelector(a!)!.getBoundingClientRect().bottom, [above, below]);
+    expect(await gap("#privacy ~ p.section-intro", "#privacy ~ ul.duo")).toBeGreaterThanOrEqual(24);
+    expect(await gap("#audience", "#audience ~ ul.trio")).toBeGreaterThanOrEqual(24);
+    expect(await gap("#workflow ~ p.section-intro", "#workflow ~ ol.chain")).toBeGreaterThanOrEqual(24);
+    expect(await gap("#tools ~ p.section-intro", "#tools ~ ul.tool-grid")).toBeGreaterThanOrEqual(24);
+  });
+
+  test("buttons and linked cards show a hover state; the Planner card does not react", async ({ page }) => {
+    await page.goto("/");
+    const look = (loc: import("@playwright/test").Locator) => loc.evaluate((el) => { const s = getComputedStyle(el); return `${s.backgroundColor}|${s.borderColor}`; });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const secondary = page.getByRole("link", { name: "Explore features" });
+    const before = await look(secondary);
+    await secondary.hover();
+    expect(await look(secondary)).not.toBe(before);
+    const card = page.locator("li.tool-card.linked").first();
+    const cardBefore = await look(card);
+    await card.hover();
+    expect(await look(card)).not.toBe(cardBefore);
+    const planner = page.locator("li.tool-card.planned");
+    const plannerBefore = await look(planner);
+    await planner.hover();
+    expect(await look(planner)).toBe(plannerBefore);
+  });
+
+  test("each heading and the slogan are read whole (accent spans leave the words intact)", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(SECTIONS);
+    const colors = await page.locator("h2 .accent").evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
+    expect(new Set(colors)).toEqual(new Set(["rgb(34, 211, 238)"]));
+    expect(await page.locator("h2 .accent").count()).toBe(4);
   });
 });
 
@@ -375,4 +433,16 @@ test.describe("the landing page on a tablet", () => {
     await page.goto("/");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
+});
+
+test.describe("the content pages keep nothing in the browser", () => {
+  test.use(DESKTOP);
+  for (const path of PAGES) {
+    test(`${path} sets no cookie and writes no localStorage or sessionStorage`, async ({ page, context }) => {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      expect(await context.cookies()).toEqual([]);
+      expect(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }))).toEqual({ local: 0, session: 0 });
+    });
+  }
 });

@@ -1,25 +1,32 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// One tool of the landing page: name, status, summary, and a link into the user guide. The Planner is not available, so
-// its card has no link. A limited tool (CRISPR) states its limits in the same card.
+// One tool of the landing page: icon, name, status, summary, and a link into the user guide. The Planner is not available,
+// so its card has no link and a muted icon. A limited tool (CRISPR) states its limits in the same card.
 import type { Tool } from "../content/tools";
 import Badge from "./Badge.astro";
+import Icon, { type IconName } from "./Icon.astro";
 
 interface Props {
   tool: Tool;
 }
+const ICONS: Record<string, IconName> = {
+  "sequence-orf": "orf", rna: "rna", protein: "protein", "restriction-cloning": "restriction", "primer-design": "primer",
+  "mutation-variants": "variants", blast: "blast", literature: "literature", crispr: "crispr", planner: "planner",
+};
 const { tool } = Astro.props;
+const planned = tool.status === "coming-soon";
 ---
 
-<li class="card tool-card">
+<li class:list={["card", "tool-card", planned ? "planned" : "linked"]}>
   <div class="tool-head">
+    <span class="tool-icon"><Icon name={ICONS[tool.id]!} /></span>
     <h3>{tool.name}</h3>
     {tool.status === "limited" && <Badge kind="limited" />}
-    {tool.status === "coming-soon" && <Badge kind="coming-soon" />}
+    {planned && <Badge kind="coming-soon" />}
   </div>
   <p>{tool.summary}</p>
   {tool.limits && <p class="tool-limits"><strong>Limits:</strong> {tool.limits}</p>}
-  {tool.status !== "coming-soon" && (
+  {!planned && (
     <p class="tool-more"><a href={`/docs/#${tool.guideAnchor}`}>In the user guide<span class="visually-hidden">: {tool.name}</span></a></p>
   )}
 </li>
@@ -27,6 +34,11 @@ const { tool } = Astro.props;
 <style>
   .tool-card { display: flex; flex-direction: column; gap: var(--space-3); }
   .tool-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  .tool-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel2); }
+  /* The Planner is not available: its icon is muted so that it does not look like a working feature. */
+  .planned .tool-icon :global(.icon) { color: var(--muted); }
   .tool-limits { color: var(--yellow); }
   .tool-more { margin-top: auto !important; font-size: var(--text-sm); }
+  .linked:hover { border-color: var(--cyan); background: var(--panel2); }
+  @media (prefers-reduced-motion: no-preference) { .tool-card { transition: border-color 0.15s, background-color 0.15s; } }
 </style>
