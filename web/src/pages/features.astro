@@ -2,12 +2,99 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SiteLayout from "../site/SiteLayout.astro";
 import Section from "../site/components/Section.astro";
-import { PAGE_STUB } from "../site/owner-input";
+import Badge from "../site/components/Badge.astro";
+import Figure from "../site/components/Figure.astro";
+import { TERMINAL_ONLY, TOOLS } from "../site/content/tools";
+import { SCREENS } from "../site/content/screens";
 ---
 
-<SiteLayout title="Features" description="Features of Synapse, open-source software for analyzing and designing DNA, RNA and protein sequences." path="/features/">
+<SiteLayout
+  title="Features"
+  description="The analysis modules of Synapse, where each one runs (in the web app, in the terminal version, or both) and the limits of the ones that are not complete."
+  path="/features/"
+>
   <Section>
-    <h1>Features</h1>
-    <p>{PAGE_STUB}</p>
+    <div class="page-head">
+      <h1>Features</h1>
+      <p class="lead">
+        Synapse analyzes DNA, RNA and protein sequences in one workflow. Each module below says where it runs, in the web app, in
+        the terminal version or both, and what is missing from the modules that are not complete.
+      </p>
+    </div>
+
+    <h2 id="modules">The modules</h2>
+    <ul class="tool-grid">
+      {
+        TOOLS.map((tool) => (
+          <li class="card tool" id={tool.id}>
+            <div class="tool-head">
+              <h3>{tool.name}</h3>
+              {tool.status === "limited" && <Badge kind="limited" />}
+              {tool.status === "coming-soon" && <Badge kind="coming-soon" />}
+            </div>
+            <p>{tool.summary}</p>
+            {tool.limits && <p class="tool-limits"><strong>Limits:</strong> {tool.limits}</p>}
+            {(tool.webApp || tool.terminal) && (
+              <p class="tool-marks">
+                {tool.webApp && <Badge kind="web-app" />}
+                {tool.terminal && <Badge kind="terminal" />}
+              </p>
+            )}
+            <p class="tool-more"><a href={`/docs/#${tool.guideAnchor}`}>In the user guide</a></p>
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2 id="terminal-only">Only in the terminal version</h2>
+    <p class="section-intro">The web app does not offer these. They need software or disk space on your own computer.</p>
+    <ul class="terminal-list">
+      {
+        TERMINAL_ONLY.map((item) => (
+          <li class="card terminal-only">
+            <div class="tool-head">
+              <h3>{item.name}</h3>
+              <Badge kind="terminal" />
+            </div>
+            <p>{item.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="section-more"><a href="/download/" class="computer-only">How to install the terminal version</a></p>
+
+    <h2 id="screenshots">See Synapse in action</h2>
+    <p class="section-intro">Screenshots of the web app, taken from the built app with the plasmid pUC19 loaded.</p>
+    <ul class="shots">
+      {
+        SCREENS.map((shot) => (
+          <li>
+            <h3>{shot.title}</h3>
+            <Figure file={shot.file} />
+          </li>
+        ))
+      }
+    </ul>
   </Section>
 </SiteLayout>
+
+<style>
+  .tool-grid, .terminal-list, .shots { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+  .tool { display: flex; flex-direction: column; gap: var(--space-3); }
+  .tool-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  .tool-limits { color: var(--yellow); }
+  .tool-marks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .tool-more { margin-top: auto !important; }
+  .tool-more { font-size: var(--text-sm); }
+  .terminal-only { display: flex; flex-direction: column; gap: var(--space-3); }
+  .section-more { margin-top: var(--space-4); }
+  .shots { gap: var(--space-8); }
+  .shots li { max-width: 60rem; }
+  .shots li h3 { margin: 0 0 var(--space-2); font-size: 1.05rem; }
+  @media (min-width: 640px) {
+    .tool-grid, .terminal-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1000px) {
+    .terminal-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>

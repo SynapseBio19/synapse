@@ -1,0 +1,18 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A small status mark. The text carries the meaning; the color only supports it.
+export type BadgeKind = "limited" | "coming-soon" | "web-app" | "terminal";
+
+interface Props {
+  kind: BadgeKind;
+}
+const LABELS: Record<BadgeKind, string> = {
+  limited: "Limited",
+  "coming-soon": "Coming soon",
+  "web-app": "In the web app",
+  terminal: "Terminal version",
+};
+const { kind } = Astro.props;
+---
+
+<span class={`badge badge-${kind}`}>{LABELS[kind]}</span>

@@ -2,12 +2,48 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SiteLayout from "../site/SiteLayout.astro";
 import Section from "../site/components/Section.astro";
-import { PAGE_STUB } from "../site/owner-input";
+import { SITE } from "../site/content/site";
+import { bibtex, citationText, loadCitation } from "../site/content/citation";
+
+const citation = loadCitation();
+const author = citation.authors.map((a) => `${a.given} ${a.family}`).join(", ");
 ---
 
-<SiteLayout title="About" description="About of Synapse, open-source software for analyzing and designing DNA, RNA and protein sequences." path="/about/">
-  <Section id="cite">
-    <h1>About</h1>
-    <p>{PAGE_STUB}</p>
+<SiteLayout
+  title="About"
+  description="What Synapse is, who wrote it, how it is licensed, and how to cite it in your own work."
+  path="/about/"
+>
+  <Section>
+    <div class="page-head">
+      <h1>About</h1>
+      <p>{citation.abstract}</p>
+    </div>
+
+    <dl class="facts">
+      <div><dt>Author</dt><dd>{author}</dd></div>
+      <div><dt>Version</dt><dd>{SITE.version}</dd></div>
+      <div><dt>Licence</dt><dd><a href={SITE.licenseUrl}>GNU AGPL-3.0-or-later</a></dd></div>
+      <div><dt>Source code</dt><dd><a href={SITE.repository}>GitHub repository</a></dd></div>
+    </dl>
+  </Section>
+
+  <Section id="cite" labelledby="cite-heading">
+    <h2 id="cite-heading">Cite Synapse</h2>
+    <p class="section-intro">If you use Synapse in your research or teaching, please cite it. The same data is in the repository's CITATION.cff, which GitHub shows as “Cite this repository”.</p>
+    <p class="citation">{citationText(citation)}</p>
+    <h3>BibTeX</h3>
+    <pre class="code" tabindex="0"><code>{bibtex(citation)}</code></pre>
   </Section>
 </SiteLayout>
+
+<style>
+  .facts { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin: var(--space-6) 0 0; }
+  .facts > div { background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; padding: var(--space-4) var(--space-6); }
+  .facts dt { color: var(--muted); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.05em; }
+  .facts dd { margin: var(--space-1) 0 0; font-weight: 600; }
+  .citation { padding: var(--space-4); background: var(--panel); border: 1px solid var(--line); border-radius: 0.5rem; }
+  h3 { margin: var(--space-6) 0 0; font-size: 1.05rem; }
+  @media (min-width: 640px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1000px) { .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>

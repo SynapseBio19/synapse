@@ -1,0 +1,16 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A real screenshot of the app from public/screens, with the alt text, size and version of the manifest.
+import { caption, screen } from "../content/screens";
+
+interface Props {
+  /** File name in public/screens, e.g. "orf-map.jpg". */
+  file: string;
+}
+const s = screen(Astro.props.file);
+---
+
+<figure class="figure">
+  <img src={`/screens/${s.file}`} alt={s.alt} width={s.width} height={s.height} loading="lazy" decoding="async" />
+  <figcaption>{caption(s)}</figcaption>
+</figure>

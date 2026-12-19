@@ -4,8 +4,10 @@
 // The site's content files against their sources: every claim's quote is in its source document, and its numbers are in the quote.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CRISPR_LIMITS, TOOLS } from "../../src/site/content/tools";
-import { NOT_VALIDATED, VALIDATION, type Claim } from "../../src/site/content/validation";
+import { INSTALL_COMMANDS, INSTALL_REQUIREMENT, INSTALL_START, type Quoted } from "../../src/site/content/install";
+import { SCREENS, caption } from "../../src/site/content/screens";
+import { CRISPR_LIMITS, TERMINAL_ONLY, TOOLS } from "../../src/site/content/tools";
+import { GENOME_SCALE, NOT_VALIDATED, VALIDATION, sourceUrl, type Claim } from "../../src/site/content/validation";
 import { renderGuide } from "../../src/site/guide";
 import { claimProblems, normalizeSpace } from "../build/siteChecks";
 
@@ -153,5 +155,72 @@ describe("NOT_VALIDATED", () => {
   it("is the sentence of CITATION.cff's abstract", () => {
     expect(NOT_VALIDATED).toBe("Synapse is research and teaching software and is not experimentally or clinically validated.");
     expect(normalizeSpace(repoFile("CITATION.cff"))).toContain(NOT_VALIDATED);
+  });
+});
+
+describe("GENOME_SCALE rows", () => {
+  it("has the nine rows of the table in docs/BENCHMARKS.md section 1, each with its time", () => {
+    expect(GENOME_SCALE.map((claim) => claim.value)).toEqual([
+      "0.3 s, 42 MB peak memory", "41 s, 0.64 GB peak memory", "11.7 s, 0.50 GB peak memory", "87 s", "137 s, 2.1 GB peak memory",
+      "5.9 s, 0.48 GB peak memory", "1.7 s, 65 MB peak memory", "0.27 s, 42 MB peak memory", "73 s, 0.45 GB peak memory",
+    ]);
+  });
+
+  for (const claim of GENOME_SCALE) {
+    it(`finds the quote and the caveat of "${claim.label}" (${claim.value}) in BENCHMARKS.md, with their numbers`, () => {
+      expect(claim.source).toBe("docs/BENCHMARKS.md");
+      expect(claimProblems(claim, repoFile)).toEqual([]);
+    });
+  }
+
+  it("says in every caveat that the machine is named, the run is native CPython and the browser is not meant", () => {
+    const labels = GENOME_SCALE.map((claim) => claim.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    for (const claim of GENOME_SCALE) {
+      expect(claim.caveat.text, claim.label).toContain("Intel Core Ultra 7 255HX");
+      expect(claim.caveat.text, claim.label).toContain("native CPython");
+      expect(claim.caveat.text, claim.label).toContain("not browser times");
+      expect(claim.caveat.text, claim.label).toMatch(/^[A-Z0-9].*[.)]$/s);
+    }
+  });
+});
+
+describe("sourceUrl", () => {
+  it("links the document on GitHub", () => {
+    expect(sourceUrl("docs/METHODS.md")).toBe("https://github.com/SynapseBio19/synapse/blob/main/docs/METHODS.md");
+  });
+});
+
+describe("the Download page's text", () => {
+  const guide = normalizeSpace(repoFile("docs/USER_GUIDE.md"));
+  const found = (what: Quoted): void => {
+    for (const quote of what.quotes) expect(guide, quote).toContain(normalizeSpace(quote));
+  };
+  it("quotes the install commands, the start command and the requirement from the guide", () => {
+    for (const what of [INSTALL_COMMANDS, INSTALL_START, INSTALL_REQUIREMENT]) found(what);
+    // What is shown is the same text as the quote (only the spacing of the guide's own comments differs).
+    expect(normalizeSpace(INSTALL_COMMANDS.text)).toBe(normalizeSpace(INSTALL_COMMANDS.quotes[0]!));
+    expect(normalizeSpace(INSTALL_START.text)).toBe(normalizeSpace(INSTALL_START.quotes[0]!));
+  });
+  it("states the requirement as the plan words it", () => {
+    expect(INSTALL_REQUIREMENT.text).toBe("Requires Python 3.10 or newer; the core needs only the standard library.");
+  });
+});
+
+describe("TERMINAL_ONLY", () => {
+  it("is what the guide says the browser does not offer, with the quote of the guide", () => {
+    const guide = normalizeSpace(repoFile("docs/USER_GUIDE.md"));
+    expect(TERMINAL_ONLY.map((item) => item.name)).toEqual(["Local BLAST+ searches", "BLAST database manager", "Energy-based RNA secondary structure"]);
+    for (const item of TERMINAL_ONLY) expect(guide, item.name).toContain(normalizeSpace(item.quote));
+  });
+});
+
+describe("SCREENS", () => {
+  it("has the five screenshots of the manifest with their size, and a caption that names the version they show", () => {
+    expect(SCREENS.map((s) => s.file)).toEqual(["sequence-overview.jpg", "orf-map.jpg", "restriction-map.jpg", "primer-design.jpg", "reports-export.jpg"]);
+    for (const s of SCREENS) {
+      expect([s.width, s.height], s.file).toEqual([1440, 900]);
+      expect(caption(s)).toBe(`Screenshot of Synapse ${s.synapseVersion} with the pUC19 example`);
+    }
   });
 });

@@ -85,3 +85,28 @@ export const TOOLS: Tool[] = [
     status: "coming-soon", guideAnchor: "ai-experiment-planner-11", webApp: false, terminal: false,
   },
 ];
+
+/** Things the browser app does not offer (docs/USER_GUIDE.md sections 2 and 6); `quote` is the sentence of the guide that says it. */
+export interface TerminalOnly {
+  name: string;
+  text: string;
+  quote: string;
+}
+
+export const TERMINAL_ONLY: TerminalOnly[] = [
+  {
+    name: "Local BLAST+ searches",
+    text: "Search a BLAST+ database on your own disk. BLAST+ from NCBI and a database are needed.",
+    quote: "searches need BLAST+ and a database.",
+  },
+  {
+    name: "BLAST database manager",
+    text: "Downloads NCBI databases and shows their size, release and your free disk space first.",
+    quote: "downloads NCBI databases and shows their size, release and your free disk space first",
+  },
+  {
+    name: "Energy-based RNA secondary structure",
+    text: "The folding view of the RNA module, which needs the optional ViennaRNA component.",
+    quote: "the energy-based folding is available in the desktop/terminal version",
+  },
+];

@@ -5,10 +5,14 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildSiteOnce, cleanupSite, type BuiltSite } from "./buildSite";
-import { NOT_VALIDATED } from "../../src/site/content/validation";
+import { NOT_VALIDATED, GENOME_SCALE, VALIDATION } from "../../src/site/content/validation";
+import { INSTALL_COMMANDS, INSTALL_REQUIREMENT, INSTALL_START } from "../../src/site/content/install";
+import { SCREENS, caption } from "../../src/site/content/screens";
+import { TERMINAL_ONLY, TOOLS } from "../../src/site/content/tools";
+import { loadCitation } from "../../src/site/content/citation";
 import {
   attr, bannedWordProblems, copyRuleProblems, crisprProblems, externalCssLoads, externalLoads, jpegSize, linkProblems, localBlastProblems,
-  manifestProblems, plannerProblems, screenImageProblems, stylesheetPaths, tags, type ScreenEntry, type ScreensEnv,
+  manifestProblems, normalizeSpace, pageText, plannerProblems, screenImageProblems, stylesheetPaths, tags, type ScreenEntry, type ScreensEnv,
 } from "./siteChecks";
 
 let site: BuiltSite;
@@ -490,6 +494,13 @@ describe("the screenshot checks can fail (small inputs of their own)", () => {
     expect(screenImageProblems(img(good), env([entry()], { "a.jpg": jpeg(1440, 900, 360 * 1024) }))).toEqual([expect.stringContaining("over 350 kB")]);
   });
 
+  it("compares the alt text as the reader sees it, with the entities of the HTML decoded", () => {
+    const withAmp = env([entry({ alt: "Method & limits" })], { "a.jpg": jpeg(1440, 900) });
+    expect(screenImageProblems(img(good.replace("Alt text", "Method &#38; limits")), withAmp)).toEqual([]);
+    expect(screenImageProblems(img(good.replace("Alt text", "Method &amp; limits")), withAmp)).toEqual([]);
+    expect(screenImageProblems(img(good.replace("Alt text", "Method &amp; limit")), withAmp)).toEqual([expect.stringContaining("differs")]);
+  });
+
   it("ignores other images", () => {
     expect(screenImageProblems(img(`src="/brand/logo-mark.svg" alt=""`), base)).toEqual([]);
   });
@@ -508,5 +519,144 @@ describe("the screenshot checks can fail (small inputs of their own)", () => {
       const broken = entries.map((e, i) => (i === 0 ? { ...e, [key]: "" } : e));
       expect(manifestProblems(env(broken, files)), key).toEqual([expect.stringContaining(`${key} is missing`)]);
     }
+  });
+});
+
+// ---- Features, Validation, Download, About ----------------------------------------------------------------------------
+
+describe("Features, Validation, Download and About/Cite", () => {
+  const page = (path: string): string => site.pages.get(path)!;
+  const text = (path: string): string => pageText(page(path));
+  const h1 = (path: string): string => pageText(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(page(path))![1]!);
+  const pyprojectVersion = /^version = "(.+)"$/m.exec(readFileSync("../pyproject.toml", "utf-8"))![1]!;
+  const FOUR = ["features/index.html", "validation/index.html", "download/index.html", "about/index.html"];
+
+  it("gives each page its h1, a real description and no stub text", () => {
+    expect([h1("features/index.html"), h1("validation/index.html"), h1("download/index.html"), h1("about/index.html")]).toEqual(["Features", "Validation", "Download", "About"]);
+    for (const path of FOUR) {
+      const description = attr(tags(page(path), "meta").find((m) => attr(m, "name") === "description") ?? "", "content")!;
+      expect(description, path).toMatch(/^[A-Z].{60,}\.$/);
+      expect(description, path).not.toMatch(/^\w+ of Synapse\b/);
+      expect(page(path), path).not.toContain("This page is being written.");
+      expect(text(path), path).not.toMatch(/OWNER INPUT/);
+    }
+  });
+
+  describe("Features", () => {
+    const html = (): string => page("features/index.html");
+    const cardOf = (name: string): string => {
+      const items = [...html().matchAll(/<li\b[^>]*class="[^"]*\btool\b[^"]*"[^>]*>[\s\S]*?<\/li>/g)].map((m) => m[0]);
+      return items.find((item) => pageText(item).startsWith(name))!;
+    };
+
+    it("has a card for every tool with its name, summary and a link to its guide section", () => {
+      for (const tool of TOOLS) {
+        const card = cardOf(tool.name);
+        expect(card, tool.name).toBeDefined();
+        expect(pageText(card), tool.name).toContain(tool.summary);
+        expect(card, tool.name).toContain(`href="/docs/#${tool.guideAnchor}"`);
+        // The marks of the tool: where it runs.
+        expect(pageText(card).includes("In the web app"), `${tool.name}: web app mark`).toBe(tool.webApp);
+        expect(/Terminal version/.test(pageText(card)), `${tool.name}: terminal mark`).toBe(tool.terminal);
+      }
+    });
+
+    it("labels CRISPR and the Planner in their own cards, and the Planner has no link into the app", () => {
+      const crispr = pageText(cardOf("CRISPR"));
+      expect(crispr).toContain("Limited");
+      expect(crispr).toContain("No CFD score and no genome-wide off-target search.");
+      const planner = cardOf("AI Experiment Planner");
+      expect(pageText(planner)).toContain("Coming soon");
+      expect(planner).not.toMatch(/href="[^"]*\/app/);
+    });
+
+    it("says that local BLAST+ and its database manager are in the terminal version only", () => {
+      for (const item of TERMINAL_ONLY) {
+        const li = [...html().matchAll(/<li\b[^>]*class="[^"]*\bterminal-only\b[^"]*"[^>]*>[\s\S]*?<\/li>/g)].map((m) => pageText(m[0])).find((t) => t.startsWith(item.name));
+        expect(li, item.name).toBeDefined();
+        expect(li, item.name).toContain(item.text);
+        expect(li, item.name).toContain("Terminal version");
+      }
+    });
+
+    it("shows the five real screenshots with the caption and lazy loading", () => {
+      for (const s of SCREENS) {
+        const img = tags(html(), "img").find((t) => attr(t, "src") === `/screens/${s.file}`);
+        expect(img, s.file).toBeDefined();
+        expect(attr(img!, "loading"), s.file).toBe("lazy");
+        expect(text("features/index.html"), s.file).toContain(caption(s));
+      }
+      expect(screenImageProblems(html(), { manifest: JSON.parse(readFileSync(join(SCREENS_DIR, "manifest.json"), "utf-8")) as ScreenEntry[], read: (n) => (existsSync(join(site.dir, "screens", n)) ? readFileSync(join(site.dir, "screens", n)) : undefined) })).toEqual([]);
+    });
+  });
+
+  describe("Validation", () => {
+    const body = (): string => text("validation/index.html");
+    it("shows every claim's label, value and caveat text on the page, in the table", () => {
+      for (const claim of [...VALIDATION, ...GENOME_SCALE]) {
+        expect(body(), `label of ${claim.value}`).toContain(normalizeSpace(claim.label));
+        expect(body(), `value of ${claim.label}`).toContain(normalizeSpace(claim.value));
+        expect(body(), `caveat of ${claim.label}`).toContain(normalizeSpace(claim.caveat.text));
+        // The caveat is in the same row as the number, not behind a toggle.
+        const rows = [...page("validation/index.html").matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)].map((m) => m[0]);
+        const row = rows.find((r) => pageText(r).includes(normalizeSpace(claim.label)))!;
+        expect(row, claim.label).toBeDefined();
+        expect(pageText(row), claim.label).toContain(normalizeSpace(claim.value));
+        expect(pageText(row), claim.label).toContain(normalizeSpace(claim.caveat.text));
+        expect(row, claim.label).not.toMatch(/<details|aria-expanded|hidden/);
+        expect(row, claim.label).toContain(`href="https://github.com/SynapseBio19/synapse/blob/main/${claim.source}"`);
+      }
+    });
+
+    it("names the machine and native CPython for the genome-scale table, says browser times are slower and no benchmark, and carries the not-validated sentence", () => {
+      expect(body()).toContain("native CPython on the machine named in docs/BENCHMARKS.md");
+      expect(body()).toMatch(/run times in the browser version are slower/i);
+      expect(body()).toContain(NOT_VALIDATED);
+    });
+
+    it("has two tables, each with a caption for screen readers", () => {
+      expect(page("validation/index.html").match(/<table\b/g)?.length).toBe(2);
+      expect(page("validation/index.html").match(/<caption\b/g)?.length).toBe(2);
+    });
+  });
+
+  describe("Download", () => {
+    const html = (): string => page("download/index.html");
+    it("quotes the install commands of the guide and the requirement, and says it is installed from the source code", () => {
+      const guide = normalizeSpace(readFileSync("../docs/USER_GUIDE.md", "utf-8"));
+      expect(html()).toContain(INSTALL_COMMANDS.text);
+      for (const line of INSTALL_COMMANDS.text.split("\n")) expect(guide, line).toContain(normalizeSpace(line));
+      expect(text("download/index.html")).toContain(normalizeSpace(INSTALL_REQUIREMENT.text));
+      expect(pageText(html(), { joinInline: true })).toContain(normalizeSpace(INSTALL_START.text.replace(/`/g, "")));
+      expect(text("download/index.html")).toMatch(/installed from the source code/i);
+    });
+    it("links the repository and the releases, and promises nothing", () => {
+      expect(html()).toContain('href="https://github.com/SynapseBio19/synapse"');
+      expect(html()).toContain('href="https://github.com/SynapseBio19/synapse/releases"');
+      expect(text("download/index.html")).not.toMatch(/may come later|coming soon|will be (released|available)|installer/i);
+    });
+  });
+
+  describe("About/Cite", () => {
+    const html = (): string => page("about/index.html");
+    it("shows the version of pyproject.toml, the author of CITATION.cff, the licence and the repository", () => {
+      const c = loadCitation();
+      expect(c.version).toBe(pyprojectVersion);
+      expect(text("about/index.html")).toContain(`Version ${pyprojectVersion}`);
+      expect(text("about/index.html")).toContain("Ali Onur Bayraktar");
+      expect(text("about/index.html")).toContain(normalizeSpace(c.abstract));
+      expect(html()).toContain('href="https://github.com/SynapseBio19/synapse/blob/main/LICENSE"');
+    });
+    it("keeps id=cite around the citation, with the citation text and a BibTeX block", () => {
+      const cite = /<section[^>]*\sid="cite"[\s\S]*?<\/section>/.exec(html())?.[0] ?? "";
+      expect(cite).not.toBe("");
+      expect(pageText(cite)).toContain("Cite Synapse");
+      expect(cite).toContain("@software{synapse,");
+      expect(cite).toMatch(/<pre\b[^>]*tabindex="0"/);
+      expect(pageText(cite)).toContain("author = {Bayraktar, Ali Onur}");
+    });
+    it("holds no e-mail address", () => {
+      for (const path of FOUR) expect(page(path).replace(/@software\b/g, ""), path).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
+    });
   });
 });

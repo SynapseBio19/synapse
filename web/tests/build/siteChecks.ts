@@ -407,7 +407,8 @@ export function screenImageProblems(html: string, env: ScreensEnv): string[] {
     else if (bytes.length > SCREEN_MAX_BYTES) problems.push(`${src}: ${bytes.length} bytes is over 350 kB`);
     const entry = env.manifest.find((e) => e.file === name);
     if (!entry) { problems.push(`${src}: is not in the manifest`); continue; }
-    const alt = attr(tag, "alt");
+    const rawAlt = attr(tag, "alt");
+    const alt = rawAlt === undefined ? undefined : decodeEntities(rawAlt);
     if (!alt || !alt.trim()) problems.push(`${src}: the alt text is missing or empty`);
     else if (alt !== entry.alt) problems.push(`${src}: the alt text differs from the manifest's`);
     const size = bytes ? jpegSize(bytes) : undefined;

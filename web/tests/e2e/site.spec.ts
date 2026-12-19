@@ -203,3 +203,61 @@ test.describe("the app is unchanged", () => {
     await expect(page.locator('[data-testid="app-root"]')).toBeVisible();
   });
 });
+
+const FOUR = ["/features/", "/validation/", "/download/", "/about/"];
+
+test.describe("Features, Validation, Download and About on a phone", () => {
+  test.use(PHONE);
+  for (const path of FOUR) {
+    test(`${path} has no horizontal scroll at 360 px`, async ({ page }) => {
+      await page.goto(path);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+      expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+    });
+  }
+
+  test("the menu has no 'Download' on a phone", async ({ page }) => {
+    await page.goto("/features/");
+    await page.getByText("Menu", { exact: true }).click();
+    await expect(page.getByRole("link", { name: "About", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download", exact: true })).toBeHidden();
+  });
+
+  test("the validation page shows each caveat next to its number, at normal size", async ({ page }) => {
+    await page.goto("/validation/");
+    const caveat = page.getByText("4,294 single-segment CDS");
+    await expect(caveat).toBeVisible();
+    expect(await caveat.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+    const row = page.locator("tr", { has: caveat });
+    await expect(row.getByText("4,250 of 4,250")).toBeVisible();
+  });
+});
+
+test.describe("Features, Validation, Download and About on a computer", () => {
+  test.use(DESKTOP);
+  test("the Planner card has no link into the app and CRISPR shows its limits", async ({ page }) => {
+    await page.goto("/features/");
+    const planner = page.locator("li", { hasText: "AI Experiment Planner" });
+    await expect(planner.getByText("Coming soon")).toBeVisible();
+    await expect(planner.locator('a[href^="/app"]')).toHaveCount(0);
+    const crispr = page.locator("li", { has: page.getByRole("heading", { name: "CRISPR" }) });
+    await expect(crispr.getByText("Limited")).toBeVisible();
+    await expect(crispr.getByText("No CFD score and no genome-wide off-target search.")).toBeVisible();
+  });
+
+  test("the screenshots load", async ({ page }) => {
+    await page.goto("/features/");
+    for (const img of await page.locator("figure img").all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(1440);
+    }
+  });
+
+  test("Download shows the install commands and About keeps the #cite anchor", async ({ page }) => {
+    await page.goto("/download/");
+    await expect(page.locator("pre code")).toContainText("pip install .");
+    await page.goto("/about/#cite");
+    await expect(page.locator("#cite")).toContainText("@software{synapse,");
+  });
+});

@@ -2,12 +2,39 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SiteLayout from "../site/SiteLayout.astro";
 import Section from "../site/components/Section.astro";
-import { PAGE_STUB } from "../site/owner-input";
+import ClaimTable from "../site/components/ClaimTable.astro";
+import { GENOME_SCALE, NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation";
 ---
 
-<SiteLayout title="Validation" description="Validation of Synapse, open-source software for analyzing and designing DNA, RNA and protein sequences." path="/validation/">
+<SiteLayout
+  title="Validation"
+  description="How Synapse's results compare with established tools and curated data, how long whole-genome analyses take, and what has not been validated, each number with its limit."
+  path="/validation/"
+>
   <Section>
-    <h1>Validation</h1>
-    <p>{PAGE_STUB}</p>
+    <div class="page-head">
+      <h1>Validation</h1>
+      <p class="lead">
+        Synapse's calculations are compared with established tools and curated data. Every result below stands next to the limit
+        that goes with it, and every number links to the document it comes from.
+      </p>
+      <p class="callout"><strong>What is not validated.</strong> {NOT_VALIDATED}</p>
+    </div>
+
+    <h2 id="agreement">Agreement with reference tools and curated data</h2>
+    <p class="section-intro">
+      Each row compares Synapse with one reference. The caveat says what was compared, how much of it, and the most
+      important limit. The method of every comparison is in{" "}<a href={sourceUrl("docs/METHODS.md")} rel="noopener">docs/METHODS.md</a>.
+    </p>
+    <ClaimTable claims={VALIDATION} caption="Agreement of Synapse with reference tools and curated data" first="Comparison" second="Result" />
+
+    <h2 id="genome-scale">Run times on a whole genome</h2>
+    <p class="section-intro">
+      The whole <em>Escherichia coli</em> K-12 genome analyzed in one go, with native CPython on the machine named in{" "}
+      <a href={sourceUrl("docs/BENCHMARKS.md")} rel="noopener">docs/BENCHMARKS.md</a>, as the terminal version runs it. Run times in
+      the browser version are slower and are not benchmarks: the browser runs the same analyses on your own computer, so how long they
+      take depends on it.
+    </p>
+    <ClaimTable claims={GENOME_SCALE} caption="Run time and peak memory of whole-genome analyses with native CPython" first="Analysis and setting" second="Time and peak memory" />
   </Section>
 </SiteLayout>

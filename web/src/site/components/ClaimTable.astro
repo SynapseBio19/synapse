@@ -1,0 +1,44 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Claims with their caveats as a table. Wide screens show four columns; narrow screens stack every row (label, result,
+// caveat, source), so nothing scrolls sideways and the caveat stays next to its number. The ARIA roles keep the table
+// semantics that `display: block` takes away in some browsers.
+import { sourceUrl, type Claim } from "../content/validation";
+
+interface Props {
+  claims: Claim[];
+  /** Name of the table for screen readers. */
+  caption: string;
+  /** Header of the first column. */
+  first: string;
+  /** Header of the second column. */
+  second: string;
+}
+const { claims, caption, first, second } = Astro.props;
+---
+
+<table class="claims" role="table">
+  <caption class="visually-hidden">{caption}</caption>
+  <thead role="rowgroup">
+    <tr role="row">
+      <th role="columnheader" scope="col">{first}</th>
+      <th role="columnheader" scope="col">{second}</th>
+      <th role="columnheader" scope="col">Limit of the comparison</th>
+      <th role="columnheader" scope="col">Source</th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    {
+      claims.map((claim) => (
+        <tr role="row">
+          <th role="rowheader" scope="row" class="claim-label">{claim.label}</th>
+          <td role="cell" class="claim-value" data-label={second}>{claim.value}</td>
+          <td role="cell" class="claim-caveat" data-label="Limit of the comparison">{claim.caveat.text}</td>
+          <td role="cell" class="claim-source" data-label="Source">
+            <a href={sourceUrl(claim.source)} rel="noopener">{claim.source}</a>
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

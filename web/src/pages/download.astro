@@ -2,12 +2,52 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SiteLayout from "../site/SiteLayout.astro";
 import Section from "../site/components/Section.astro";
-import { PAGE_STUB } from "../site/owner-input";
+import Badge from "../site/components/Badge.astro";
+import { INSTALL_COMMANDS, INSTALL_REQUIREMENT } from "../site/content/install";
+import { SITE } from "../site/content/site";
 ---
 
-<SiteLayout title="Download" description="Download of Synapse, open-source software for analyzing and designing DNA, RNA and protein sequences." path="/download/">
+<SiteLayout
+  title="Download"
+  description="How to install the terminal version of Synapse from its source code, what it needs, and where to find the repository and the releases."
+  path="/download/"
+>
   <Section>
-    <h1>Download</h1>
-    <p>{PAGE_STUB}</p>
+    <div class="page-head">
+      <h1>Download</h1>
+      <p class="lead">
+        The terminal version of Synapse is installed from the source code. The source of the current version, {SITE.version}, is in the
+        repository. If you only want to try Synapse, the <a href="/app">web app</a> needs no installation.
+      </p>
+    </div>
+
+    <h2 id="install">Install the terminal version <Badge kind="terminal" /></h2>
+    <ol class="steps">
+      <li>Get the source code from <a href={SITE.repository}>the repository</a> (as an archive or with git) and unpack it.</li>
+      <li>Open a terminal in the Synapse folder (on Windows: PowerShell) and run:</li>
+    </ol>
+    <pre class="code" tabindex="0"><code>{INSTALL_COMMANDS.text}</code></pre>
+    <p>Then start Synapse with the command <code>synapse</code>, or, without installing, with <code>python main.py</code> from the project folder.</p>
+    <p class="requirement">{INSTALL_REQUIREMENT.text}</p>
+    <p>
+      Optional components of the terminal version, such as the energy-based RNA structure view and local BLAST+, are described in the{" "}
+      <a href="/docs/#2-installation">installation section of the user guide</a>.
+    </p>
+
+    <h2 id="links">Repository and releases</h2>
+    <ul class="links">
+      <li><a href={SITE.repository}>Source code on GitHub</a></li>
+      <li><a href={`${SITE.repository}/releases`}>Releases on GitHub</a></li>
+      <li><a href={`${SITE.repository}/blob/main/docs/RELEASE_NOTES.md`}>Release notes</a></li>
+      <li><a href={SITE.licenseUrl}>Licence: GNU AGPL-3.0-or-later</a></li>
+    </ul>
   </Section>
 </SiteLayout>
+
+<style>
+  .steps { max-width: var(--measure); padding-left: var(--space-6); margin: 0; }
+  .steps li { margin: var(--space-1) 0; }
+  .requirement { font-weight: 600; }
+  .links { padding-left: var(--space-6); margin: 0; }
+  h2 :global(.badge) { margin-left: var(--space-2); vertical-align: middle; }
+</style>
