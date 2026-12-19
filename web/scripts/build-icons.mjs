@@ -36,6 +36,16 @@ const faviconHtml = `<!doctype html><html><head><style>
   svg { display: block; width: 32px; height: 32px; }
 </style></head><body>${inlineSvg("favicon.svg")}</body></html>`;
 
+/** An <img> whose file is missing still lets a screenshot succeed, with an empty hole; so fail when any image did not load. */
+async function assertImagesLoaded(page, name) {
+  await page.waitForLoadState("load");
+  const broken = await page.evaluate(() => {
+    const images = [...document.images];
+    return images.length === 0 ? ["(no image in the page)"] : images.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.getAttribute("src"));
+  });
+  if (broken.length > 0) throw new Error(`${name}: the image did not load: ${broken.join(", ")}; no PNG was written for it`);
+}
+
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined });
 try {
   async function shoot(file, width, height, load, options = {}) {
@@ -54,6 +64,7 @@ try {
   }
   await shoot("og-image.png", 1200, 630, async (page) => {
     await page.goto(pathToFileURL(join(WEB, "scripts", "og-image.html")).href);
+    await assertImagesLoaded(page, "og-image.html");
     await page.locator("#subline").evaluate((el, text) => { el.textContent = text; }, subline());
   });
 } finally {

@@ -201,6 +201,8 @@ describe("the brand images", () => {
       const img = tags(header, "img").find((i) => attr(i, "src") === "/brand/logo-mark.svg");
       expect(img, `${path}: header mark`).toBeDefined();
       expect(attr(img!, "alt"), `${path}: alt`).toBe("");
+      // The mark is cropped to its own extent by a wrapper (the file's 64-unit square has wide empty sides).
+      expect(header, `${path}: crop wrapper`).toMatch(/<span class="brand-mark-crop"[^>]*>\s*<img\b[^>]*logo-mark\.svg/);
     }
   });
 });
