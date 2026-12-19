@@ -1,77 +1,138 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Every number the site states about validation, with the sentence it was taken from. `quote` is copied verbatim from
-// `source` (runs of whitespace count as one space); a unit test finds it there and checks that the numbers of `value`
-// are in it, so a changed benchmark fails a test that names the claim.
+// Every number the site states about validation, with the sentence it was taken from and a caveat that says what was
+// compared, how much of it, and the most important limit. `quote` and `caveat.quote` are copied verbatim from their
+// source (runs of whitespace count as one space). Unit tests find them there, check that the numbers of `value` are in
+// the quote and that every number of the caveat text is in one of the two quotes, so a changed benchmark fails a test
+// that names the claim. The pages show the caveat next to the number.
 
 export type ClaimSource = "docs/BENCHMARKS.md" | "docs/METHODS.md" | "docs/RELEASE_NOTES.md";
 
-export interface Claim {
-  label: string;
-  value: string;
+export interface Caveat {
+  /** One or two plain sentences. */
+  text: string;
   source: ClaimSource;
   quote: string;
 }
 
+export interface Claim {
+  /** Names the reference and the quantity. */
+  label: string;
+  value: string;
+  source: ClaimSource;
+  quote: string;
+  caveat: Caveat;
+}
+
 export const VALIDATION: Claim[] = [
   {
-    label: "NCBI ORFfinder: ORFs reported identically",
+    label: "NCBI ORFfinder: ORFs that Synapse also reports (pUC19)",
     value: "69/69",
-    source: "docs/RELEASE_NOTES.md",
-    quote: "NCBI ORFfinder (69/69 ORFs)",
+    source: "docs/METHODS.md",
+    quote:
+      "pUC19 L09137.2 entered as an accession, genetic code 11, four settings (ATG only at 300, 150 and 75 nt; ATG and the table-11 alternative starts at 75 nt). All 69 ORFs ORFfinder reports are reported by Synapse with the same strand, start, stop, length and partial status",
+    caveat: {
+      text: "One plasmid (pUC19) and four ORFfinder settings. The two sets are identical only when Synapse's minimum length is set 3 nt higher; otherwise Synapse adds ORFs of exactly the minimum length.",
+      source: "docs/METHODS.md",
+      quote: "With `min_length = L + 3` the sets are identical; with `min_length = L` Synapse adds only ORFs of exactly L nt (the counting difference above).",
+    },
   },
   {
-    label: "E. coli K-12 RefSeq CDS of at least 90 nt found",
+    label: "E. coli K-12 RefSeq CDS of at least 90 nt with an ORF that ends at their stop codon",
     value: "4,250 of 4,250",
     source: "docs/BENCHMARKS.md",
-    quote: "CDS of at least 90 nt found | 4,250 of 4,250 (100 %)",
+    quote:
+      "Regular CDS found at their stop codon | 4,250 of 4,294 (98.98 %) | | Missed, all shorter than the 90-nt minimum | 44 | | CDS of at least 90 nt found | 4,250 of 4,250 (100 %)",
+    caveat: {
+      text: "Found means that an ORF ends at the annotated stop codon; the start agrees with the annotation for only 34.6 % of the found CDS. Over all lengths, 4,250 of 4,294 CDS are found.",
+      source: "docs/BENCHMARKS.md",
+      quote: "ORF start identical to the annotated start | 1,470 (34.6 % of found)",
+    },
   },
   {
-    label: "Primer3 melting temperatures: largest difference over all comparisons",
+    label: "Primer3 (primer3-py): largest melting-temperature difference to Synapse",
     value: "0.0032 °C over 2,916 comparisons",
     source: "docs/METHODS.md",
-    quote: "2,916 comparisons, max |ΔTm| 0.0032 °C",
+    quote:
+      "primer3-py 2.4.0, which wraps the Primer3 C library and shares no code with Synapse, with `tm_method=\"santalucia\"` and `salt_corrections_method=\"santalucia\"`. 81 primers (the manual example and 18-25-nt windows of a fixed test sequence) x 36 conditions (Na⁺ 50 and 100 mM; Mg²⁺ 0, 1.5 and 3 mM; dNTP 0, 0.2 and 0.8 mM; oligo 50 and 250 nM): 2,916 comparisons, max |ΔTm| 0.0032 °C",
+    caveat: {
+      text: "Compared with primer3-py 2.4.0 on 81 primers in 36 buffer conditions. It shows that the published model is implemented, not that the model predicts a laboratory's melting curve.",
+      source: "docs/BENCHMARKS.md",
+      quote: "which shows that the published model is implemented, not that the model predicts a particular laboratory's melting curve.",
+    },
   },
   {
-    label: "bcftools norm: alleles identical",
+    label: "bcftools norm: alleles identical to its published test output (split, then normalized)",
     value: "29 of 29",
     source: "docs/METHODS.md",
-    quote: "29 of 29 alleles identical",
+    quote: "Split-then-normalize (`-m-`, the like-for-like case, since Synapse always splits): 29 of 29 alleles identical",
+    caveat: {
+      text: "The reference is the published expected output of the bcftools 1.25 test suite; bcftools itself was not run. Synapse always splits multi-allelic records, and bcftools keeps one reference-only record that Synapse does not count as a variant.",
+      source: "docs/METHODS.md",
+      quote:
+        "the input, reference and expected-output files of the bcftools 1.25 test suite (`tests/fixtures/bcftools_norm/SOURCE.md`). bcftools itself was not run (no native Windows build); its published outputs are the reference. Split-then-normalize (`-m-`, the like-for-like case, since Synapse always splits): 29 of 29 alleles identical, covering homopolymer and dinucleotide repeats, MNP trimming, an insertion at position 1 and a 200-nt deletion; the telomeric N repeat and already left-aligned records identical; the one record `-cx` excludes for a REF mismatch is the one Synapse flags `REF_MISMATCH`. The only difference: bcftools keeps the reference-only record `20:59 AG>.`, which Synapse does not count as a variant.",
+    },
   },
   {
-    label: "Mutalyzer 3: sequence pairs identical",
+    label: "Mutalyzer: HGVS c. descriptions identical to Synapse's (synthetic sequence pairs)",
     value: "11 of 11",
     source: "docs/METHODS.md",
-    quote: "11 of 11 identical",
+    quote:
+      "Checked against Mutalyzer 3 (`description_extract`, Mutalyzer 3.2.0.dev0, API 2.2, 2026-11-13) on 11 synthetic sequence pairs (substitution, deletions in and outside repeats, five duplications, adjacent substitutions, unequal replacement): 11 of 11 identical",
+    caveat: {
+      text: "The 11 sequence pairs are synthetic; descriptions against real RefSeq transcripts were not checked. Mutalyzer writes one duplication as the repeat 9_10T[4], which describes the same sequence as Synapse's 9_10dup.",
+      source: "docs/METHODS.md",
+      quote:
+        "Mutalyzer writes the duplicated pair TT as the repeat `9_10T[4]`, which describes the same sequence as Synapse's `9_10dup` (`tests/test_hgvs_mutalyzer_reference.py`). The protein forms below were parsed by Mutalyzer's `description_to_model` without error and flagged as predicted. Not checked: descriptions against real RefSeq transcripts (Synapse numbers the supplied sequence).",
+    },
   },
   {
-    label: "ClinVar: c. descriptions identical",
-    value: "1,489 of 1,500",
+    label: "ClinVar: c. descriptions identical or equivalent to ClinVar's",
+    value: "1,489 identical and 11 equivalent of 1,500",
     source: "docs/BENCHMARKS.md",
-    quote: "c. description identical to ClinVar | 1,489 of 1,500",
+    quote:
+      "c. description identical to ClinVar | 1,489 of 1,500 | | c. description equivalent, written as several changes | 11 (deletion-insertions split by the alignment)",
+    caveat: {
+      text: "1,500 ClinVar variants on six transcripts (250 each, exonic coding changes). For each, the changed sequence is rebuilt from ClinVar's own c. name and compared with the reference; the 11 equivalent ones are deletion-insertions that Synapse writes as several changes.",
+      source: "docs/METHODS.md",
+      quote:
+        "1,500 ClinVar variant names on six RefSeq transcripts (HBB, KRAS, VHL, TP53, PTEN, MECP2; 250 each, exonic coding changes). For each, the observed CDS is rebuilt from ClinVar's c. name and compared with the reference as a user would.",
+    },
   },
   {
-    label: "ClinVar: c. descriptions equivalent (written as several changes)",
-    value: "11",
-    source: "docs/BENCHMARKS.md",
-    quote: "c. description equivalent, written as several changes | 11",
-  },
-  {
-    label: "ClinVar: protein changes of codon substitutions identical",
+    label: "ClinVar: protein changes of codon substitutions identical to ClinVar's",
     value: "1,186 of 1,186",
     source: "docs/BENCHMARKS.md",
     quote: "Protein change of codon substitutions identical | 1,186 of 1,186",
+    caveat: {
+      text: "Only codon substitutions are compared. ClinVar's p.Met1Arg and p.Ter214Leu are mapped to the HGVS forms p.(M1?) and p.(*214Lext*?) that Synapse writes, and frameshift protein notation is not covered.",
+      source: "docs/METHODS.md",
+      quote:
+        "p.: all 1,186 codon substitutions agree; ClinVar's `p.Met1Arg` and `p.Ter214Leu` are the HGVS forms `p.(M1?)` and `p.(*214Lext*?)` that Synapse writes. Not covered: intronic and UTR positions, and frameshift protein notation (Synapse writes none).",
+    },
   },
   {
-    label: "ExPASy ProtParam: instability weights in agreement",
+    label: "ExPASy ProtParam: dipeptide instability weights equal to Synapse's table",
     value: "399 of 400",
     source: "docs/METHODS.md",
-    quote: "399 of 400 agree with Synapse's table",
+    quote: "399 of 400 agree with Synapse's table.",
+    caveat: {
+      text: "ProtParam's weights were derived from 420 synthetic probes, not copied. The one difference is KQ (ProtParam 24.68, Synapse 24.64, the value Biopython also carries); one KQ shifts the index of a 100-residue protein by 0.004.",
+      source: "docs/METHODS.md",
+      quote:
+        "ProtParam was queried with 420 synthetic probes (`X*5` and `X*4+Y`); since II = (10/L) * sum of the dipeptide weights, every weight it uses follows from those measurements, so none of its table is copied. 399 of 400 agree with Synapse's table. The one difference is KQ: ProtParam 24.68, Synapse 24.64 (the value Biopython's `DIWV` also carries). Which is the value of the 1990 paper cannot be decided without the paper, so the table is unchanged and the difference is recorded; one KQ shifts the index of a 100-residue protein by 0.004.",
+    },
   },
   {
-    label: "NCBI genetic-code tables",
+    label: "NCBI gc.prt: genetic-code tables equal to Synapse's",
     value: "27/27",
     source: "docs/RELEASE_NOTES.md",
     quote: "NCBI's genetic-code tables (27/27)",
+    caveat: {
+      text: "All 27 tables are checked against NCBI's gc.prt, version 4.6, which they are copied from. In codes 27, 28 and 31 some codons are context-dependent; Synapse ends ORFs at them, so ORF predictions in these codes are a conservative reading.",
+      source: "docs/METHODS.md",
+      quote:
+        "Genetic codes: all 27 NCBI codes, copied from NCBI's gc.prt 4.6 (`core/seqtools.py`; checked against the file and Biopython). In codes 27, 28 and 31 some codons are context-dependent: NCBI lists an amino acid (e.g. TGA = Trp in code 27) and marks them as able to terminate. Synapse ends ORFs at them and decodes them as that amino acid inside a sequence; ORF predictions in these codes are therefore a conservative reading",
+    },
   },
 ];
 

@@ -325,6 +325,43 @@ describe("the copy-rule checks can fail (small inputs of their own)", () => {
     expect(localBlastProblems(body("<p>BLAST on NCBI's servers.</p>"))).toEqual([]);
   });
 
+  it("judges a mention by the card, the card class or the section around it, never by text elsewhere on the page", () => {
+    const elsewhere = "<p>Coming soon. Limited. No CFD score and no genome-wide off-target search.</p>";
+    // A class containing "card" makes a div a card.
+    expect(plannerProblems(body(`<div class="tool-card"><h3>AI Experiment Planner</h3></div><div class="tool-card"><span>Coming soon</span></div>`))).toHaveLength(1);
+    expect(plannerProblems(body(`<div class="tool-card"><h3>AI Experiment Planner</h3><span>Coming soon</span></div>`))).toEqual([]);
+    expect(crisprProblems(body(`<div class="card"><h3>CRISPR</h3></div>${elsewhere}`))).toHaveLength(3);
+    expect(plannerProblems(body(`<div class="card"><h3>AI Experiment Planner</h3><a href="/app">Try</a><span>Coming soon</span></div>`))).toHaveLength(1);
+    // A section without a nearer card is its own unit.
+    expect(plannerProblems(body(`<section><div>AI Experiment Planner</div></section>${elsewhere}`))).toHaveLength(1);
+    expect(plannerProblems(body(`<section><div>AI Experiment Planner</div><div>Coming soon</div></section>`))).toEqual([]);
+    expect(plannerProblems(body(`<section><div>AI Experiment Planner</div></section><section><div>Coming soon</div></section>`))).toHaveLength(1);
+    expect(crisprProblems(body(`<section><div>CRISPR</div></section>${elsewhere}`))).toHaveLength(3);
+    // A card nested in a section is judged by the card.
+    expect(plannerProblems(body(`<section><span>Coming soon</span><article><h3>AI Experiment Planner</h3></article></section>`))).toHaveLength(1);
+    expect(localBlastProblems(body(`<section><div>Local BLAST databases</div></section><p>desktop</p>`))).toHaveLength(1);
+  });
+
+  it("finds 'experimentally-validated' with a hyphen and words split by inline tags", () => {
+    expect(bannedWordProblems(body("<p>Results are experimentally-validated.</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>Results are experimentally&#8209;validated.</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>An intel<b>ligent</b> tool</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>An intel<span class=\"x\">li</span><em>gent</em> tool</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>An intel&shy;ligent tool</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>experimental<i>ly</i> valid<b>ated</b></p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>AI<span>-</span>pow<b>ered</b></p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>glo<b>bal</b> databases</p>"), NOT_VALIDATED)).toHaveLength(1);
+    // Block tags still separate words: "intel" and "ligent" in two paragraphs are two words.
+    expect(bannedWordProblems(body("<p>intel</p><p>ligent</p>"), NOT_VALIDATED)).toEqual([]);
+    expect(bannedWordProblems(body("<p>experimentally</p><p>validated</p>"), NOT_VALIDATED)).toHaveLength(1); // separated only by a block boundary, the two words still read as the phrase
+    expect(bannedWordProblems(body(`<p>${NOT_VALIDATED.split(" ").join("<b> </b>")}</p>`), NOT_VALIDATED)).toEqual([]);
+  });
+
+  it("finds a Planner whose name is split by inline tags", () => {
+    expect(plannerProblems(body("<article><h3>AI Experiment <em>Planner</em></h3></article>"))).toHaveLength(1);
+    expect(plannerProblems(body("<article><h3>AI <b>Experiment</b> Planner</h3><span>Coming soon</span></article>"))).toEqual([]);
+  });
+
   it("combines every rule", () => {
     expect(copyRuleProblems(body("<p>intelligent</p><p>CRISPR</p><p>AI Experiment Planner</p><p>local databases</p>"), NOT_VALIDATED).length).toBeGreaterThanOrEqual(6);
     expect(copyRuleProblems(body("<p>Plain text.</p>"), NOT_VALIDATED)).toEqual([]);

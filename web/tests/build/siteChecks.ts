@@ -126,20 +126,42 @@ export const normalizeSpace = (text: string): string => text.replace(/\s+/g, " "
 /** Numbers as written ("4,250", "0.0032", "69"), never a part of a longer number. */
 const numbersIn = (text: string): string[] => text.match(/(?<![\d.,])\d+(?:,\d{3})*(?:\.\d+)?(?![\d])/g) ?? [];
 
+/** Problems with a quote: too short to be a sentence, or not (whitespace-normalized) in the source text. */
+function quoteProblems(what: string, quote: string, sourceText: string): string[] {
+  const text = normalizeSpace(quote);
+  if (text.length < 15) return [`${what}: quote "${text}" is too short to be a sentence of the source`];
+  return normalizeSpace(sourceText).includes(text) ? [] : [`${what}: quote not found in the source: "${text}"`];
+}
+
+export interface ClaimLike {
+  value: string;
+  source: string;
+  quote: string;
+  caveat?: { text: string; source: string; quote: string };
+}
+
 /**
- * Problems with one claim of validation.ts against the text of its source file: an empty value or quote, a value
- * without a number, a quote that is no sentence of the source (whitespace runs count as one space), and numbers of the
- * value that are not in the quote.
+ * Problems with one claim of validation.ts. `read` returns the text of a source file by its name. Checked: an empty value
+ * or quote, a value without a number, a quote that is no sentence of its source, numbers of the value that are not in
+ * the quote; and the caveat: it exists, its text and quote are not empty or too short, its quote is in its source, and
+ * every number of its text is in the caveat's quote or in the claim's quote.
  */
-export function claimProblems(claim: { value: string; quote: string }, sourceText: string): string[] {
+export function claimProblems(claim: ClaimLike, read: (source: string) => string): string[] {
   const problems: string[] = [];
-  const quote = normalizeSpace(claim.quote);
   const valueNumbers = numbersIn(claim.value);
   if (valueNumbers.length === 0) problems.push(`value "${claim.value}" has no number`);
-  if (quote.length < 15) problems.push(`quote "${quote}" is too short to be a sentence of the source`);
-  else if (!normalizeSpace(sourceText).includes(quote)) problems.push(`quote not found in the source: "${quote}"`);
-  const quoteNumbers = new Set(numbersIn(quote));
+  problems.push(...quoteProblems("claim", claim.quote, read(claim.source)));
+  const quoteNumbers = new Set(numbersIn(normalizeSpace(claim.quote)));
   for (const number of valueNumbers) if (!quoteNumbers.has(number)) problems.push(`the number ${number} of the value is not in the quote`);
+
+  const caveat = claim.caveat;
+  if (!caveat) return [...problems, "caveat is missing"];
+  const text = normalizeSpace(caveat.text);
+  if (text.length < 40) problems.push(`caveat text "${text}" is too short`);
+  if (text.length > 450) problems.push("caveat text is longer than 450 characters (one or two plain sentences)");
+  problems.push(...quoteProblems("caveat", caveat.quote, read(caveat.source)));
+  const supported = new Set([...numbersIn(normalizeSpace(caveat.quote)), ...quoteNumbers]);
+  for (const number of numbersIn(text)) if (!supported.has(number)) problems.push(`the number ${number} of the caveat text is in neither quote`);
   return problems;
 }
 
@@ -148,7 +170,7 @@ export function claimProblems(claim: { value: string; quote: string }, sourceTex
 // guide (/docs/) says what is NOT validated and describes every module, so Task 4 decides how these apply to it; the
 // whole-site test leaves that page out of all of them.
 
-const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", hyphen: "-" };
+const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", hyphen: "-", shy: "\u00ad" };
 const decodeEntities = (text: string): string =>
   text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
     if (name[0] === "#") return String.fromCodePoint(name[1]!.toLowerCase() === "x" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10));
@@ -157,16 +179,22 @@ const decodeEntities = (text: string): string =>
 
 const TEXT_ATTRIBUTES = ["content", "alt", "title", "aria-label", "placeholder"];
 
+const INLINE = /^(a|abbr|b|bdi|bdo|cite|code|data|del|dfn|em|i|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr)$/i;
+
 /**
  * Everything a reader or a search engine could read on the page, as one line: the text of the elements (without style
  * and script bodies other than JSON-LD) and the text attributes (meta content, alt, title, aria-label), entities decoded.
+ * With `joinInline`, inline tags (b, em, span, a, ...) leave no gap, so a word split by them ("intel<b>ligent</b>") is whole.
  */
-export function pageText(html: string): string {
+export function pageText(html: string, options: { joinInline?: boolean } = {}): string {
   const withoutCode = html
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
     .replace(/<script\b(?![^>]*application\/ld\+json)[\s\S]*?<\/script>/gi, " ");
-  const text = withoutCode.replace(/<[^>]*>/g, (tag) => " " + TEXT_ATTRIBUTES.map((name) => attr(tag, name) ?? "").join(" ") + " ");
+  const text = withoutCode.replace(/<(\/?)([a-zA-Z][\w:-]*)[^>]*>/g, (tag, _close: string, name: string) => {
+    if (options.joinInline && INLINE.test(name)) return "";
+    return " " + TEXT_ATTRIBUTES.map((key) => attr(tag, key) ?? "").join(" ") + " ";
+  });
   return normalizeSpace(decodeEntities(text).replace(/\u00ad/g, ""));
 }
 
@@ -175,17 +203,23 @@ export function pageText(html: string): string {
  * NOT_VALIDATED may appear (it is the one place where "validated" is allowed to follow "experimentally").
  */
 export function bannedWordProblems(html: string, notValidated: string): string[] {
-  const text = pageText(html).split(normalizeSpace(notValidated)).join(" ");
+  const sentence = normalizeSpace(notValidated);
+  const texts = [pageText(html), pageText(html, { joinInline: true })].map((text) => text.split(sentence).join(" "));
   const rules: [string, RegExp][] = [
     ["AI-powered", /\bAI[\s\-\u2010-\u2015]*powered/i],
     ["intelligent", /intelligent/i],
-    ["experimentally validated", /experimentally\s+validated/i],
+    ["experimentally validated", /experimentally[\s\-\u2010-\u2015]+validated/i],
     ["global databases", /global\s+databases/i],
   ];
   const problems: string[] = [];
   for (const [name, pattern] of rules) {
-    const hit = pattern.exec(text);
-    if (hit) problems.push(`"${name}" appears: "…${text.slice(Math.max(0, hit.index - 30), hit.index + hit[0].length + 30)}…"`);
+    for (const text of texts) {
+      const hit = pattern.exec(text);
+      if (hit) {
+        problems.push(`"${name}" appears: "…${text.slice(Math.max(0, hit.index - 30), hit.index + hit[0].length + 30)}…"`);
+        break;
+      }
+    }
   }
   return problems;
 }
@@ -220,11 +254,13 @@ export function elementsOf(html: string): El[] {
 }
 
 const CARDS = ["article", "li", "tr", "dd", "figure"];
+/** A card is one of the CARDS elements, or any element whose class contains "card" (card, tool-card, cardItem). */
+const isCard = (el: El): boolean => CARDS.includes(el.name) || /\bclass\s*=\s*"[^"]*card/i.test(el.open);
 const BLOCKS = ["p", "td", "th", "dt", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "title", "figcaption"];
 
 /**
- * Every mention of `mention` in the page, with the text of its "unit": the card or list item around it (article, li, tr,
- * dd, figure), else its paragraph or heading, else the whole page; plus the elements that enclose the mention.
+ * Every mention of `mention` in the page, with the text of its "unit": the card around it (article, li, tr, dd, figure or an
+ * element with "card" in its class), else its paragraph or heading, else its section, else the whole page; plus the elements that enclose the mention.
  */
 function mentions(html: string, mention: RegExp): { text: string; unit: El | undefined; unitHtml: string; around: El[] }[] {
   const els = elementsOf(html);
@@ -233,7 +269,8 @@ function mentions(html: string, mention: RegExp): { text: string; unit: El | und
   for (const m of html.matchAll(new RegExp(mention.source, flags))) {
     const at = m.index!;
     const around = els.filter((el) => el.start <= at && at < el.end).sort((a, b) => b.start - a.start || a.end - b.end);
-    const unit = around.find((el) => CARDS.includes(el.name)) ?? around.find((el) => BLOCKS.includes(el.name));
+    // Never the whole page when something nearer encloses the mention: a card, else its paragraph or heading, else its section.
+    const unit = around.find(isCard) ?? around.find((el) => BLOCKS.includes(el.name)) ?? around.find((el) => el.name === "section");
     // A mention in an attribute of a void tag (meta description) is judged by that tag alone, not by the whole page.
     const tagStart = html.lastIndexOf("<", at);
     const insideTag = !unit && tagStart > html.lastIndexOf(">", at);
@@ -252,10 +289,10 @@ const linksToApp = (tag: string): boolean => APP_HREF.test(attr(tag, "href") ?? 
  */
 export function plannerProblems(html: string): string[] {
   const problems: string[] = [];
-  for (const { text, unit, unitHtml, around } of mentions(html, /AI\s+Experiment\s+Planner/i)) {
+  for (const { text, unit, unitHtml, around } of mentions(html, /AI(?:\s|<[^>]*>)+Experiment(?:\s|<[^>]*>)+Planner/i)) {
     if (!/coming\s+soon/i.test(text)) problems.push(`the AI Experiment Planner is named without "Coming soon" in its ${unit?.name ?? "page"}: "${text.slice(0, 80)}"`);
     if (around.some((el) => el.name === "a" && linksToApp(el.open))) problems.push("the AI Experiment Planner is inside a link to the app");
-    if (unit && CARDS.includes(unit.name) && tags(unitHtml, "a").some(linksToApp)) problems.push(`the card of the AI Experiment Planner contains a link to the app`);
+    if (unit && isCard(unit) && tags(unitHtml, "a").some(linksToApp)) problems.push(`the card of the AI Experiment Planner contains a link to the app`);
   }
   return problems;
 }

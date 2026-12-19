@@ -57,7 +57,7 @@ export const TOOLS: Tool[] = [
   {
     id: "mutation-variants",
     name: "Mutation & variants",
-    summary: "Aligns a reference and a variant sequence, names the changes in HGVS notation, and normalizes, filters and exports VCF variants; the HGVS names were compared with ClinVar.",
+    summary: "Aligns a reference and a variant sequence, names the changes in HGVS notation, and normalizes, filters and exports VCF variants.",
     status: "available", guideAnchor: "mutation--variant-analysis-7", webApp: true, terminal: true,
   },
   {
@@ -81,7 +81,7 @@ export const TOOLS: Tool[] = [
   {
     id: "planner",
     name: "AI Experiment Planner",
-    summary: "Planned for a later release and not available yet.",
+    summary: "Planned, not available.",
     status: "coming-soon", guideAnchor: "ai-experiment-planner-11", webApp: false, terminal: false,
   },
 ];

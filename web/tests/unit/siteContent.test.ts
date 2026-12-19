@@ -10,49 +10,85 @@ import { claimProblems, normalizeSpace } from "../build/siteChecks";
 const repoFile = (path: string): string => readFileSync(`../${path}`, "utf-8");
 
 describe("VALIDATION claims", () => {
-  it("has at least the claims the validation page needs", () => {
+  it("has the claims the validation page needs", () => {
     const values = VALIDATION.map((claim) => claim.value);
-    for (const expected of ["69/69", "4,250 of 4,250", "29 of 29", "11 of 11", "1,489 of 1,500", "1,186 of 1,186", "399 of 400", "27/27"]) {
+    for (const expected of ["69/69", "4,250 of 4,250", "29 of 29", "11 of 11", "1,489 identical and 11 equivalent of 1,500", "1,186 of 1,186", "399 of 400", "27/27"]) {
       expect(values, expected).toContain(expected);
     }
     expect(VALIDATION.some((claim) => claim.value.includes("2,916") && claim.value.includes("0.0032"))).toBe(true);
-    expect(VALIDATION.some((claim) => claim.value === "11" && claim.label.includes("equivalent"))).toBe(true);
   });
 
   for (const claim of VALIDATION) {
-    it(`finds the quote of "${claim.label}" (${claim.value}) in ${claim.source}, with its numbers`, () => {
-      expect(claimProblems(claim, repoFile(claim.source))).toEqual([]);
+    it(`finds the quote and the caveat of "${claim.label}" (${claim.value}) in their sources, with their numbers`, () => {
+      expect(claimProblems(claim, repoFile)).toEqual([]);
     });
   }
 
-  it("has no duplicate labels", () => {
+  it("has no duplicate labels, names the reference in every label and puts every caveat in a plain sentence or two", () => {
     const labels = VALIDATION.map((claim) => claim.label);
     expect(new Set(labels).size).toBe(labels.length);
+    for (const claim of VALIDATION) expect(claim.caveat.text, claim.label).toMatch(/^[A-Z0-9].*[.)]$/s);
+  });
+
+  it("says in the labels what was compared with what", () => {
+    const label = (part: string) => VALIDATION.find((claim) => claim.label.includes(part))!;
+    expect(label("E. coli").label).toContain("stop codon");
+    expect(label("Mutalyzer").quote).toContain("Mutalyzer");
+    expect(label("Mutalyzer").label).toContain("synthetic");
+    expect(label("bcftools").label).toContain("test output");
+    expect(label("gc.prt").caveat.text).toContain("gc.prt");
+    expect(label("ExPASy").caveat.text).toContain("KQ");
+    expect(label("Primer3").caveat.text).toContain("not that the model predicts");
   });
 });
 
 describe("the claim check can fail", () => {
-  const source = "Compared with: NCBI ORFfinder (69/69 ORFs), the RefSeq\n annotation (4,250 of 4,250).";
-  const good: Claim = { label: "x", value: "69/69", source: "docs/METHODS.md", quote: "NCBI ORFfinder (69/69 ORFs)" };
+  const files: Record<string, string> = {
+    "docs/METHODS.md": "Compared with: NCBI ORFfinder (69/69 ORFs), the RefSeq\n annotation (4,250 of 4,250). Only one plasmid\nwas used, so this says little about genomes.",
+    "docs/BENCHMARKS.md": "Primer3 agrees, which shows that the model is implemented.",
+  };
+  const read = (name: string) => files[name] ?? "";
+  const good: Claim = {
+    label: "x", value: "69/69", source: "docs/METHODS.md", quote: "NCBI ORFfinder (69/69 ORFs)",
+    caveat: { text: "One plasmid was used, so the result says little about whole genomes (69 ORFs).", source: "docs/METHODS.md", quote: "Only one plasmid was used, so this says little about genomes." },
+  };
+  const withCaveat = (patch: Partial<Claim["caveat"]>): Claim => ({ ...good, caveat: { ...good.caveat, ...patch } });
+
   it("accepts a quote that is in the source (whitespace runs count as one space) and holds the numbers", () => {
-    expect(claimProblems(good, source)).toEqual([]);
-    expect(claimProblems({ ...good, value: "4,250 of 4,250", quote: "the RefSeq annotation (4,250 of 4,250)" }, source)).toEqual([]);
+    expect(claimProblems(good, read)).toEqual([]);
+    expect(claimProblems({ ...good, value: "4,250 of 4,250", quote: "the RefSeq annotation (4,250 of 4,250)", caveat: { ...good.caveat, text: "One plasmid was used, so the result says little about whole genomes." } }, read)).toEqual([]);
+    expect(claimProblems(withCaveat({ text: "The tool agrees, and the check shows the model is implemented, nothing more.", source: "docs/BENCHMARKS.md", quote: "which shows that the model is implemented." }), read)).toEqual([]);
   });
   it("fails on a quote that is not in the source", () => {
-    expect(claimProblems({ ...good, quote: "NCBI ORFfinder (70/70 ORFs)", value: "70/70" }, source)).not.toEqual([]);
+    expect(claimProblems({ ...good, quote: "NCBI ORFfinder (70/70 ORFs)", value: "70/70" }, read)).not.toEqual([]);
   });
   it("fails on a value whose numbers are not in the quote", () => {
-    expect(claimProblems({ ...good, value: "68/69" }, source)).not.toEqual([]);
-    expect(claimProblems({ ...good, value: "4,250 of 4,250" }, source)).not.toEqual([]);
-    // "4" must not match inside "4,250", and "250" must not either.
-    expect(claimProblems({ ...good, value: "250", quote: "the RefSeq annotation (4,250 of 4,250)" }, source)).not.toEqual([]);
+    expect(claimProblems({ ...good, value: "68/69" }, read)).not.toEqual([]);
+    expect(claimProblems({ ...good, value: "4,250 of 4,250" }, read)).not.toEqual([]);
+    // "250" must not match inside "4,250".
+    expect(claimProblems({ ...good, value: "250", quote: "the RefSeq annotation (4,250 of 4,250)" }, read)).not.toEqual([]);
   });
   it("fails on an empty value, an empty quote, a value without a number and a too short quote", () => {
-    expect(claimProblems({ ...good, value: "" }, source)).not.toEqual([]);
-    expect(claimProblems({ ...good, value: "all of them" }, source)).not.toEqual([]);
-    expect(claimProblems({ ...good, quote: "" }, source)).not.toEqual([]);
-    expect(claimProblems({ ...good, quote: "69/69" }, source)).not.toEqual([]);
-    expect(claimProblems({ ...good, quote: "   " }, "  anything ")).not.toEqual([]);
+    expect(claimProblems({ ...good, value: "" }, read)).not.toEqual([]);
+    expect(claimProblems({ ...good, value: "all of them" }, read)).not.toEqual([]);
+    expect(claimProblems({ ...good, quote: "" }, read)).not.toEqual([]);
+    expect(claimProblems({ ...good, quote: "69/69" }, read)).not.toEqual([]);
+    expect(claimProblems({ ...good, quote: "   " }, () => "  anything ")).not.toEqual([]);
+  });
+  it("fails on a missing caveat, an empty or short caveat text, and an empty, short or unfound caveat quote", () => {
+    expect(claimProblems({ ...good, caveat: undefined }, read)).toContain("caveat is missing");
+    expect(claimProblems(withCaveat({ text: "" }), read)).not.toEqual([]);
+    expect(claimProblems(withCaveat({ text: "Too short." }), read)).not.toEqual([]);
+    expect(claimProblems(withCaveat({ quote: "" }), read)).not.toEqual([]);
+    expect(claimProblems(withCaveat({ quote: "Only one" }), read)).not.toEqual([]);
+    expect(claimProblems(withCaveat({ quote: "Only two plasmids were used, so this says little about genomes." }), read)).not.toEqual([]);
+    expect(claimProblems(withCaveat({ source: "docs/BENCHMARKS.md" }), read)).not.toEqual([]); // the quote is in another file
+    expect(claimProblems(withCaveat({ text: "One plasmid was used, so the result says little about whole genomes. ".repeat(8) }), read)).not.toEqual([]);
+  });
+  it("fails on a number in the caveat text that is in neither quote, and accepts one from either quote", () => {
+    expect(claimProblems(withCaveat({ text: "One plasmid was used, so the result says little about 70 genomes." }), read)).not.toEqual([]);
+    expect(claimProblems(withCaveat({ text: "One plasmid was used, so the result says little (69 ORFs, claim quote)." }), read)).toEqual([]);
+    expect(claimProblems(withCaveat({ text: "One plasmid was used, so the result says little about 4,250 genomes." }), read)).not.toEqual([]);
   });
 });
 
