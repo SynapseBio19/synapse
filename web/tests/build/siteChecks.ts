@@ -327,3 +327,96 @@ export function localBlastProblems(html: string): string[] {
 export function copyRuleProblems(html: string, notValidated: string): string[] {
   return [...bannedWordProblems(html, notValidated), ...plannerProblems(html), ...crisprProblems(html), ...localBlastProblems(html)];
 }
+
+// ---- The real screenshots of the app (public/screens, made by `npm run screens`) --------------------------------------
+
+export const SCREEN_MAX_BYTES = 350 * 1024;
+export const SCREEN_SIZE = { width: 1440, height: 900 };
+export const SCREEN_FILES = ["sequence-overview.jpg", "orf-map.jpg", "restriction-map.jpg", "primer-design.jpg", "reports-export.jpg"];
+
+export interface ScreenEntry {
+  file?: unknown; title?: unknown; alt?: unknown; module?: unknown; input?: unknown;
+  synapseVersion?: unknown; commit?: unknown; date?: unknown; viewport?: unknown;
+}
+
+/** Width and height of a JPEG from its start-of-frame marker, or undefined when the bytes are no JPEG. */
+export function jpegSize(bytes: Uint8Array): { width: number; height: number } | undefined {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return undefined;
+  let i = 2;
+  while (i + 9 < bytes.length) {
+    if (bytes[i] !== 0xff) return undefined;
+    const marker = bytes[i + 1]!;
+    if (marker === 0xff) { i += 1; continue; }
+    const length = (bytes[i + 2]! << 8) | bytes[i + 3]!;
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { height: (bytes[i + 5]! << 8) | bytes[i + 6]!, width: (bytes[i + 7]! << 8) | bytes[i + 8]! };
+    }
+    i += 2 + length;
+  }
+  return undefined;
+}
+
+export interface ScreensEnv {
+  /** The manifest's entries (parsed manifest.json). */
+  manifest: ScreenEntry[];
+  /** Bytes of /screens/<name>, or undefined when the file does not exist. */
+  read: (name: string) => Uint8Array | undefined;
+}
+
+const text = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
+
+/**
+ * The manifest against the files: the five expected entries, each with a JPEG of 1440x900 within the size limit and
+ * every descriptive field filled.
+ */
+export function manifestProblems(env: ScreensEnv): string[] {
+  const problems: string[] = [];
+  const files = env.manifest.map((entry) => entry.file);
+  for (const expected of SCREEN_FILES) if (!files.includes(expected)) problems.push(`the manifest has no entry for ${expected}`);
+  for (const entry of env.manifest) {
+    const name = String(entry.file);
+    if (!text(entry.file) || !/^[\w-]+\.jpg$/.test(entry.file)) { problems.push(`an entry has no valid file name: ${name}`); continue; }
+    for (const key of ["title", "alt", "module", "commit", "date", "synapseVersion"] as const) {
+      if (!text(entry[key])) problems.push(`${name}: ${key} is missing or empty`);
+    }
+    if (entry.input !== "data/examples/pUC19.fasta") problems.push(`${name}: input is not data/examples/pUC19.fasta`);
+    if (entry.viewport !== "1440x900") problems.push(`${name}: viewport is not 1440x900`);
+    if (text(entry.date) && !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) problems.push(`${name}: date is not YYYY-MM-DD`);
+    const bytes = env.read(entry.file);
+    if (!bytes) { problems.push(`${name}: the file does not exist`); continue; }
+    const size = jpegSize(bytes);
+    if (!size) problems.push(`${name}: is not a JPEG`);
+    else if (size.width !== SCREEN_SIZE.width || size.height !== SCREEN_SIZE.height) problems.push(`${name}: is ${size.width}x${size.height}, not 1440x900`);
+    if (bytes.length > SCREEN_MAX_BYTES) problems.push(`${name}: ${bytes.length} bytes is over 350 kB`);
+  }
+  return problems;
+}
+
+/**
+ * Every /screens/*.jpg a page shows: the file exists, is in the manifest, has an alt equal to the manifest's (never
+ * empty), explicit width and height equal to the file's own size, and is at most 350 kB.
+ */
+export function screenImageProblems(html: string, env: ScreensEnv): string[] {
+  const problems: string[] = [];
+  for (const tag of tags(html, "img")) {
+    const src = attr(tag, "src");
+    const name = src === undefined ? undefined : /^\/screens\/([^/?#]+\.jpg)$/.exec(src)?.[1];
+    if (name === undefined) continue;
+    const bytes = env.read(name);
+    if (!bytes) problems.push(`${src}: the file does not exist`);
+    else if (bytes.length > SCREEN_MAX_BYTES) problems.push(`${src}: ${bytes.length} bytes is over 350 kB`);
+    const entry = env.manifest.find((e) => e.file === name);
+    if (!entry) { problems.push(`${src}: is not in the manifest`); continue; }
+    const alt = attr(tag, "alt");
+    if (!alt || !alt.trim()) problems.push(`${src}: the alt text is missing or empty`);
+    else if (alt !== entry.alt) problems.push(`${src}: the alt text differs from the manifest's`);
+    const size = bytes ? jpegSize(bytes) : undefined;
+    for (const key of ["width", "height"] as const) {
+      const value = attr(tag, key);
+      const wanted = size ? String(size[key]) : undefined;
+      if (value === undefined) problems.push(`${src}: ${key} attribute is missing`);
+      else if (wanted !== undefined && value !== wanted) problems.push(`${src}: ${key}="${value}" is not the file's ${wanted}`);
+    }
+  }
+  return problems;
+}

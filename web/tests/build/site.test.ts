@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // `npm run test:build`: the whole public site, built once for production and checked page by page.
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildSiteOnce, cleanupSite, type BuiltSite } from "./buildSite";
 import { NOT_VALIDATED } from "../../src/site/content/validation";
 import {
-  attr, bannedWordProblems, copyRuleProblems, crisprProblems, externalCssLoads, externalLoads, linkProblems, localBlastProblems, plannerProblems, stylesheetPaths, tags,
+  attr, bannedWordProblems, copyRuleProblems, crisprProblems, externalCssLoads, externalLoads, jpegSize, linkProblems, localBlastProblems,
+  manifestProblems, plannerProblems, screenImageProblems, stylesheetPaths, tags, type ScreenEntry, type ScreensEnv,
 } from "./siteChecks";
 
 let site: BuiltSite;
@@ -428,5 +430,83 @@ describe("the copy-rule checks can fail (small inputs of their own)", () => {
   it("combines every rule", () => {
     expect(copyRuleProblems(body("<p>intelligent</p><p>CRISPR</p><p>AI Experiment Planner</p><p>local databases</p>"), NOT_VALIDATED).length).toBeGreaterThanOrEqual(6);
     expect(copyRuleProblems(body("<p>Plain text.</p>"), NOT_VALIDATED)).toEqual([]);
+  });
+});
+
+// ---- The real screenshots of the app --------------------------------------------------------------------------------
+
+const SCREENS_DIR = fileURLToPath(new URL("../../public/screens/", import.meta.url));
+const realScreens = (): ScreensEnv => ({
+  manifest: JSON.parse(readFileSync(join(SCREENS_DIR, "manifest.json"), "utf-8")) as ScreenEntry[],
+  read: (name) => (existsSync(join(SCREENS_DIR, name)) ? readFileSync(join(SCREENS_DIR, name)) : undefined),
+});
+
+describe("the screenshots of the app (public/screens)", () => {
+  it("lists the five expected files, each a JPEG of 1440x900 up to 350 kB, with title, alt, module, commit, date and version", () => {
+    expect(manifestProblems(realScreens())).toEqual([]);
+  });
+
+  it("is referenced on every built page only with a file of the manifest, its alt text and its real size", () => {
+    const env = realScreens();
+    for (const [path, html] of site.pages) expect(screenImageProblems(html, env), path).toEqual([]);
+  });
+});
+
+describe("the screenshot checks can fail (small inputs of their own)", () => {
+  const jpeg = (width: number, height: number, extra = 0): Uint8Array => {
+    const bytes = new Uint8Array(30 + extra);
+    bytes.set([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255], 0);
+    return bytes;
+  };
+  const entry = (over: Partial<Record<string, unknown>> = {}): ScreenEntry => ({
+    file: "a.jpg", title: "T", alt: "Alt text", module: "M", input: "data/examples/pUC19.fasta", synapseVersion: "0.2.0", commit: "abc1234",
+    date: "2026-12-19", viewport: "1440x900", ...over,
+  });
+  const env = (entries: ScreenEntry[], files: Record<string, Uint8Array>): ScreensEnv => ({ manifest: entries, read: (n) => files[n] });
+  const img = (attrs: string) => `<p><img ${attrs}></p>`;
+  const good = `src="/screens/a.jpg" alt="Alt text" width="1440" height="900"`;
+  const base = env([entry()], { "a.jpg": jpeg(1440, 900) });
+
+  it("reads the size of a JPEG and refuses other bytes", () => {
+    expect(jpegSize(jpeg(1440, 900))).toEqual({ width: 1440, height: 900 });
+    expect(jpegSize(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBeUndefined();
+  });
+
+  it("accepts a good image and fails on a missing file, an unlisted file, an empty or different alt", () => {
+    expect(screenImageProblems(img(good), base)).toEqual([]);
+    expect(screenImageProblems(img(good.replace("a.jpg", "gone.jpg")), env([entry({ file: "gone.jpg" })], {}))).toEqual([expect.stringContaining("does not exist")]);
+    expect(screenImageProblems(img(good.replace("a.jpg", "gone.jpg")), base)).toEqual(expect.arrayContaining([expect.stringContaining("does not exist"), expect.stringContaining("not in the manifest")]));
+    expect(screenImageProblems(img(good.replace("a.jpg", "b.jpg")), env([entry()], { "a.jpg": jpeg(1440, 900), "b.jpg": jpeg(1440, 900) }))).toEqual([expect.stringContaining("not in the manifest")]);
+    expect(screenImageProblems(img(good.replace('alt="Alt text"', 'alt=""')), base)).toEqual([expect.stringContaining("missing or empty")]);
+    expect(screenImageProblems(img(good.replace(' alt="Alt text"', "")), base)).toEqual([expect.stringContaining("missing or empty")]);
+    expect(screenImageProblems(img(good.replace("Alt text", "Another")), base)).toEqual([expect.stringContaining("differs")]);
+  });
+
+  it("fails on missing or wrong width and height and on a file over 350 kB", () => {
+    expect(screenImageProblems(img(good.replace(' width="1440"', "")), base)).toEqual([expect.stringContaining("width attribute is missing")]);
+    expect(screenImageProblems(img(good.replace(' height="900"', "")), base)).toEqual([expect.stringContaining("height attribute is missing")]);
+    expect(screenImageProblems(img(good.replace('width="1440"', 'width="720"')), base)).toEqual([expect.stringContaining('width="720"')]);
+    expect(screenImageProblems(img(good.replace('height="900"', 'height="450"')), base)).toEqual([expect.stringContaining('height="450"')]);
+    expect(screenImageProblems(img(good), env([entry()], { "a.jpg": jpeg(1440, 900, 360 * 1024) }))).toEqual([expect.stringContaining("over 350 kB")]);
+  });
+
+  it("ignores other images", () => {
+    expect(screenImageProblems(img(`src="/brand/logo-mark.svg" alt=""`), base)).toEqual([]);
+  });
+
+  it("fails the manifest for missing entries, files, wrong size, no JPEG, empty fields and a big file", () => {
+    const five = ["sequence-overview", "orf-map", "restriction-map", "primer-design", "reports-export"].map((n) => `${n}.jpg`);
+    const entries = five.map((file) => entry({ file }));
+    const files = Object.fromEntries(five.map((f) => [f, jpeg(1440, 900)]));
+    expect(manifestProblems(env(entries, files))).toEqual([]);
+    expect(manifestProblems(env(entries.slice(1), files))).toEqual([expect.stringContaining("no entry for sequence-overview.jpg")]);
+    expect(manifestProblems(env(entries, { ...files, "orf-map.jpg": undefined as never }))).toEqual([expect.stringContaining("does not exist")]);
+    expect(manifestProblems(env(entries, { ...files, "orf-map.jpg": jpeg(1440, 800) }))).toEqual([expect.stringContaining("1440x800")]);
+    expect(manifestProblems(env(entries, { ...files, "orf-map.jpg": new Uint8Array([0x89, 0x50, 0x4e, 0x47]) }))).toEqual([expect.stringContaining("not a JPEG")]);
+    expect(manifestProblems(env(entries, { ...files, "orf-map.jpg": jpeg(1440, 900, 360 * 1024) }))).toEqual([expect.stringContaining("over 350 kB")]);
+    for (const key of ["title", "alt", "module", "commit", "date", "synapseVersion"]) {
+      const broken = entries.map((e, i) => (i === 0 ? { ...e, [key]: "" } : e));
+      expect(manifestProblems(env(broken, files)), key).toEqual([expect.stringContaining(`${key} is missing`)]);
+    }
   });
 });

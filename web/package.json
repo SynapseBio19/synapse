@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:identity": "node engine/identity/run.mjs",
     "check": "astro check",
+    "screens": "playwright test --config playwright.screens.config.ts",
     "icons": "node scripts/build-icons.mjs"
   },
   "devDependencies": {
