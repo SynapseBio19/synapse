@@ -117,3 +117,176 @@ export function linkProblems(env: LinkEnv): string[] {
   }
   return problems;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Claims against their sources
+
+export const normalizeSpace = (text: string): string => text.replace(/\s+/g, " ").trim();
+
+/** Numbers as written ("4,250", "0.0032", "69"), never a part of a longer number. */
+const numbersIn = (text: string): string[] => text.match(/(?<![\d.,])\d+(?:,\d{3})*(?:\.\d+)?(?![\d])/g) ?? [];
+
+/**
+ * Problems with one claim of validation.ts against the text of its source file: an empty value or quote, a value
+ * without a number, a quote that is no sentence of the source (whitespace runs count as one space), and numbers of the
+ * value that are not in the quote.
+ */
+export function claimProblems(claim: { value: string; quote: string }, sourceText: string): string[] {
+  const problems: string[] = [];
+  const quote = normalizeSpace(claim.quote);
+  const valueNumbers = numbersIn(claim.value);
+  if (valueNumbers.length === 0) problems.push(`value "${claim.value}" has no number`);
+  if (quote.length < 15) problems.push(`quote "${quote}" is too short to be a sentence of the source`);
+  else if (!normalizeSpace(sourceText).includes(quote)) problems.push(`quote not found in the source: "${quote}"`);
+  const quoteNumbers = new Set(numbersIn(quote));
+  for (const number of valueNumbers) if (!quoteNumbers.has(number)) problems.push(`the number ${number} of the value is not in the quote`);
+  return problems;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Copy rules (design §2, plan 5 Global Constraints). Each takes a page's HTML and returns its problems. The rendered user
+// guide (/docs/) says what is NOT validated and describes every module, so Task 4 decides how these apply to it; the
+// whole-site test leaves that page out of all of them.
+
+const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", hyphen: "-" };
+const decodeEntities = (text: string): string =>
+  text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
+    if (name[0] === "#") return String.fromCodePoint(name[1]!.toLowerCase() === "x" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10));
+    return NAMED_ENTITIES[name.toLowerCase()] ?? whole;
+  });
+
+const TEXT_ATTRIBUTES = ["content", "alt", "title", "aria-label", "placeholder"];
+
+/**
+ * Everything a reader or a search engine could read on the page, as one line: the text of the elements (without style
+ * and script bodies other than JSON-LD) and the text attributes (meta content, alt, title, aria-label), entities decoded.
+ */
+export function pageText(html: string): string {
+  const withoutCode = html
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script\b(?![^>]*application\/ld\+json)[\s\S]*?<\/script>/gi, " ");
+  const text = withoutCode.replace(/<[^>]*>/g, (tag) => " " + TEXT_ATTRIBUTES.map((name) => attr(tag, name) ?? "").join(" ") + " ");
+  return normalizeSpace(decodeEntities(text).replace(/\u00ad/g, ""));
+}
+
+/**
+ * "AI-powered", "intelligent", "experimentally validated" and "global databases" appear nowhere, except that the sentence
+ * NOT_VALIDATED may appear (it is the one place where "validated" is allowed to follow "experimentally").
+ */
+export function bannedWordProblems(html: string, notValidated: string): string[] {
+  const text = pageText(html).split(normalizeSpace(notValidated)).join(" ");
+  const rules: [string, RegExp][] = [
+    ["AI-powered", /\bAI[\s\-\u2010-\u2015]*powered/i],
+    ["intelligent", /intelligent/i],
+    ["experimentally validated", /experimentally\s+validated/i],
+    ["global databases", /global\s+databases/i],
+  ];
+  const problems: string[] = [];
+  for (const [name, pattern] of rules) {
+    const hit = pattern.exec(text);
+    if (hit) problems.push(`"${name}" appears: "…${text.slice(Math.max(0, hit.index - 30), hit.index + hit[0].length + 30)}…"`);
+  }
+  return problems;
+}
+
+interface El {
+  name: string;
+  start: number;
+  end: number;
+  open: string;
+}
+
+const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+
+/** The elements of a page with their extent in the HTML text (a forgiving stack parser; comments, style and script bodies are skipped). */
+export function elementsOf(html: string): El[] {
+  const blank = (match: string): string => " ".repeat(match.length);
+  const clean = html.replace(/<!--[\s\S]*?-->/g, blank).replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(<\/\2>)/gi, (_m, open: string, _n, body: string, close: string) => open + blank(body) + close);
+  const done: El[] = [];
+  const stack: El[] = [];
+  for (const m of clean.matchAll(/<(\/?)([a-zA-Z][\w:-]*)\b[^>]*?(\/?)>/g)) {
+    const name = m[2]!.toLowerCase();
+    if (m[1]) {
+      const at = stack.map((el) => el.name).lastIndexOf(name);
+      if (at < 0) continue;
+      for (const el of stack.splice(at)) done.push({ ...el, end: m.index! + m[0].length });
+    } else if (!VOID.has(name) && !m[3]) {
+      stack.push({ name, start: m.index!, end: -1, open: m[0] });
+    }
+  }
+  for (const el of stack) done.push({ ...el, end: html.length });
+  return done;
+}
+
+const CARDS = ["article", "li", "tr", "dd", "figure"];
+const BLOCKS = ["p", "td", "th", "dt", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "title", "figcaption"];
+
+/**
+ * Every mention of `mention` in the page, with the text of its "unit": the card or list item around it (article, li, tr,
+ * dd, figure), else its paragraph or heading, else the whole page; plus the elements that enclose the mention.
+ */
+function mentions(html: string, mention: RegExp): { text: string; unit: El | undefined; unitHtml: string; around: El[] }[] {
+  const els = elementsOf(html);
+  const found: { text: string; unit: El | undefined; unitHtml: string; around: El[] }[] = [];
+  const flags = mention.flags.includes("g") ? mention.flags : mention.flags + "g";
+  for (const m of html.matchAll(new RegExp(mention.source, flags))) {
+    const at = m.index!;
+    const around = els.filter((el) => el.start <= at && at < el.end).sort((a, b) => b.start - a.start || a.end - b.end);
+    const unit = around.find((el) => CARDS.includes(el.name)) ?? around.find((el) => BLOCKS.includes(el.name));
+    // A mention in an attribute of a void tag (meta description) is judged by that tag alone, not by the whole page.
+    const tagStart = html.lastIndexOf("<", at);
+    const insideTag = !unit && tagStart > html.lastIndexOf(">", at);
+    const unitHtml = unit ? html.slice(unit.start, unit.end) : insideTag ? html.slice(tagStart, html.indexOf(">", at) + 1) : html;
+    found.push({ text: pageText(unitHtml), unit, unitHtml, around });
+  }
+  return found;
+}
+
+const APP_HREF = /^\s*(https?:\/\/synapse-gen\.com)?\/app(?![\w-])/i;
+const linksToApp = (tag: string): boolean => APP_HREF.test(attr(tag, "href") ?? "");
+
+/**
+ * The AI Experiment Planner is always "Coming soon" (matched case-insensitively) in its own card, list item or
+ * paragraph, and is never a link to the app: not an <a href="/app…"> around the mention, and no such link inside its card.
+ */
+export function plannerProblems(html: string): string[] {
+  const problems: string[] = [];
+  for (const { text, unit, unitHtml, around } of mentions(html, /AI\s+Experiment\s+Planner/i)) {
+    if (!/coming\s+soon/i.test(text)) problems.push(`the AI Experiment Planner is named without "Coming soon" in its ${unit?.name ?? "page"}: "${text.slice(0, 80)}"`);
+    if (around.some((el) => el.name === "a" && linksToApp(el.open))) problems.push("the AI Experiment Planner is inside a link to the app");
+    if (unit && CARDS.includes(unit.name) && tags(unitHtml, "a").some(linksToApp)) problems.push(`the card of the AI Experiment Planner contains a link to the app`);
+  }
+  return problems;
+}
+
+/**
+ * CRISPR is always "Limited" where it is named (same unit as for the Planner), and, with `limits`, the unit also states
+ * both limits: "No CFD score" and "no genome-wide off-target search".
+ */
+export function crisprProblems(html: string, options: { limits: boolean } = { limits: true }): string[] {
+  const problems: string[] = [];
+  for (const { text, unit } of mentions(html, /CRISPR/)) {
+    const where = `its ${unit?.name ?? "page"}: "${text.slice(0, 80)}"`;
+    if (!/\bLimited\b/.test(text)) problems.push(`CRISPR is named without "Limited" in ${where}`);
+    if (options.limits) {
+      if (!/\bno\s+CFD\s+score/i.test(text)) problems.push(`CRISPR is named without "no CFD score" in ${where}`);
+      if (!/\bno\s+genome-wide\s+off-target\s+search/i.test(text)) problems.push(`CRISPR is named without "no genome-wide off-target search" in ${where}`);
+    }
+  }
+  return problems;
+}
+
+/** Local BLAST databases are named only together with the terminal or desktop version (same unit as for the Planner). */
+export function localBlastProblems(html: string): string[] {
+  const problems: string[] = [];
+  for (const { text, unit } of mentions(html, /local\s+(?:BLAST\+?|databases?)/i)) {
+    if (!/\b(terminal|desktop)\b/i.test(text)) problems.push(`local BLAST is named without the terminal or desktop version in its ${unit?.name ?? "page"}: "${text.slice(0, 80)}"`);
+  }
+  return problems;
+}
+
+/** All copy rules for one page. */
+export function copyRuleProblems(html: string, notValidated: string): string[] {
+  return [...bannedWordProblems(html, notValidated), ...plannerProblems(html), ...crisprProblems(html), ...localBlastProblems(html)];
+}

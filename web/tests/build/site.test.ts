@@ -4,7 +4,10 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildSiteOnce, cleanupSite, type BuiltSite } from "./buildSite";
-import { attr, externalCssLoads, externalLoads, linkProblems, stylesheetPaths, tags } from "./siteChecks";
+import { NOT_VALIDATED } from "../../src/site/content/validation";
+import {
+  attr, bannedWordProblems, copyRuleProblems, crisprProblems, externalCssLoads, externalLoads, linkProblems, localBlastProblems, plannerProblems, stylesheetPaths, tags,
+} from "./siteChecks";
 
 let site: BuiltSite;
 beforeAll(async () => {
@@ -119,6 +122,16 @@ describe("the whole site", () => {
 function readFile(name: string): string {
   return readFileSync(join(site.dir, name), "utf-8");
 }
+
+describe("the copy rules", () => {
+  // The rendered user guide (/docs/) is a document of its own that says what is not validated; Task 4 decides how the rules apply there.
+  const rulePages = (): [string, string][] => contentPages().filter(([path]) => path !== "docs/index.html");
+
+  it("holds on every content page (the user guide aside)", () => {
+    expect(rulePages().length).toBeGreaterThan(0);
+    for (const [path, html] of rulePages()) expect(copyRuleProblems(html, NOT_VALIDATED), path).toEqual([]);
+  });
+});
 
 describe("the shell's own details", () => {
   it("prints the version of pyproject.toml in every footer", () => {
@@ -250,5 +263,70 @@ describe("the checks can fail (small inputs of their own)", () => {
       "a/index.html": page('<h2 id="yes">y</h2>'),
     }))).toEqual([]);
     expect(linkProblems(env({ "index.html": page('<a href="/app#module">x</a>'), "app/index.html": page("") }))).toEqual([]);
+  });
+});
+
+describe("the copy-rule checks can fail (small inputs of their own)", () => {
+  const body = (html: string) => `<html><head><title>T</title></head><body>${html}</body></html>`;
+
+  it("finds the banned words in text, in attributes, split by tags, in any case, and lets the NOT_VALIDATED sentence pass", () => {
+    expect(bannedWordProblems(body("<p>An AI-powered tool</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>An AI powered tool</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>AI-<b>powered</b></p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>AI&#8209;powered</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>An INTELLIGENT assistant</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>Experimentally   validated results</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>Searches global databases</p>"), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(`<html><head><meta name="description" content="intelligent"></head><body></body></html>`, NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body('<img src="/a.png" alt="AI-powered">'), NOT_VALIDATED)).toHaveLength(1);
+    // The sentence is allowed, but not an extra "experimentally validated" next to it.
+    expect(bannedWordProblems(body(`<p>${NOT_VALIDATED}</p>`), NOT_VALIDATED)).toEqual([]);
+    expect(bannedWordProblems(body(`<p>${NOT_VALIDATED.replace("'", "&#39;")} It is experimentally validated.</p>`), NOT_VALIDATED)).toHaveLength(1);
+    expect(bannedWordProblems(body("<p>Synapse is   research and teaching software and is not\n experimentally or clinically validated.</p>"), NOT_VALIDATED)).toEqual([]);
+    expect(bannedWordProblems(body("<p>Searches NCBI and four literature providers. Validated against Primer3.</p>"), NOT_VALIDATED)).toEqual([]);
+  });
+
+  it("fails on a Planner without 'Coming soon' in its card, accepts it with (any case), and fails on a link to the app", () => {
+    const card = (inner: string) => body(`<ul><li><h3>AI Experiment Planner</h3>${inner}</li><li><h3>Other</h3><span>Coming soon</span></li></ul>`);
+    expect(plannerProblems(card("<p>Plans experiments.</p>"))).toHaveLength(1); // another card's "Coming soon" does not count
+    expect(plannerProblems(card('<span class="badge">Coming soon</span>'))).toEqual([]);
+    expect(plannerProblems(card("<span>COMING SOON</span>"))).toEqual([]);
+    expect(plannerProblems(card("<span>coming soon</span>"))).toEqual([]);
+    expect(plannerProblems(card('<span>Coming soon</span><a href="/app">Open</a>'))).toHaveLength(1);
+    expect(plannerProblems(body('<article><a href="/app#planner"><h3>AI Experiment Planner</h3></a><span>Coming soon</span></article>'))).not.toEqual([]);
+    expect(plannerProblems(body('<article><a href="/features/">AI Experiment Planner</a><span>Coming soon</span></article>'))).toEqual([]);
+    expect(plannerProblems(body("<p>The AI   Experiment Planner is planned.</p>"))).toHaveLength(1);
+    expect(plannerProblems(body("<p>The AI Experiment Planner is coming soon.</p>"))).toEqual([]);
+    expect(plannerProblems(`<html><head><meta name="description" content="The AI Experiment Planner"></head><body><p>Coming soon</p></body></html>`)).toHaveLength(1);
+    expect(plannerProblems(body("<p>No planner here.</p>"))).toEqual([]);
+  });
+
+  it("fails on CRISPR without 'Limited' or without the two limits in its card, and accepts a complete card", () => {
+    const limits = "No CFD score and no genome-wide off-target search.";
+    const card = (inner: string) => body(`<article><h3>CRISPR</h3>${inner}</article><article><h3>Other</h3><span>Limited</span><p>${limits}</p></article>`);
+    expect(crisprProblems(card(`<span>Limited</span><p>${limits}</p>`))).toEqual([]);
+    expect(crisprProblems(card(`<p>${limits}</p>`))).toHaveLength(1);
+    expect(crisprProblems(card("<span>Limited</span>"))).toHaveLength(2);
+    expect(crisprProblems(card("<span>Limited</span><p>No CFD score.</p>"))).toHaveLength(1);
+    expect(crisprProblems(card("<span>Limited</span><p>No genome-wide off-target search.</p>"))).toHaveLength(1);
+    expect(crisprProblems(card("<span>limited</span><p>no cfd score, no genome-wide off-target search</p>"))).toHaveLength(1); // "Limited" is the label
+    expect(crisprProblems(card("<span>Limited</span>"), { limits: false })).toEqual([]);
+    expect(crisprProblems(card(`<p>${limits}</p>`), { limits: false })).toHaveLength(1);
+    expect(crisprProblems(body(`<p>CRISPR guide design is Limited: ${limits}</p>`))).toEqual([]);
+    expect(crisprProblems(body("<p>CRISPR guides.</p>"))).toHaveLength(3);
+    expect(crisprProblems(body("<p>No gene editing here.</p>"))).toEqual([]);
+  });
+
+  it("fails on local BLAST databases named without the terminal or desktop version", () => {
+    expect(localBlastProblems(body("<p>Searches local BLAST databases.</p>"))).toHaveLength(1);
+    expect(localBlastProblems(body("<p>Local BLAST+ needs a database.</p>"))).toHaveLength(1);
+    expect(localBlastProblems(body("<p>The terminal version searches local BLAST databases.</p>"))).toEqual([]);
+    expect(localBlastProblems(body("<li>BLAST: local databases in the desktop version</li>"))).toEqual([]);
+    expect(localBlastProblems(body("<p>BLAST on NCBI's servers.</p>"))).toEqual([]);
+  });
+
+  it("combines every rule", () => {
+    expect(copyRuleProblems(body("<p>intelligent</p><p>CRISPR</p><p>AI Experiment Planner</p><p>local databases</p>"), NOT_VALIDATED).length).toBeGreaterThanOrEqual(6);
+    expect(copyRuleProblems(body("<p>Plain text.</p>"), NOT_VALIDATED)).toEqual([]);
   });
 });
