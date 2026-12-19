@@ -3,7 +3,7 @@
 //   favicon-32.png        32x32    favicon.svg (rounded dark tile, transparent corners)
 //   apple-touch-icon.png  180x180  the mark on a full dark square (the system rounds the corners itself)
 //   icon-192.png, icon-512.png     the same square, for the web app manifest
-//   og-image.png          1200x630 scripts/og-image.html with the subline of src/site/content/site.ts
+//   og-image.png          1200x630 scripts/og-image.html with the slogan and the subline of src/site/content/site.ts
 // The browser comes from PW_CHANNEL (for example msedge); unset, Playwright's own Chromium is used.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,7 +18,12 @@ const read = (...parts) => readFileSync(join(WEB, ...parts), "utf-8");
 /** An SVG file as inline markup (without its comments), sized by CSS. */
 const inlineSvg = (name) => read("public", "brand", name).replace(/<!--[\s\S]*?-->\s*/g, "");
 
-/** The subline is written in site.ts; reading it from there keeps one source for the text. */
+/** The slogan's parts and the subline are written in site.ts; reading them from there keeps one source for the text. */
+function slogan() {
+  const match = /^export const SLOGAN_PARTS = \[([^\]]+)\];/m.exec(read("src", "site", "content", "site.ts"));
+  if (!match) throw new Error("SLOGAN_PARTS not found in src/site/content/site.ts");
+  return [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+}
 function subline() {
   const match = /^\s*subline:\s*"([^"]+)"/m.exec(read("src", "site", "content", "site.ts"));
   if (!match) throw new Error("subline not found in src/site/content/site.ts");
@@ -65,6 +70,15 @@ try {
   await shoot("og-image.png", 1200, 630, async (page) => {
     await page.goto(pathToFileURL(join(WEB, "scripts", "og-image.html")).href);
     await assertImagesLoaded(page, "og-image.html");
+    // One inline-block per part, so ::first-letter colors the initial of each (the same markup rule as the site's hero).
+    await page.locator("#slogan").evaluate((el, parts) => {
+      el.replaceChildren(...parts.flatMap((part, i) => {
+        const word = document.createElement("span");
+        word.className = "word";
+        word.textContent = part;
+        return i > 0 ? [document.createTextNode(" "), word] : [word];
+      }));
+    }, slogan());
     await page.locator("#subline").evaluate((el, text) => { el.textContent = text; }, subline());
   });
 } finally {

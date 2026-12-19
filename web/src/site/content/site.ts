@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { OWNER_INPUT } from "../owner-input";
 
 /** The release version, read from pyproject.toml when the site is built (one source of truth for the version). */
 export function readVersion(): string {
@@ -33,10 +32,13 @@ export interface SiteInfo {
 export const SITE_URL = "https://synapse-gen.com";
 const REPOSITORY = "https://github.com/SynapseBio19/synapse";
 
+/** The slogan's three parts; the page, the title and the Open Graph picture all derive from them (the picture reads this line). */
+export const SLOGAN_PARTS = ["Analyze.", "Trace.", "Go further."];
+
 export const SITE: SiteInfo = {
   name: "Synapse",
-  slogan: OWNER_INPUT("hero slogan"),
-  subline: "Analyze DNA, RNA and protein sequences in one transparent workflow, in your browser.",
+  slogan: SLOGAN_PARTS.join(" "),
+  subline: "Most coding sequences start with ATG. See where yours leads.",
   repository: REPOSITORY,
   licenseUrl: `${REPOSITORY}/blob/main/LICENSE`,
   version: readVersion(),

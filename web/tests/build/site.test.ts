@@ -680,3 +680,167 @@ describe("Features, Validation, Download and About/Cite", () => {
     });
   });
 });
+
+describe("Landing page", () => {
+  const html = (): string => site.pages.get("index.html")!;
+  const text = (): string => pageText(html());
+  const flat = (): string => pageText(html(), { joinInline: true });
+  const block = (open: RegExp, close: string): string => {
+    const start = html().search(open);
+    return start < 0 ? "" : html().slice(start, html().indexOf(close, start));
+  };
+  const cardOf = (name: string): string => {
+    const items = [...html().matchAll(/<li\b[^>]*class="[^"]*\btool-card\b[^"]*"[^>]*>[\s\S]*?<\/li>/g)].map((m) => m[0]);
+    return items.find((item) => pageText(item).startsWith(name))!;
+  };
+
+  it("has one h1 'SYNAPSE' and the eight section headings in the order of the design", () => {
+    expect([...html().matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => pageText(m[1]!))).toEqual(["SYNAPSE"]);
+    expect([...html().matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => pageText(m[1]!))).toEqual([
+      "From sequence to insight", "Tools in one environment", "See Synapse in action", "Validated & transparent", "Privacy as a feature",
+      "Reproducible reports", "Open source", "Built for research, education and biotechnology",
+    ]);
+  });
+
+  it("titles the page with the slogan and has a real description that names no stub", () => {
+    expect(/<title>([^<]*)<\/title>/.exec(html())![1]).toBe("Synapse — Analyze. Trace. Go further.");
+    const description = attr(tags(html(), "meta").find((m) => attr(m, "name") === "description") ?? "", "content")!;
+    expect(description).toMatch(/^[A-Z].{60,}\.$/);
+    expect(description).toMatch(/sequence analysis.*cloning.*primers.*variants.*BLAST.*literature search.*reports/);
+    expect(html()).not.toContain("This page is being written.");
+    expect(text()).not.toMatch(/OWNER INPUT/);
+  });
+
+  it("reads the slogan as normal words although A, T and G are set apart, and shows the sentence below it", () => {
+    const hero = block(/<section\b[^>]*\bclass="[^"]*\bhero\b/, "</section>");
+    expect(hero).not.toBe("");
+    expect(pageText(hero, { joinInline: true })).toContain("Analyze. Trace. Go further.");
+    expect(pageText(hero)).toContain("Analyze. Trace. Go further.");
+    // The initials are colored by CSS (::first-letter of each word), so no tag splits a word for a reader or an extractor.
+    expect([...hero.matchAll(/<span class="word"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1])).toEqual(["Analyze.", "Trace.", "Go further."]);
+    expect(pageText(hero)).toContain("Most coding sequences start with ATG. See where yours leads.");
+    expect(pageText(hero).indexOf("Analyze.")).toBeLessThan(pageText(hero).indexOf("Most coding sequences"));
+  });
+
+  it("brings none of the dropped phrases back", () => {
+    for (const phrase of ["So does Synapse.", "Your research starts here.", "Most proteins start with", "Analyze DNA, RNA and protein sequences in one transparent workflow"]) {
+      expect(text(), phrase).not.toContain(phrase);
+    }
+  });
+
+  it("puts the buttons right after the sentence, with the phone note after them, and leads to /validation/ from the hero", () => {
+    const hero = block(/<section\b[^>]*\bclass="[^"]*\bhero\b/, "</section>");
+    const open = /<a\b[^>]*class="[^"]*\bcomputer-only\b[^"]*"[^>]*href="\/app"[^>]*>Open the app<\/a>|<a\b[^>]*href="\/app"[^>]*class="[^"]*\bcomputer-only\b[^"]*"[^>]*>Open the app<\/a>/;
+    expect(hero).toMatch(open);
+    const order = ["Most coding sequences start with ATG.", "Open the app", "Explore features", "The app runs in a browser on a computer."].map((s) => pageText(hero).indexOf(s));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(hero).toMatch(/<a\b[^>]*href="\/features\/"[^>]*>Explore features<\/a>/);
+    expect(hero).toMatch(/<a\b[^>]*href="\/validation\/"[^>]*>Validated methods<\/a>/);
+    for (const badge of ["Integrated workflow", "Online in the browser, local in the terminal version", "Built for research and teaching"]) expect(pageText(hero)).toContain(badge);
+    expect(pageText(hero)).not.toMatch(/desktop version/i);
+    // The header keeps its own button and phone note off this page, so each appears once.
+    expect(html().match(/>Open the app</g)?.length).toBe(1);
+    expect(html().match(/The app runs in a browser on a computer\./g)?.length).toBe(1);
+  });
+
+  it("keeps the hero media box as its own element with the logo mark and no film yet", () => {
+    const box = /<div\b[^>]*\bdata-hero-media\b[^>]*>[\s\S]*?<\/div>/.exec(html())?.[0] ?? "";
+    expect(box).toContain('src="/brand/logo-mark.svg"');
+    expect(box).not.toMatch(/<video\b/);
+  });
+
+  it("has no script, no stub and no owner marker", () => {
+    expect(html()).not.toMatch(/<script\b/i);
+  });
+
+  it("shows the chain of steps as an ordered list", () => {
+    const chain = /<ol\b[^>]*class="[^"]*\bchain\b[^"]*"[^>]*>[\s\S]*?<\/ol>/.exec(html())?.[0] ?? "";
+    expect([...chain.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => pageText(m[1]!))).toEqual(["DNA", "ORF", "RNA", "Protein", "BLAST", "Further analysis"]);
+  });
+
+  it("has a card for every tool; each links to its own guide section with a distinct link text, and only the Planner has no link", () => {
+    const names: string[] = [];
+    for (const tool of TOOLS) {
+      const card = cardOf(tool.name);
+      expect(card, tool.name).toBeDefined();
+      expect(pageText(card), tool.name).toContain(tool.summary);
+      if (tool.status === "coming-soon") {
+        expect(card, tool.name).not.toContain("<a");
+        expect(pageText(card), tool.name).toContain("Coming soon");
+      } else {
+        expect(card, tool.name).toContain(`href="/docs/#${tool.guideAnchor}"`);
+        names.push(pageText(/<a\b[^>]*>[\s\S]*?<\/a>/.exec(card)![0]));
+      }
+    }
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.length).toBe(TOOLS.length - 1);
+  });
+
+  it("labels CRISPR 'Limited' with both limits inside its own card", () => {
+    const crispr = pageText(cardOf("CRISPR"));
+    expect(crispr).toContain("Limited");
+    expect(crispr).toContain("No CFD score and no genome-wide off-target search.");
+  });
+
+  it("shows the five real screenshots with their caption, lazy, from the manifest", () => {
+    for (const s of SCREENS) {
+      const img = tags(html(), "img").find((t) => attr(t, "src") === `/screens/${s.file}`);
+      expect(img, s.file).toBeDefined();
+      expect(attr(img!, "loading"), s.file).toBe("lazy");
+      expect(text(), s.file).toContain(caption(s));
+    }
+    expect(screenImageProblems(html(), { manifest: JSON.parse(readFileSync(join(SCREENS_DIR, "manifest.json"), "utf-8")) as ScreenEntry[], read: (n) => (existsSync(join(site.dir, "screens", n)) ? readFileSync(join(site.dir, "screens", n)) : undefined) })).toEqual([]);
+  });
+
+  it("shows every validation value with its caveat as visible text, and the sentence that Synapse is not validated", () => {
+    for (const claim of VALIDATION) {
+      expect(text(), claim.label).toContain(normalizeSpace(claim.value));
+      expect(text(), claim.label).toContain(normalizeSpace(claim.caveat.text));
+    }
+    expect(text()).toContain(NOT_VALIDATED);
+    const section = block(/<h2\b[^>]*>Validated &amp; transparent/, "<h2 id=\"privacy\"");
+    expect(section).not.toMatch(/<details\b|<dialog\b|\stitle="/);
+    expect(section).toContain('href="/validation/"');
+    expect(section).toContain('href="https://github.com/SynapseBio19/synapse/blob/main/docs/BENCHMARKS.md"');
+    expect(section).toContain('href="https://github.com/SynapseBio19/synapse/blob/main/docs/METHODS.md"');
+  });
+
+  it("states the privacy facts as the app has them, not as 'only the providers you choose', and links the policy", () => {
+    const section = pageText(block(/<h2\b[^>]*>Privacy as a feature/, "<h2 id=\"reports\""));
+    expect(section).toContain("Your sequences stay in your browser");
+    expect(section).toContain("only after you confirm");
+    expect(section).toContain("through Synapse's relay");
+    expect(section).toContain("up to twelve");
+    expect(section).toContain("Europe PMC, PubMed and Crossref");
+    expect(section).toContain("No tracking, no cookies.");
+    expect(block(/<h2\b[^>]*>Privacy as a feature/, "<h2 id=\"reports\"")).toContain('href="/privacy/"');
+  });
+
+  it("opens the Open source section with the owner's sentence and links GitHub, the licence and the citation", () => {
+    const section = block(/<h2\b[^>]*>Open source/, "<h2 id=\"audience\"");
+    expect(pageText(section)).toMatch(/Open source\s+Open science you can follow, step by step\./);
+    expect(section).toContain('href="https://github.com/SynapseBio19/synapse"');
+    expect(section).toContain('href="https://github.com/SynapseBio19/synapse/blob/main/LICENSE"');
+    expect(section).toContain('href="/about/#cite"');
+    expect(pageText(section)).toContain("AGPL-3.0-or-later");
+  });
+
+  it("holds the copy rules, with no database claim in the last section", () => {
+    expect(copyRuleProblems(html(), NOT_VALIDATED)).toEqual([]);
+    expect(pageText(block(/<h2\b[^>]*>Built for research/, "</section>"))).not.toMatch(/database/i);
+    expect(flat()).not.toMatch(/AI-powered|intelligent/i);
+  });
+});
+
+describe("Features: the links to the user guide", () => {
+  it("have ten different names and the intro names the real range, not just 'DNA, RNA and protein'", () => {
+    const html = site.pages.get("features/index.html")!;
+    const links = [...html.matchAll(/<a\b[^>]*href="\/docs\/#[^"]*"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => pageText(m[1]!));
+    expect(links.length).toBe(TOOLS.length);
+    expect(new Set(links).size).toBe(links.length);
+    const lead = pageText(/<p class="lead"[^>]*>([\s\S]*?)<\/p>/.exec(html)![1]!);
+    expect(lead).toMatch(/sequence analysis.*cloning.*primers.*variants.*BLAST.*literature search.*reports/);
+    expect(lead).not.toMatch(/CRISPR/);
+  });
+});

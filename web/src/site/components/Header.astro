@@ -6,6 +6,8 @@ interface Props {
   path: string;
 }
 const { path } = Astro.props;
+// The landing page has its own "Open the app" button and phone note in the hero, so the header leaves its own out there.
+const landing = path === "/";
 ---
 
 <header class="site-header">
@@ -27,7 +29,7 @@ const { path } = Astro.props;
         </ul>
       </nav>
     </details>
-    <a class="button computer-only" href="/app">Open the app</a>
+    {!landing && <a class="button computer-only" href="/app">Open the app</a>}
   </div>
-  <p class="phone-only phone-note">The app runs in a browser on a computer.</p>
+  {!landing && <p class="phone-only phone-note">The app runs in a browser on a computer.</p>}
 </header>

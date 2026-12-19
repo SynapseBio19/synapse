@@ -5,7 +5,7 @@ test("the landing page has the SYNAPSE heading and never touches Pyodide", async
   const urls: string[] = [];
   page.on("request", (request) => urls.push(request.url()));
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "SYNAPSE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "SYNAPSE", exact: true })).toBeVisible();
   expect(urls.filter((u) => u.toLowerCase().includes("pyodide"))).toEqual([]);
 });
 

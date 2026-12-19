@@ -1,14 +1,219 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SiteLayout from "../site/SiteLayout.astro";
-import Section from "../site/components/Section.astro";
-import { PAGE_STUB } from "../site/owner-input";
-import { SITE } from "../site/content/site";
+import ClaimTable from "../site/components/ClaimTable.astro";
+import Figure from "../site/components/Figure.astro";
+import ToolCard from "../site/components/ToolCard.astro";
+import WorkflowChain from "../site/components/WorkflowChain.astro";
+import { SITE, SLOGAN_PARTS } from "../site/content/site";
+import { SCREENS } from "../site/content/screens";
+import { TOOLS } from "../site/content/tools";
+import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation";
 ---
 
-<SiteLayout title={SITE.name} description="Synapse is open-source software for analyzing and designing DNA, RNA and protein sequences, in your browser or on your computer." path="/">
-  <Section>
-    <h1>SYNAPSE</h1>
-    <p>{PAGE_STUB}</p>
-  </Section>
+<SiteLayout
+  title={SITE.name}
+  description="Synapse is open-source software for sequence analysis, cloning, primers, variants, BLAST, literature search and reports, in your browser and in a terminal version."
+  path="/"
+>
+  <section class="section band hero" aria-labelledby="hero-title">
+    <div class="section-inner hero-inner">
+      <div class="hero-text">
+        <h1 id="hero-title">SYNAPSE</h1>
+        <p class="slogan">
+          {
+            SLOGAN_PARTS.map((part, i) => (
+              <>
+                {i > 0 && " "}
+                <span class="word">{part}</span>
+              </>
+            ))
+          }
+        </p>
+        <p class="subline">{SITE.subline}</p>
+        <div class="actions">
+          <a class="button computer-only" href="/app">Open the app</a>
+          <a class="button secondary" href="/features/">Explore features</a>
+        </div>
+        <p class="phone-only hero-phone-note">The app runs in a browser on a computer.</p>
+        <ul class="points">
+          <li>Integrated workflow</li>
+          <li><a href="/validation/">Validated methods</a></li>
+          <li>Online in the browser, local in the terminal version</li>
+          <li>Built for research and teaching</li>
+        </ul>
+      </div>
+      <!-- The media box: Task 8 replaces what is inside it with the film; the box itself stays 16:9. -->
+      <div class="hero-media" data-hero-media>
+        <img src="/brand/logo-mark.svg" alt="" width="64" height="64" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="workflow">
+    <div class="section-inner">
+      <h2 id="workflow">From sequence to insight</h2>
+      <p class="section-intro">Load a sequence, find its ORFs, transcribe and translate them, search NCBI with BLAST, and carry on from there.</p>
+      <WorkflowChain />
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="tools">
+    <div class="section-inner">
+      <h2 id="tools">Tools in one environment</h2>
+      <p class="section-intro">Every module works on the sequence you loaded; the ORF you select is the one the RNA and protein modules analyze.</p>
+      <ul class="tool-grid">
+        {TOOLS.map((tool) => <ToolCard tool={tool} />)}
+      </ul>
+      <p class="more"><a href="/features/">All features and where each one runs</a></p>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="action">
+    <div class="section-inner">
+      <h2 id="action">See Synapse in action</h2>
+      <p class="section-intro">Screenshots of the web app, taken from the built app with the plasmid pUC19 loaded.</p>
+      <ul class="shots">
+        {
+          SCREENS.map((shot) => (
+            <li>
+              <h3>{shot.title}</h3>
+              <Figure file={shot.file} />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="validated">
+    <div class="section-inner">
+      <h2 id="validated">Validated &amp; transparent</h2>
+      <p class="section-intro">
+        Synapse is compared with reference tools and curated data. Each result shows what was compared, how much of it, and the
+        most important limit.
+      </p>
+      <ClaimTable claims={VALIDATION} caption="Agreement of Synapse with reference tools and curated data" first="Comparison" second="Result" />
+      <p class="callout">{NOT_VALIDATED}</p>
+      <ul class="links">
+        <li><a href="/validation/">All comparisons and run times</a></li>
+        <li><a href={sourceUrl("docs/BENCHMARKS.md")} rel="noopener">Benchmarks on GitHub</a></li>
+        <li><a href={sourceUrl("docs/METHODS.md")} rel="noopener">Methods on GitHub</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="privacy">
+    <div class="section-inner">
+      <h2 id="privacy">Privacy as a feature</h2>
+      <p class="lead">Your sequences stay in your browser. Loading, saving and the analyses send nothing to any server.</p>
+      <p class="section-intro">Two modules contact other services, each only after you confirm in a dialog.</p>
+      <ul class="duo">
+        <li class="card">
+          <h3>BLAST</h3>
+          <p>
+            Sends the query sequence, the search settings and the query's name through Synapse's relay to NCBI. The relay stores
+            and logs no sequence.
+          </p>
+        </li>
+        <li class="card">
+          <h3>Literature search</h3>
+          <p>
+            Sends your search text directly to the providers you tick. Then Synapse looks up details of up to twelve of the found
+            articles at Europe PMC, PubMed and Crossref, even if you did not tick them.
+          </p>
+        </li>
+      </ul>
+      <p class="more">No tracking, no cookies. <a href="/privacy/">Read the privacy policy for the details.</a></p>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="reports">
+    <div class="section-inner">
+      <h2 id="reports">Reproducible reports</h2>
+      <p class="lead">Every report records the input's SHA-256 checksum, every parameter, the genetic code and the Synapse version, so the analysis can be repeated.</p>
+      <p>Every result states its method, its parameters and its limitations.</p>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="open-source">
+    <div class="section-inner">
+      <h2 id="open-source">Open source</h2>
+      <p class="lead">Open science you can follow, step by step.</p>
+      <p>Synapse is open source under the GNU AGPL-3.0-or-later license. Read the source code, run it yourself, and cite it in your work.</p>
+      <ul class="links">
+        <li><a href={SITE.repository}>Source code on GitHub</a></li>
+        <li><a href={SITE.licenseUrl}>License: AGPL-3.0-or-later</a></li>
+        <li><a href="/about/#cite">Cite Synapse</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="audience">
+    <div class="section-inner">
+      <h2 id="audience">Built for research, education and biotechnology</h2>
+      <ul class="trio">
+        <li class="card">
+          <h3>Education</h3>
+          <p>For students and teachers: every result states its method, its parameters and its limitations.</p>
+        </li>
+        <li class="card">
+          <h3>Research</h3>
+          <p>Research support with analyses you can repeat, because reports record the input checksum, the parameters and the versions.</p>
+        </li>
+        <li class="card">
+          <h3>Biotechnology</h3>
+          <p>Laboratory work: primer design, restriction and cloning analyses, variant naming and BLAST searches.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
 </SiteLayout>
+
+<style>
+  /* The logo's cyan: the top stop of the gradient in public/brand/logo-mark.svg. Only the slogan's initials use it. */
+  .hero { --logo-cyan: #06f4f4; }
+
+  .band { padding: var(--space-12) var(--space-4); border-top: 1px solid var(--line); }
+  .band h2 { margin: 0 0 var(--space-3); font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem); }
+  .band .section-intro { margin-bottom: var(--space-8); }
+  .band .lead { max-width: var(--measure); }
+  .band .lead + p { margin: var(--space-3) 0 0; color: var(--muted); }
+  .more { margin: var(--space-6) 0 0; }
+  .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); list-style: none; margin: var(--space-6) 0 0; padding: 0; }
+
+  /* Hero */
+  .hero { border-top: 0; padding-top: var(--space-12); background: radial-gradient(ellipse at 78% 30%, rgb(34 211 238 / 0.14), transparent 55%), radial-gradient(ellipse at 10% 100%, rgb(96 165 250 / 0.1), transparent 50%); }
+  .hero-inner { display: grid; gap: var(--space-8); align-items: center; grid-template-columns: minmax(0, 1fr); }
+  .hero h1 { margin: 0; font-size: clamp(2.75rem, 2rem + 4vw, 4.5rem); font-weight: 700; letter-spacing: 0.06em; line-height: 1; }
+  .slogan { margin: var(--space-4) 0 0; font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem); font-weight: 600; line-height: 1.2; }
+  /* The initials A, T and G are set apart by color alone: ::first-letter of each word, so the markup keeps every word whole. */
+  .word { display: inline-block; }
+  .word::first-letter { color: var(--logo-cyan); }
+  .subline { margin: var(--space-4) 0 0; font-size: var(--text-lg); color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+  .button.secondary { background: transparent; color: var(--text); border: 1px solid var(--cyan); }
+  .hero-phone-note { margin: var(--space-4) 0 0; color: var(--muted); }
+  .points { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); list-style: none; margin: var(--space-8) 0 0; padding: 0; }
+  .points li { padding: var(--space-1) var(--space-3); border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: var(--text-sm); }
+  .points li::before { content: ""; display: inline-block; width: 0.4rem; height: 0.4rem; margin-right: var(--space-2); border-radius: 50%; background: var(--cyan); vertical-align: 0.1em; }
+  .hero-media { aspect-ratio: 16 / 9; display: grid; grid-template-rows: minmax(0, 1fr); justify-items: center; border: 1px solid var(--line); border-radius: 0.75rem; background: radial-gradient(ellipse at 50% 45%, #0f2a45 0%, var(--panel) 55%, var(--bg) 100%); overflow: hidden; }
+  .hero-media img { height: 100%; width: auto; padding: 5% 0; box-sizing: border-box; }
+  @media (min-width: 960px) {
+    .hero-inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-12); }
+  }
+
+  /* Tools, screenshots, columns */
+  .tool-grid, .shots, .duo, .trio { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+  .shots { gap: var(--space-8); }
+  .shots h3 { margin: 0 0 var(--space-2); font-size: 1.05rem; }
+  .duo .card, .trio .card { display: flex; flex-direction: column; gap: var(--space-3); }
+  @media (min-width: 700px) {
+    .tool-grid, .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shots li:first-child { grid-column: 1 / -1; }
+  }
+  @media (min-width: 900px) {
+    .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>

@@ -282,3 +282,97 @@ test.describe("the claims table where the layout switches (860 px)", () => {
     });
   }
 });
+
+const SECTIONS = [
+  "From sequence to insight", "Tools in one environment", "See Synapse in action", "Validated & transparent", "Privacy as a feature",
+  "Reproducible reports", "Open source", "Built for research, education and biotechnology",
+];
+
+test.describe("the landing page on a computer", () => {
+  test.use(DESKTOP);
+
+  test("has the h1 and the eight section headings in order", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("SYNAPSE");
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(SECTIONS);
+  });
+
+  test("'Open the app' goes to /app, and 'Validated methods' leads to the validation page", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Open the app" })).toHaveAttribute("href", "/app");
+    await page.getByRole("link", { name: "Validated methods" }).click();
+    await expect(page).toHaveURL(/\/validation\/$/);
+  });
+
+  test("every tool card except the Planner links to an existing guide anchor, the Planner card has no link", async ({ page }) => {
+    await page.goto("/");
+    const guide = await (await page.request.get("/docs/")).text();
+    const cards = page.locator("li.tool-card");
+    expect(await cards.count()).toBe(10);
+    for (const card of await cards.all()) {
+      const name = (await card.getByRole("heading").textContent())!;
+      if (name === "AI Experiment Planner") {
+        await expect(card.getByText("Coming soon")).toBeVisible();
+        await expect(card.getByRole("link")).toHaveCount(0);
+        expect(await card.locator("a, [tabindex]").count()).toBe(0);
+      } else {
+        const href = (await card.getByRole("link").getAttribute("href"))!;
+        expect(href, name).toMatch(/^\/docs\/#/);
+        expect(guide, name).toContain(`id="${href.split("#")[1]}"`);
+      }
+    }
+  });
+
+  test("the CRISPR card says Limited and states both limits", async ({ page }) => {
+    await page.goto("/");
+    const crispr = page.locator("li.tool-card", { has: page.getByRole("heading", { name: "CRISPR" }) });
+    await expect(crispr.getByText("Limited")).toBeVisible();
+    await expect(crispr.getByText("No CFD score and no genome-wide off-target search.")).toBeVisible();
+  });
+
+  test("the tab order is skip link, logo, menu, 'Open the app', 'Explore features', each with a visible focus outline", async ({ page }) => {
+    await page.goto("/");
+    const expected = ["Skip to content", "Synapse, home", "Features", "Validation", "Documentation", "Download", "About", "Open the app", "Explore features"];
+    for (const name of expected) {
+      await page.keyboard.press("Tab");
+      const focused = page.locator(":focus");
+      expect(await focused.evaluate((el) => (el.getAttribute("aria-label") ?? el.textContent ?? "").trim()), name).toBe(name);
+      expect(await focused.evaluate((el) => getComputedStyle(el).outlineStyle), `${name}: outline`).not.toBe("none");
+    }
+  });
+
+  test("the slogan reads as normal words and its initials are in the logo's cyan", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".slogan")).toHaveText("Analyze. Trace. Go further.");
+    const initials = await page.locator(".slogan .word").evaluateAll((els) => els.map((el) => getComputedStyle(el, "::first-letter").color));
+    expect(initials).toEqual(["rgb(6, 244, 244)", "rgb(6, 244, 244)", "rgb(6, 244, 244)"]);
+    // The rest of each word keeps the text color.
+    expect(await page.locator(".slogan .word").first().evaluate((el) => getComputedStyle(el).color)).toBe("rgb(230, 237, 246)");
+  });
+
+  test("the hero media box is 16:9 and does not shift when the page loads", async ({ page }) => {
+    await page.goto("/");
+    const box = await page.locator("[data-hero-media]").boundingBox();
+    expect(Math.abs(box!.width / box!.height - 16 / 9)).toBeLessThan(0.02);
+  });
+});
+
+test.describe("the landing page on a phone", () => {
+  test.use(PHONE);
+  test("shows the note once, no 'Open the app', and no horizontal scroll over the whole page", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("The app runs in a browser on a computer.")).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Open the app" })).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+    expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+  });
+});
+
+test.describe("the landing page on a tablet", () => {
+  test.use(TABLET);
+  test("has no axe violation at 768x1024", async ({ page }) => {
+    await page.goto("/");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+});

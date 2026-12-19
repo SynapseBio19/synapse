@@ -1,0 +1,23 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The path of an analysis as an ordered list that is drawn as a chain: a numbered box per step, arrows between them on
+// wide screens. The steps are the modules of docs/USER_GUIDE.md section 6 in the order of its walk-through.
+const STEPS = ["DNA", "ORF", "RNA", "Protein", "BLAST", "Further analysis"];
+---
+
+<ol class="chain">
+  {STEPS.map((step) => <li>{step}</li>)}
+</ol>
+
+<style>
+  .chain { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chain li { counter-increment: step; position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 5.5rem; padding: var(--space-4); text-align: center; font-size: var(--text-lg); font-weight: 600; background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; }
+  .chain li::before { content: counter(step); color: var(--cyan); font-size: var(--text-sm); font-weight: 700; }
+  @media (min-width: 600px) { .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 960px) {
+    .chain { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-6); }
+    .chain li { font-size: 1.05rem; }
+    /* The arrow lives in the gap after each box; it is decoration (empty alternative text). */
+    .chain li:not(:last-child)::after { content: "→" / ""; position: absolute; right: calc(-1 * var(--space-6)); width: var(--space-6); text-align: center; color: var(--cyan); font-size: var(--text-lg); }
+  }
+</style>

@@ -6,11 +6,17 @@ import { caption, screen } from "../content/screens";
 interface Props {
   /** File name in public/screens, e.g. "orf-map.jpg". */
   file: string;
+  /** "lazy" (the default) for every screenshot below the first view; "eager" for one inside it. */
+  loading?: "lazy" | "eager";
+  /** The caption: the standard one when left out, your own text, or `null` for none. */
+  caption?: string | null;
 }
 const s = screen(Astro.props.file);
+const { loading = "lazy" } = Astro.props;
+const text = Astro.props.caption === undefined ? caption(s) : Astro.props.caption;
 ---
 
 <figure class="figure">
-  <img src={`/screens/${s.file}`} alt={s.alt} width={s.width} height={s.height} loading="lazy" decoding="async" />
-  <figcaption>{caption(s)}</figcaption>
+  <img src={`/screens/${s.file}`} alt={s.alt} width={s.width} height={s.height} loading={loading} decoding="async" />
+  {text !== null && <figcaption>{text}</figcaption>}
 </figure>

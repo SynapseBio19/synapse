@@ -17,8 +17,9 @@ import { SCREENS } from "../site/content/screens";
     <div class="page-head">
       <h1>Features</h1>
       <p class="lead">
-        Synapse analyzes DNA, RNA and protein sequences in one workflow. Each module below says where it runs, in the web app, in
-        the terminal version or both, and what is missing from the modules that are not complete.
+        Synapse covers sequence analysis, cloning, primers, variants, BLAST, literature search and reports in one workflow. Each
+        module below says where it runs, in the web app, in the terminal version or both, and what is missing from the modules
+        that are not complete.
       </p>
     </div>
 
@@ -40,7 +41,7 @@ import { SCREENS } from "../site/content/screens";
                 {tool.terminal && <Badge kind="terminal" />}
               </p>
             )}
-            <p class="tool-more"><a href={`/docs/#${tool.guideAnchor}`}>In the user guide</a></p>
+            <p class="tool-more"><a href={`/docs/#${tool.guideAnchor}`}>In the user guide<span class="visually-hidden">: {tool.name}</span></a></p>
           </li>
         ))
       }
