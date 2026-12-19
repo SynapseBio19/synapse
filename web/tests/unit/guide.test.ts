@@ -136,17 +136,37 @@ describe("docs/USER_GUIDE.md", () => {
     // BLAST sends the query's name as the FASTA header, and says so in the dialog.
     expect(flat).toContain("the query's name go to NCBI's BLAST service");
     expect(flat).toContain("sent as the FASTA header of the query");
-    expect(flat).toContain("headers can hold project or sample names");
+    expect(flat).toContain("Headers of records can hold project or sample names");
     expect(readFileSync("../analyses/_blast/ncbi.py", "utf-8")).toContain('"QUERY": f">{query.name}\\r\\n{query.sequence}"');
     expect(readFileSync("engine/synapse_bridge/modules_blast.py", "utf-8")).toContain("name=record.description or record.identifier");
-    // The relay keeps rate-limit data, with the times of its code.
-    expect(flat).toContain("the time of the last submission and of the last status request for each request ID");
-    expect(flat).toContain("request times keyed by a one-way hash of the client's address, dropped after about a minute");
-    expect(flat).toContain("final search statuses by request ID for an hour");
+    // What the query is named: a record by its description or identifier, an ORF by its own name (no record name in it).
+    expect(flat).toContain("For a whole record it is the record's description, or its identifier when it has none");
+    expect(flat).toContain("For a selected ORF it is the name of the ORF, such as ORF-001 (ORF and rank), and does not contain the record's name");
+    const query = readFileSync("../analyses/_blast/query.py", "utf-8");
+    expect(query).toContain("name=region.name,");
+    expect(query).toContain("sequence_name: str = \"Selected Sequence\"");
+    expect(query.match(/\bsequence_name\b/g)!.length).toBe(1); // the parameter is never used, so the record's name is not in the ORF's header
+    const orfContext = readFileSync("../core/orf_context.py", "utf-8");
+    expect(orfContext).toContain('return f"ORF-{int(rank):03d}"');
+    expect(orfContext).toContain("name = orf_display_name(orf)");
+    // The relay keeps rate-limit data: every key of its gate, with its lifetime.
+    expect(flat).toContain("the time of the last submission (until the next one)");
+    expect(flat).toContain("for each request ID, the time of the last status request for a minute and the final status and the times of up to three result downloads for an hour");
+    expect(flat).toContain("for each client a one-way hash of the address with its request times for a minute");
+    expect(flat).toContain("Its log line holds only the method, the path and the status code of a request");
     const gate = readFileSync("relay/src/gate.ts", "utf-8");
+    // Every put of the gate is one of the six keys listed (the client key is built as `ip:${tag}` and put as `key`).
+    const puts = [...gate.matchAll(/store\.put\(([^,]+),/g)].map((m) => m[1]!).sort();
+    expect(puts).toEqual(["\"pruned\"", "\"submission\"", "`done:${rid}`", "`result:${rid}`", "`status:${rid}`", "key", "key"].sort());
+    expect(gate).toContain("const key = `ip:${await tag(ip)}`");
     expect(gate).toContain("CLIENT_WINDOW_MS = 60_000");
+    expect(gate).toContain("STATUS_GAP_MS = 60_000");
     expect(gate).toContain("TERMINAL_TTL_MS = 3_600_000");
+    expect(gate).toContain("RESULT_FETCHES_PER_HOUR = 3");
     expect(gate).toContain("crypto.subtle.digest(\"SHA-256\"");
+    expect(readFileSync("relay/src/handler.ts", "utf-8")).toContain("log(`${request.method} ${new URL(request.url).pathname} ${response.status}`)");
+    const readme = readFileSync("relay/README.md", "utf-8");
+    for (const key of ["`submission`", "`ip:<tag>`", "`status:<RID>`", "`result:<RID>`", "`done:<RID>`"]) expect(readme, key).toContain(key);
     // The saved session and the project file hold the BLAST searches and the variant workspace's log.
     expect(flat).toContain("also the BLAST searches with their request IDs and the log of the variant workspace");
     expect(flat).toContain("including the BLAST searches with their request IDs and the variant workspace's log");

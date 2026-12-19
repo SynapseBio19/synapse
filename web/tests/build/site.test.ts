@@ -160,7 +160,11 @@ describe("the documentation page", () => {
     expect(template).not.toBe("");
     const fromGuide = ids(docs().slice(docs().indexOf('<div class="guide"')), "123456");
     // The page's own title replaces the guide's h1.
-    expect(ids(template, "123456").filter((id) => id !== "synapse-user-guide")).toEqual(fromGuide);
+    // The page also leaves out the guide's own Contents section, which the app's Help keeps in the text.
+    expect(ids(template, "123456").filter((id) => id !== "synapse-user-guide" && id !== "contents")).toEqual(fromGuide);
+    expect(ids(template, "123456")).toContain("contents");
+    expect(fromGuide).not.toContain("contents");
+    expect(docs()).not.toMatch(/<h2[^>]*>\s*(<a[^>]*>)?\s*Contents\s*(<\/a>)?\s*<\/h2>/);
   });
 
   it("gives every https link rel=noopener, and puts every table in its own labelled scroll box", () => {
@@ -175,8 +179,15 @@ describe("the documentation page", () => {
     expect(new Set(boxes).size).toBe(boxes.length);
   });
 
-  it("gives the contents list no tab stop of its own", () => {
-    expect(/<nav[^>]*aria-label="Contents of the user guide"[^>]*>/.exec(docs())?.[0]).not.toMatch(/tabindex/);
+  it("lists the contents twice, as a details element for phones and a plain list for wide screens, with no tab stop of their own", () => {
+    const navs = docs().match(/<nav[^>]*aria-label="Contents of the user guide"[^>]*>/g) ?? [];
+    expect(navs.length).toBe(2);
+    for (const nav of navs) expect(nav).not.toMatch(/tabindex/);
+    const hrefs = (html: string) => [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    const [narrow, wide] = [...docs().matchAll(/<nav[^>]*aria-label="Contents of the user guide"[\s\S]*?<\/nav>/g)].map((m) => m[0]);
+    expect(narrow).toContain("<details");
+    expect(wide).not.toContain("<details");
+    expect(hrefs(wide!)).toEqual(hrefs(narrow!));
   });
 
   it("points the 'Web app' notes at the app, and the repository links at GitHub", () => {

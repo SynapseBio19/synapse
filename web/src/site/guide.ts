@@ -68,6 +68,17 @@ function rehypeGuide() {
   };
 }
 
+/**
+ * The guide's html without its own "Contents" section (the heading, its list and the rule before the first section): the
+ * page has a contents list of its own. The app's Help keeps that section in the text and leaves it out of its navigation only.
+ */
+export function withoutContents(html: string): string {
+  const start = html.indexOf('<h2 id="contents">');
+  if (start < 0) return html;
+  const end = html.indexOf("<h2 ", start + 1);
+  return html.slice(0, start) + html.slice(end);
+}
+
 let cached: Promise<RenderedGuide> | undefined;
 
 /** The user guide as HTML, and its headings with the ids they carry in the HTML. */

@@ -230,20 +230,24 @@ dialog. Opening them, typing and cancelling the dialog send nothing.
   confirm, the query sequence, the settings of the search (program,
   database, parameters) and the query's name go to NCBI's BLAST service at
   blast.ncbi.nlm.nih.gov and are processed on NCBI's servers. The name is
-  the record's description, or its identifier when it has none, and it is
-  sent as the FASTA header of the query; headers can hold project or
-  sample names, and the dialog shows the name that will be sent. The
-  request travels through the project's relay, which forwards to that
-  address only, adds the project's tool name and, when one is set, a
-  contact address (NCBI asks both of every client), and stores and logs no
-  sequence and no request body. It does keep rate-limit data: the time of
-  the last submission and of the last status request for each request ID;
-  request times keyed by a one-way hash of the client's address, dropped
-  after about a minute; and final search statuses by request ID for an
-  hour (web/relay/README.md). Resuming a search asks “Contact NCBI for
-  request …” and sends only the request ID. The relay is needed: while
-  none is configured the module says “NCBI BLAST is not available in this
-  web app yet: no relay is configured” and sends nothing.
+  sent as the FASTA header of the query, and the dialog shows it. For a
+  whole record it is the record's description, or its identifier when it
+  has none. For a selected ORF it is the name of the ORF, such as ORF-001
+  (ORF and rank), and does not contain the record's name. Headers of
+  records can hold project or sample names. The request travels through
+  the project's relay, which forwards to that address only, adds the
+  project's tool name and, when one is set, a contact address (NCBI asks
+  both of every client), and stores and logs no sequence and no request
+  body. It keeps a few things to enforce NCBI's rate limits: the time of
+  the last submission (until the next one); for each request ID, the time
+  of the last status request for a minute and the final status and the
+  times of up to three result downloads for an hour; and for each client a
+  one-way hash of the address with its request times for a minute. Its log
+  line holds only the method, the path and the status code of a request
+  (web/relay/README.md). Resuming a search asks “Contact NCBI for request
+  …” and sends only the request ID. The relay is needed: while none is
+  configured the module says “NCBI BLAST is not available in this web app
+  yet: no relay is configured” and sends nothing.
 - **Literature.** The dialog asks “Send the query?” and names the
   providers you ticked among PubMed, Europe PMC, OpenAlex and Crossref. If
   you confirm, your browser sends the text of the search query field, the

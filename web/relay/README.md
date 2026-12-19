@@ -18,10 +18,16 @@ paths `404`, other methods `405`, a `CMD` other than `Put`/`Get` `400`, bodies o
 
 ## What the relay stores and logs
 
-- Stored: rate-limit timestamps (last submission; last status request per RID; per-client request times, keyed by a
-  short one-way hash of the address, i.e. pseudonymised, not anonymous, and dropped after a minute) and terminal statuses by RID (dropped after an hour).
+- Stored (the keys of `src/gate.ts`; entries expire when the next request after their lifetime cleans up, at most once a minute):
+  - `submission`: the time of the last submission overall; replaced by the next one, never removed.
+  - `ip:<tag>`: the times of one client's requests of the last minute; `<tag>` is the first 8 bytes of the SHA-256 of
+    the address (pseudonymised, not anonymous); removed a minute after the last request.
+  - `status:<RID>`: the time of the last status request forwarded for that request ID; removed after a minute.
+  - `result:<RID>`: the times (at most 3) of result downloads for that request ID; removed after an hour.
+  - `done:<RID>`: the final status (READY, FAILED or UNKNOWN) seen for that request ID and when; removed after an hour.
+  - `pruned`: the time of the last clean-up.
 - Never stored or logged: the sequence, any request or response body, the query string. The relay's own log hook
-  receives one line per request (method, path, status code); the Node dev server prints it, the Worker passes none, and
+  receives one line per request: method, path and status code, e.g. `POST /Blast.cgi 200` (no query string, address or body); the Node dev server prints it, the Worker passes none, and
   `wrangler.toml` turns Cloudflare's persisted logs and invocation logs off (`[observability]`). If you switch logging
   on later, keep it free of bodies and query strings. The settings follow Cloudflare's documented wrangler options;
   they were not verified by a deploy.
