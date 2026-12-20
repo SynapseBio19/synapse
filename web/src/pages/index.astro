@@ -3,10 +3,12 @@
 import SiteLayout from "../site/SiteLayout.astro";
 import ClaimTable from "../site/components/ClaimTable.astro";
 import Icon from "../site/components/Icon.astro";
+import HeroFilm from "../site/components/HeroFilm.astro";
 import Figure from "../site/components/Figure.astro";
 import ToolCard from "../site/components/ToolCard.astro";
 import WorkflowChain from "../site/components/WorkflowChain.astro";
 import { SITE, SLOGAN_PARTS } from "../site/content/site";
+import { HERO_FILM } from "../site/content/heroFilm";
 import { SCREENS } from "../site/content/screens";
 import { TOOLS } from "../site/content/tools";
 import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation";
@@ -44,9 +46,9 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
           <li>Built for research and teaching</li>
         </ul>
       </div>
-      <!-- The media box: Task 8 replaces what is inside it with the film; the box itself stays 16:9. -->
-      <div class="hero-media" data-hero-media>
-        <img src="/brand/logo-mark.svg" alt="" width="64" height="64" />
+      <!-- The media box keeps its shape (16:9, or the film's own) whatever it holds: the logo still, the poster, or the film. -->
+      <div class="hero-media" data-hero-media style={HERO_FILM ? `aspect-ratio: ${HERO_FILM.width} / ${HERO_FILM.height}` : undefined}>
+        <HeroFilm />
       </div>
     </div>
   </section>
@@ -206,7 +208,7 @@ import { NOT_VALIDATED, VALIDATION, sourceUrl } from "../site/content/validation
   .points li { padding: var(--space-1) var(--space-3); border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: var(--text-sm); }
   .points li::before { content: ""; display: inline-block; width: 0.4rem; height: 0.4rem; margin-right: var(--space-2); border-radius: 50%; background: var(--cyan); vertical-align: 0.1em; }
   .hero-media { aspect-ratio: 16 / 9; display: grid; grid-template-rows: minmax(0, 1fr); justify-items: center; border: 1px solid var(--line); border-radius: 0.75rem; background: radial-gradient(ellipse at 50% 45%, #0f2a45 0%, var(--panel) 55%, var(--bg) 100%); overflow: hidden; }
-  .hero-media img { height: 100%; width: auto; padding: 5% 0; box-sizing: border-box; }
+  .hero-media :global(img) { height: 100%; width: auto; padding: 5% 0; box-sizing: border-box; }
   @media (min-width: 960px) {
     .hero-inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-12); }
   }

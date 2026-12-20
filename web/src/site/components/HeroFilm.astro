@@ -1,0 +1,41 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The inside of the hero media box. Without a film: the logo still, nothing else (no template, no buttons, no script). With a film:
+// the still is the poster, the video waits in a <template>, and src/site/hero-film.ts plays it once the page has loaded.
+import { HERO_FILM } from "../content/heroFilm";
+
+const film = HERO_FILM;
+const LOGO = "/brand/logo-mark.svg";
+const posterIsLogo = film === null || film.poster === LOGO;
+---
+
+{
+  film === null ? (
+    <img src={LOGO} alt="" width="64" height="64" />
+  ) : (
+    <>
+      <img
+        data-hero-still
+        class:list={[posterIsLogo ? "hero-logo" : "hero-poster"]}
+        src={film.poster}
+        alt=""
+        width={posterIsLogo ? 64 : film.width}
+        height={posterIsLogo ? 64 : film.height}
+      />
+      <template data-hero-template>
+        <video muted playsinline preload="metadata" poster={film.poster} aria-label="Synapse film">
+          <source src={film.webm} type="video/webm" />
+          <source src={film.mp4} type="video/mp4" />
+        </video>
+      </template>
+      <div class="hero-controls" data-hero-controls hidden>
+        <button type="button" class="hero-button" data-hero-toggle>Pause film</button>
+        <button type="button" class="hero-button" data-hero-sound>Turn sound on</button>
+      </div>
+      <script>
+        import { startHeroFilm } from "../hero-film";
+        startHeroFilm();
+      </script>
+    </>
+  )
+}

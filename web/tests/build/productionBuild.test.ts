@@ -12,8 +12,11 @@ import { describe, expect, it } from "vitest";
 const WEB = fileURLToPath(new URL("../../", import.meta.url));
 const MAP_VALUE = "http://127.0.0.1:1/marker-for-the-build-test";
 // `__engine`, `__session` and `__network` are the page's test hooks (App.svelte).
-const MARKERS = ["PUBLIC_SYNAPSE_TEST_ENDPOINTS", "PUBLIC_SYNAPSE_TEST_BUILD", "__open_request", "_probe_args", "__engine", "__session", "__network", MAP_VALUE];
+const MARKERS = ["PUBLIC_SYNAPSE_TEST_ENDPOINTS", "PUBLIC_SYNAPSE_TEST_BUILD", "__open_request", "_probe_args", "__engine", "__session", "__network", "PUBLIC_SYNAPSE_TEST_HERO_FILM", MAP_VALUE];
 const HOOKS = ["__engine", "__session", "__network"];
+// The hero film module (and its `data-hero-state` attribute) is part of every build: Astro emits the script of the HeroFilm component even
+// while no page renders it, and it is not test-only. The test film is switched on by PUBLIC_SYNAPSE_TEST_HERO_FILM, read only in the page's
+// markup step, so that name must not appear in any script; tests/build/site.test.ts checks that no production page loads the module.
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -31,6 +34,7 @@ function buildScripts(testBuild: boolean): string {
     for (const name of Object.keys(env)) if (name.startsWith("PUBLIC_SYNAPSE_TEST")) delete env[name];
     if (testBuild) {
       env.PUBLIC_SYNAPSE_TEST_BUILD = "1";
+      env.PUBLIC_SYNAPSE_TEST_HERO_FILM = "1";
       env.PUBLIC_SYNAPSE_TEST_ENDPOINTS = JSON.stringify({ "https://api.openalex.org/works": MAP_VALUE });
     }
     const build = spawnSync(process.execPath, ["node_modules/astro/bin/astro.mjs", "build", "--outDir", out], {
@@ -50,6 +54,7 @@ describe("builds", () => {
     const text = buildScripts(true);
     expect(text).toContain("__open_request");
     expect(text).toContain("_probe_args");
+    expect(text).toContain("data-hero-state");
     expect(text).toContain(MAP_VALUE);
     for (const hook of HOOKS) expect(text, hook).toContain(hook);
   }, 300_000);

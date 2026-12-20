@@ -11,6 +11,7 @@ import { SCREENS, caption } from "../../src/site/content/screens";
 import { TERMINAL_ONLY, TOOLS } from "../../src/site/content/tools";
 import { OWNER_INPUT_PATTERN, PAGE_STUB } from "../../src/site/owner-input";
 import { loadCitation } from "../../src/site/content/citation";
+import { HERO_FILM } from "../../src/site/content/heroFilm";
 import {
   attr, bannedWordProblems, britishSpellingProblems, copyRuleProblems, crisprProblems, externalCssLoads, externalLoads, jpegSize, linkProblems, localBlastProblems,
   manifestProblems, normalizeSpace, pageText, plannerProblems, screenImageProblems, stylesheetPaths, tags, type ScreenEntry, type ScreensEnv,
@@ -886,5 +887,35 @@ describe("Features: the links to the user guide", () => {
     const lead = pageText(/<p class="lead"[^>]*>([\s\S]*?)<\/p>/.exec(html)![1]!);
     expect(lead).toMatch(/sequence analysis.*cloning.*primers.*variants.*BLAST.*literature search.*reports/);
     expect(lead).not.toMatch(/CRISPR/);
+  });
+});
+
+describe("Landing page: the hero film slot in the production build", () => {
+  const html = () => site.pages.get("index.html")!;
+  const media = () => /<div\b[^>]*\bdata-hero-media\b[^>]*>([\s\S]*?)<\/div>/.exec(html())![1]!;
+
+  it("has no film yet: HERO_FILM is null", () => {
+    expect(HERO_FILM).toBeNull();
+  });
+
+  it("shows only the logo still in the media box: no video, no template, no buttons", () => {
+    expect(html()).not.toMatch(/<video\b|<template\b|data-hero-controls|data-hero-toggle|data-hero-sound|data-hero-state/);
+    expect(media().trim()).toMatch(/^<img src="\/brand\/logo-mark\.svg" alt="" width="64" height="64"[^>]*\/?>$/);
+  });
+
+  it("carries no script on the landing page and no reference to a media file, and publishes no media folder or test film", () => {
+    expect(html()).not.toMatch(/<script\b/i);
+    expect(html()).not.toMatch(/\/media\/|hero-?film|hero\.webm|hero\.mp4|test-film/i);
+    for (const [path, page] of site.pages) expect(page, `${path}: hero film script`).not.toMatch(/HeroFilm|hero-film/);
+    expect(existsSync(join(site.dir, "media"))).toBe(false);
+    expect(existsSync(join(site.dir, "test-film.webm"))).toBe(false);
+  });
+
+  it("keeps the film's size budget when a film is set: both files at most 8 MB, the poster at most 300 kB", () => {
+    if (HERO_FILM === null) return;
+    const size = (url: string) => statSync(join(site.dir, url)).size;
+    expect(size(HERO_FILM.webm)).toBeLessThanOrEqual(8 * 1024 * 1024);
+    expect(size(HERO_FILM.mp4)).toBeLessThanOrEqual(8 * 1024 * 1024);
+    expect(size(HERO_FILM.poster)).toBeLessThanOrEqual(300 * 1024);
   });
 });

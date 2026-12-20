@@ -27,6 +27,8 @@ export default defineConfig({
     // spec starts with startRelay) is honoured only when PUBLIC_SYNAPSE_TEST_BUILD is set; a production build ignores both.
     env: {
       PUBLIC_SYNAPSE_TEST_BUILD: "1",
+      // The hero film slot is switched on in the test build (honoured only together with PUBLIC_SYNAPSE_TEST_BUILD); hero.spec.ts serves the media.
+      PUBLIC_SYNAPSE_TEST_HERO_FILM: "1",
       PUBLIC_SYNAPSE_TEST_ENDPOINTS: JSON.stringify(standinEndpoints(undefined, undefined, `http://127.0.0.1:${RELAY_PORT}`)),
     },
     // Never reuse a running server: one on port 4321 may be a production build or a stale test build, which would
