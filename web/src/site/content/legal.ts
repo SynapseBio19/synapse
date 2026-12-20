@@ -60,8 +60,8 @@ export const RECENT_LIMIT_WORD = "five";
 export const SESSION_FIELDS = ["records", "selected_record", "selected_orf_key", "params", "declared", "variant_set", "blast_jobs"] as const;
 /** The analyses whose settings the session keeps in `params` (the engine bridge writes these four). */
 export const SETTINGS_MODULES = ["overview", "orfs", "rna", "motif"] as const;
-/** The fields of a saved BLAST search that the page names (program, database, request ID, query name, settings). */
-export const BLAST_JOB_FIELDS = ["rid", "program", "database", "query_name", "parameters"] as const;
+/** All fields of a saved BLAST search (BlastJob in projectFile.ts); the page names each in plain words. */
+export const BLAST_JOB_FIELDS = ["rid", "program", "database", "query_name", "query_sha256", "submitted_at", "rtoe", "state", "next_check_at", "message", "parameters", "source"] as const;
 
 export interface RelayRow {
   /** The key of the relay's store (web/relay/src/gate.ts). */
@@ -181,7 +181,7 @@ export const PRIVACY: LegalPage = {
       blocks: [
         fact(["The app runs in your browser. The page and the app load their own files, including the analysis engine, from this website. Loading, saving and the analyses send none of your data to any server, and the operator receives none of the data below."]),
         fact([
-          `Synapse saves your session in your browser's own storage (IndexedDB) as you work, in two stores. The session store holds your sequences (file names and sequence text), the selected record and ORF, the settings of some analyses (overview profile, ORF search, RNA profile and motif search), the sequence types you declared, the log of the variant workspace, and the BLAST searches with their request IDs, program, database, settings and query name. The recent-projects store holds the names of the last ${RECENT_LIMIT_WORD} projects you opened and when you opened them.`,
+          `Synapse saves your session in your browser's own storage (IndexedDB) as you work, in two stores. The session store holds your sequences (file names and sequence text), the selected record and ORF, the settings of some analyses (overview profile, ORF search, RNA profile and motif search), the sequence types you declared, the log of the variant workspace, and the BLAST searches. A saved BLAST search holds its request ID, program, database, settings and query name, a SHA-256 fingerprint of the query, the time it was submitted, NCBI's estimated waiting time, the time of the next status check, the state of the search with its last message, and which record or ORF it came from. The recent-projects store holds the names of the last ${RECENT_LIMIT_WORD} projects you opened and when you opened them.`,
         ]),
         fact([
           `Both stay until you choose “${CLEAR_LABEL}” on the loading page, which deletes the session and the recent projects, or until you clear the site's data in your browser.`,

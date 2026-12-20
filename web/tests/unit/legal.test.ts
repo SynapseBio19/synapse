@@ -206,8 +206,9 @@ describe("the privacy policy against the code", () => {
     expect(keys(project, "export interface SessionState {", 2)).toEqual([...SESSION_FIELDS]);
     expect(keys(project, "  session: {", 4)).toEqual(SESSION_FIELDS.filter((f) => f !== "records"));
     const blastJob = keys(project, "export interface BlastJob {", 2);
-    for (const field of BLAST_JOB_FIELDS) expect(blastJob, field).toContain(field);
-    expect(blastJob.length).toBe(BLAST_JOB_FIELDS.length + 7); // the other seven fields hold times and states, no query text
+    expect(blastJob).toEqual([...BLAST_JOB_FIELDS]); // every field of a saved search is named on the page
+    const flatText = flat(pageText(PRIVACY));
+    for (const part of ["request ID, program, database, settings and query name", "a SHA-256 fingerprint of the query", "the time it was submitted", "NCBI's estimated waiting time", "the time of the next status check", "the state of the search with its last message", "which record or ORF it came from"]) expect(flatText, part).toContain(part);
     // The settings kept in `params` are those four modules and no other.
     const written = readdirSync("engine/synapse_bridge").filter((n) => n.endsWith(".py"))
       .flatMap((n) => [...file(`engine/synapse_bridge/${n}`).matchAll(/session\.params\["(\w+)"\] =/g)].map((m) => m[1]!));
