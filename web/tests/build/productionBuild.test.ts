@@ -26,7 +26,7 @@ function files(dir: string): string[] {
 }
 
 /** Builds the site into a temp directory and returns the text of its scripts. */
-function buildScripts(testBuild: boolean): string {
+function buildScripts(testBuild: boolean): { text: string; landing: string } {
   const out = mkdtempSync(join(tmpdir(), "synapse-build-"));
   try {
     // vitest sets NODE_ENV=test, which would make the build a development build (`import.meta.env.DEV`).
@@ -43,7 +43,7 @@ function buildScripts(testBuild: boolean): string {
     expect(build.status, `${build.stdout}${build.stderr}`).toBe(0);
     const scripts = files(out).filter((path) => /\.(js|mjs)$/.test(path));
     expect(scripts.length).toBeGreaterThan(0);
-    return scripts.map((path) => readFileSync(path, "utf-8")).join("\n");
+    return { text: scripts.map((path) => readFileSync(path, "utf-8")).join("\n"), landing: readFileSync(join(out, "index.html"), "utf-8") };
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -51,16 +51,19 @@ function buildScripts(testBuild: boolean): string {
 
 describe("builds", () => {
   it("a test build carries the probe and the test map (positive control)", () => {
-    const text = buildScripts(true);
+    const { text, landing } = buildScripts(true);
+    // The film slot of the landing page exists only in a test build (HERO_FILM is null in production).
+    expect(landing).toContain("<template data-hero-template");
+    expect(landing).toContain("data-hero-controls");
     expect(text).toContain("__open_request");
     expect(text).toContain("_probe_args");
-    expect(text).toContain("data-hero-state");
     expect(text).toContain(MAP_VALUE);
     for (const hook of HOOKS) expect(text, hook).toContain(hook);
   }, 300_000);
 
   it("a production build contains no test-endpoint map handling and no open-request probe", () => {
-    const text = buildScripts(false);
+    const { text, landing } = buildScripts(false);
+    expect(landing).not.toMatch(/<template\b|<video\b|data-hero-controls/);
     for (const marker of MARKERS) expect(text.includes(marker), marker).toBe(false);
   }, 300_000);
 });

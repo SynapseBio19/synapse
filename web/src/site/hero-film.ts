@@ -15,6 +15,10 @@ export interface FilmEnv {
 
 type State = "skipped" | "loading" | "playing" | "paused" | "ended" | "failed";
 
+function isAbort(error: unknown): boolean {
+  return (error as { name?: string } | null)?.name === "AbortError";
+}
+
 export function initHeroFilm(root: HTMLElement, env: FilmEnv): void {
   const setState = (state: State) => root.setAttribute("data-hero-state", state);
   if (env.reducedMotion || !env.computer) {
@@ -36,6 +40,7 @@ export function initHeroFilm(root: HTMLElement, env: FilmEnv): void {
 
     const sync = () => {
       if (failed) return;
+      controls.hidden = false;
       const state: State = video.ended ? "ended" : video.paused ? "paused" : "playing";
       toggle.textContent = state === "ended" ? "Replay film" : state === "paused" ? "Play film" : "Pause film";
       sound.textContent = video.muted ? "Turn sound on" : "Turn sound off";
@@ -44,6 +49,11 @@ export function initHeroFilm(root: HTMLElement, env: FilmEnv): void {
     const fail = () => {
       if (failed) return;
       failed = true;
+      // The focused button is about to vanish: keep the focus on the page's media box instead of letting it fall to <body>.
+      if (controls.contains(document.activeElement)) {
+        root.tabIndex = -1;
+        root.focus();
+      }
       video.remove();
       controls.hidden = true;
       setState("failed");
@@ -65,9 +75,10 @@ export function initHeroFilm(root: HTMLElement, env: FilmEnv): void {
       if (video.ended) {
         const last = video.currentTime;
         video.currentTime = 0;
-        void video.play().catch(() => {
-          // Replay was refused: put the last frame back, so the picture and the buttons agree again.
-          video.currentTime = last;
+        void video.play().catch((error: unknown) => {
+          // Replay was refused: put the last frame back, so the picture and the buttons agree again. An AbortError is the visitor's
+          // own quick second click (Pause): the film stays where it is.
+          if (!isAbort(error)) video.currentTime = last;
           sync();
         });
       } else if (video.paused) {
@@ -75,6 +86,8 @@ export function initHeroFilm(root: HTMLElement, env: FilmEnv): void {
       } else {
         video.pause();
       }
+      // The label follows at once (play() and pause() change `paused` immediately), so a second quick click does what it says.
+      sync();
     });
     sound.addEventListener("click", () => {
       video.muted = !video.muted;
@@ -87,7 +100,8 @@ export function initHeroFilm(root: HTMLElement, env: FilmEnv): void {
     else root.prepend(video);
     // An AbortError means the visitor paused while the film was still starting: that is no failure.
     void video.play().catch((error: unknown) => {
-      if ((error as { name?: string } | null)?.name !== "AbortError") fail();
+      if (isAbort(error)) sync();
+      else fail();
     });
   });
 }

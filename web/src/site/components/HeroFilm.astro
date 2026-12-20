@@ -16,7 +16,7 @@ const posterIsLogo = film === null || film.poster === LOGO;
     <>
       <img
         data-hero-still
-        class:list={[posterIsLogo ? "hero-logo" : "hero-poster"]}
+        class={posterIsLogo ? undefined : "hero-poster"}
         src={film.poster}
         alt=""
         width={posterIsLogo ? 64 : film.width}

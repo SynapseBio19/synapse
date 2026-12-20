@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // `npm run test:build`: the whole public site, built once for production and checked page by page.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -909,6 +909,20 @@ describe("Landing page: the hero film slot in the production build", () => {
     for (const [path, page] of site.pages) expect(page, `${path}: hero film script`).not.toMatch(/HeroFilm|hero-film/);
     expect(existsSync(join(site.dir, "media"))).toBe(false);
     expect(existsSync(join(site.dir, "test-film.webm"))).toBe(false);
+  });
+
+  it("leaves exactly one script unused in _astro, the HeroFilm module, and that one carries no test marker, media path or fixture name", () => {
+    const dir = join(site.dir, "_astro");
+    const scripts = readdirSync(dir).filter((name) => /\.m?js$/.test(name));
+    const text = new Map(scripts.map((name) => [name, readFileSync(join(dir, name), "utf-8")]));
+    // Reachable = named by an HTML page (the app page included) or, transitively, by a reachable script (imports, workers).
+    const pagesText = [...site.pages.values()].join("\n");
+    const reached = new Set(scripts.filter((name) => pagesText.includes(name)));
+    for (const name of reached) for (const other of scripts) if (!reached.has(other) && text.get(name)!.includes(other)) reached.add(other);
+    const unused = scripts.filter((name) => !reached.has(name));
+    expect(unused.map((name) => name.replace(/\.[\w-]+\.js$/, ""))).toEqual(["HeroFilm.astro_astro_type_script_index_0_lang"]);
+    const module = text.get(unused[0]!)!;
+    expect(module).not.toMatch(/PUBLIC_SYNAPSE_TEST|\/media\/|test-film|hero\.webm|hero\.mp4/);
   });
 
   it("keeps the film's size budget when a film is set: both files at most 8 MB, the poster at most 300 kB", () => {

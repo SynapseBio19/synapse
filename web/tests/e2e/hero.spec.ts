@@ -65,17 +65,24 @@ test.describe("with a film on a computer", () => {
   });
 
   test("Pause stops the film, Play continues it, Replay starts it again from the beginning", async ({ page }) => {
+    // Start the film slowly, so that it cannot end before the click on a slow machine; speed it up after the pause.
+    await page.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) { if (this.currentTime === 0) this.playbackRate = 0.1; return play.call(this); };
+    });
     await serveFilm(page);
     await page.goto("/");
     await state(page, "playing");
     await page.getByRole("button", { name: "Pause film" }).click();
     await state(page, "paused");
-    expect(await video(page).evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    expect(await video(page).evaluate((v: HTMLVideoElement) => v.paused && !v.ended)).toBe(true);
+    await video(page).evaluate((v: HTMLVideoElement) => { v.playbackRate = 4; });
     await page.getByRole("button", { name: "Play film" }).click();
     await state(page, "ended");
     await page.getByRole("button", { name: "Replay film" }).click();
     await state(page, "playing");
     expect(await video(page).evaluate((v: HTMLVideoElement) => v.ended)).toBe(false);
+    await video(page).evaluate((v: HTMLVideoElement) => { v.playbackRate = 4; });
     await state(page, "ended");
   });
 

@@ -23,8 +23,15 @@ const MARKUP = `
 
 let loadCallbacks: (() => void)[];
 let playImpl: () => Promise<void>;
-const play = vi.fn(function (this: HTMLMediaElement) { return playImpl(); });
-const pause = vi.fn();
+/** Like a browser: play() clears paused (and, from the start, ended) at once; pause() sets paused at once. */
+function setMedia(v: HTMLMediaElement, state: { paused?: boolean; ended?: boolean }): void {
+  for (const [key, value] of Object.entries(state)) if (Object.getOwnPropertyDescriptor(v, key)) (v as unknown as Record<string, boolean>)[key] = value;
+}
+const play = vi.fn(function (this: HTMLMediaElement) {
+  setMedia(this, { paused: false });
+  return playImpl();
+});
+const pause = vi.fn(function (this: HTMLMediaElement) { setMedia(this, { paused: true }); });
 
 function env(over: Partial<FilmEnv> = {}): FilmEnv {
   return { reducedMotion: false, computer: true, load: (cb) => { loadCallbacks.push(cb); }, ...over };
@@ -35,11 +42,12 @@ function toggle(): HTMLButtonElement { return root().querySelector("[data-hero-t
 function sound(): HTMLButtonElement { return root().querySelector("[data-hero-sound]")!; }
 function controls(): HTMLElement { return root().querySelector("[data-hero-controls]")!; }
 
-/** Give the video its own writable media state, as a browser would have. */
+/** Give the video its own media state, as a browser would have: `ended` follows the position (the test film is about 2 s long). */
 function fake(v: HTMLVideoElement, state: { paused: boolean; ended: boolean; currentTime: number }): void {
-  for (const key of ["paused", "ended", "currentTime"] as const) {
-    Object.defineProperty(v, key, { configurable: true, writable: true, value: state[key] });
-  }
+  let time = state.currentTime;
+  Object.defineProperty(v, "currentTime", { configurable: true, get: () => time, set: (value: number) => { time = value; } });
+  Object.defineProperty(v, "ended", { configurable: true, get: () => time >= 1.9 });
+  Object.defineProperty(v, "paused", { configurable: true, writable: true, value: state.paused });
 }
 /** Start the film the way a browser does: `playing` after play(). */
 async function start(): Promise<HTMLVideoElement> {
@@ -53,7 +61,6 @@ async function start(): Promise<HTMLVideoElement> {
 function finish(v: HTMLVideoElement): void {
   (v as unknown as { currentTime: number }).currentTime = 1.98;
   (v as unknown as { paused: boolean }).paused = true;
-  (v as unknown as { ended: boolean }).ended = true;
   v.dispatchEvent(new Event("pause"));
   v.dispatchEvent(new Event("ended"));
 }
@@ -65,7 +72,7 @@ beforeEach(() => {
   play.mockClear();
   pause.mockClear();
   HTMLMediaElement.prototype.play = play as unknown as typeof HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.pause = pause;
+  HTMLMediaElement.prototype.pause = pause as unknown as typeof HTMLMediaElement.prototype.pause;
 });
 afterEach(() => { document.body.innerHTML = ""; });
 
@@ -140,12 +147,10 @@ describe("on a computer", () => {
     const v = await start();
     toggle().click();
     expect(pause).toHaveBeenCalledTimes(1);
-    (v as unknown as { paused: boolean }).paused = true;
     v.dispatchEvent(new Event("pause"));
     expect(toggle().textContent).toBe("Play film");
     toggle().click();
     expect(play).toHaveBeenCalledTimes(2);
-    (v as unknown as { paused: boolean }).paused = false;
     v.dispatchEvent(new Event("playing"));
     expect(toggle().textContent).toBe("Pause film");
   });
@@ -243,5 +248,99 @@ describe("which film the page gets", () => {
     const film = heroFilmFrom({ PUBLIC_SYNAPSE_TEST_BUILD: "1", PUBLIC_SYNAPSE_TEST_HERO_FILM: "1" });
     expect(film).toEqual(TEST_HERO_FILM);
     expect(film).toMatchObject({ webm: "/media/hero.webm", mp4: "/media/hero.mp4", width: 1920, height: 1080 });
+  });
+});
+
+describe("quick clicks and the buttons' honesty", () => {
+  it("names the button at once after Replay, so a second quick click pauses near the start and the film ends up paused with 'Play film'", async () => {
+    initHeroFilm(root(), env());
+    const v = await start();
+    finish(v);
+    const rejects: ((e: Error) => void)[] = [];
+    playImpl = () => new Promise<void>((_, reject) => { rejects.push(reject); });
+    toggle().click(); // Replay
+    expect(toggle().textContent).toBe("Pause film");
+    toggle().click(); // the second click does what the label said
+    expect(pause).toHaveBeenCalledTimes(1);
+    rejects[0]!(new DOMException("interrupted by pause()", "AbortError"));
+    await new Promise((r) => setTimeout(r, 0));
+    v.dispatchEvent(new Event("pause"));
+    expect(v.currentTime).toBe(0);
+    expect(toggle().textContent).toBe("Play film");
+    expect(controls().hidden).toBe(false);
+    expect(video()).toBe(v);
+  });
+
+  it("Play, then a quick Pause, ends paused near where it was", async () => {
+    initHeroFilm(root(), env());
+    const v = await start();
+    toggle().click();
+    v.dispatchEvent(new Event("pause"));
+    (v as unknown as { currentTime: number }).currentTime = 0.7;
+    toggle().click(); // Play
+    expect(toggle().textContent).toBe("Pause film");
+    toggle().click(); // quick Pause
+    v.dispatchEvent(new Event("pause"));
+    expect(toggle().textContent).toBe("Play film");
+    expect(v.currentTime).toBe(0.7);
+  });
+
+  it("restores the last frame when Replay is really refused (not an AbortError)", async () => {
+    initHeroFilm(root(), env());
+    const v = await start();
+    finish(v);
+    playImpl = () => Promise.reject(new DOMException("blocked", "NotAllowedError"));
+    toggle().click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(v.currentTime).toBeCloseTo(1.98);
+    expect(toggle().textContent).toBe("Replay film");
+  });
+
+  it("shows the controls and the label 'Play film' when the start ends in an AbortError", async () => {
+    playImpl = () => Promise.reject(new DOMException("interrupted", "AbortError"));
+    initHeroFilm(root(), env());
+    loadCallbacks[0]!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(video()).not.toBeNull();
+    expect(controls().hidden).toBe(false);
+    expect(toggle().textContent).toBe("Play film");
+  });
+
+  it("keeps the state true when 'Play film' is refused", async () => {
+    initHeroFilm(root(), env());
+    const v = await start();
+    toggle().click();
+    v.dispatchEvent(new Event("pause"));
+    playImpl = () => Promise.reject(new DOMException("blocked", "NotAllowedError"));
+    toggle().click();
+    await new Promise((r) => setTimeout(r, 0));
+    (v as unknown as { paused: boolean }).paused = true;
+    v.dispatchEvent(new Event("pause"));
+    expect(video()).toBe(v);
+    expect(toggle().textContent).toBe("Play film");
+    expect(controls().hidden).toBe(false);
+  });
+
+  it("restores the still when the film fails after it ended, and moves the focus out of the vanishing buttons", async () => {
+    initHeroFilm(root(), env());
+    const v = await start();
+    finish(v);
+    toggle().focus();
+    expect(document.activeElement).toBe(toggle());
+    v.dispatchEvent(new Event("error"));
+    expect(video()).toBeNull();
+    expect(controls().hidden).toBe(true);
+    expect(root().querySelector("[data-hero-still]")).not.toBeNull();
+    expect(document.activeElement).toBe(root());
+  });
+
+  it("leaves the focus alone when it was not in the controls", async () => {
+    initHeroFilm(root(), env());
+    const v = await start();
+    const other = document.createElement("button");
+    document.body.append(other);
+    other.focus();
+    v.dispatchEvent(new Event("error"));
+    expect(document.activeElement).toBe(other);
   });
 });
