@@ -1,0 +1,62 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// One legal page from its typed content (src/site/content/legal.ts): heading, intro, numbered-free sections.
+import Section from "./Section.astro";
+import { LEGAL_LINKS, type LegalPage, type Para } from "../content/legal";
+
+interface Props { page: LegalPage }
+const { page } = Astro.props;
+const parts = (para: Para) => para.map((part) => (typeof part === "string" ? { text: part } : { text: LEGAL_LINKS[part.link].label, href: LEGAL_LINKS[part.link].url }));
+---
+
+<Section>
+  <div class="page-head">
+    <h1>{page.title}</h1>
+    {page.subtitle && <p class="subtitle">{page.subtitle}</p>}
+    <p class="lead">{parts(page.intro).map((part) => part.text)}</p>
+  </div>
+
+  {page.sections.map((section) => (
+    <section class="legal-section" aria-labelledby={section.id}>
+      <h2 id={section.id}>{section.heading}</h2>
+      {section.blocks.map((block) => {
+        if (block.kind === "p") {
+          return <p>{parts(block.text).map((part) => (part.href ? <a href={part.href} rel="noopener">{part.text}</a> : part.text))}</p>;
+        }
+        if (block.kind === "ul") {
+          return <ul>{block.items.map((item) => <li>{parts(item).map((part) => (part.href ? <a href={part.href} rel="noopener">{part.text}</a> : part.text))}</li>)}</ul>;
+        }
+        if (block.kind === "quote") return <blockquote>{block.text}</blockquote>;
+        return (
+          <dl class={block.items.some((item) => item.note) ? "facts stored" : "facts"}>
+            {block.items.map((item) => (
+              <div>
+                <dt>{item.term}</dt>
+                <dd>
+                  {parts(item.def).map((part) => (part.href ? <a href={part.href} rel="noopener">{part.text}</a> : part.text))}
+                  {item.note && <span class="kept">{item.note}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        );
+      })}
+    </section>
+  ))}
+</Section>
+
+<style>
+  .subtitle { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--text-lg); }
+  .legal-section { margin-top: var(--space-12); }
+  .legal-section h2 { margin-top: 0; }
+  .legal-section p, .legal-section ul, .legal-section blockquote { max-width: var(--measure); }
+  .legal-section ul { padding-left: 1.25rem; margin: 0 0 var(--space-4); }
+  .legal-section li + li { margin-top: var(--space-2); }
+  blockquote { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border-left: 3px solid var(--cyan); background: var(--panel); border-radius: 0 0.5rem 0.5rem 0; }
+  .facts { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); margin: var(--space-4) 0; max-width: var(--measure); }
+  .facts > div { background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; padding: var(--space-4) var(--space-6); }
+  .facts dt { color: var(--muted); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.05em; }
+  .facts dd { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+  .stored dt { color: var(--text); font-size: 1rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+  .kept { display: block; margin-top: var(--space-2); color: var(--muted); font-size: var(--text-sm); }
+</style>

@@ -1,13 +1,10 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SiteLayout from "../site/SiteLayout.astro";
-import Section from "../site/components/Section.astro";
-import { PAGE_STUB } from "../site/owner-input";
+import LegalDocument from "../site/components/LegalDocument.astro";
+import { PRIVACY } from "../site/content/legal";
 ---
 
-<SiteLayout title="Privacy" description="Privacy of Synapse, open-source software for sequence analysis, cloning, primers, variants, BLAST, literature search and reports." path="/privacy/">
-  <Section>
-    <h1>Privacy</h1>
-    <p>{PAGE_STUB}</p>
-  </Section>
+<SiteLayout title="Privacy policy" description="Which data reach which service when you use the Synapse website, the browser app, BLAST searches through the relay and the literature search, and your rights." path="/privacy/">
+  <LegalDocument page={PRIVACY} />
 </SiteLayout>

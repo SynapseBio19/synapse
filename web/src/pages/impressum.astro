@@ -1,13 +1,10 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SiteLayout from "../site/SiteLayout.astro";
-import Section from "../site/components/Section.astro";
-import { PAGE_STUB } from "../site/owner-input";
+import LegalDocument from "../site/components/LegalDocument.astro";
+import { IMPRESSUM } from "../site/content/legal";
 ---
 
-<SiteLayout title="Impressum" description="Impressum of Synapse, open-source software for sequence analysis, cloning, primers, variants, BLAST, literature search and reports." path="/impressum/">
-  <Section>
-    <h1>Impressum</h1>
-    <p>{PAGE_STUB}</p>
-  </Section>
+<SiteLayout title="Impressum" description="Impressum of Synapse: who operates this website about the open-source software Synapse and its browser version." path="/impressum/">
+  <LegalDocument page={IMPRESSUM} />
 </SiteLayout>
