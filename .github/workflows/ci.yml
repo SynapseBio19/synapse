@@ -150,4 +150,6 @@ jobs:
       - run: npm run test:relay
       - run: npm run test:build
       - run: npm run test:e2e
+      # Lighthouse on a production build of the content pages (web/lighthouserc.json); results stay on the runner.
+      - run: npm run test:lighthouse
       - run: npm run test:identity

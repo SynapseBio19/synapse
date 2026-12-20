@@ -1,0 +1,102 @@
+# Publishing the website (deployment)
+
+This page is for the project owner. It needs no programming. Nothing here happens by itself: the
+publishing workflow stays asleep until you do steps 1 to 3 below.
+
+## What the workflow does
+
+When a change reaches the `main` branch of the repository `synapse` and the automatic tests (the
+workflow "CI") pass, the workflow `Deploy site` can build the website and copy it into the repository
+`SynapseBio19/synapse-website`. That repository is what GitHub Pages shows at **synapse-gen.com**.
+
+- It **replaces** all files of `synapse-website` with the new build. Only two things are kept: the file
+  `CNAME` (it tells GitHub Pages that the address is synapse-gen.com; it is never changed or removed) and
+  the repository's history. It adds an empty file `.nojekyll`, which GitHub Pages needs.
+- It never copies source code (`.ts`, `.svelte`, `.astro`, `.map` files) to `synapse-website`. The
+  only Python files that are published are the 17 files of the browser engine in
+  `app/engine/synapse_bridge/`, which the app needs at run time.
+- It publishes only the newest state of `main`. If an old test run is repeated, it does nothing.
+- It never runs for a pull request from someone else's copy (fork) of the repository.
+
+## One-time setup (you do this, nobody else)
+
+### 1. Create the access token (a key that may write to `synapse-website` only)
+
+1. Sign in to GitHub with the account that owns `synapse-website`.
+2. Click your picture (top right), then **Settings**, then at the bottom left **Developer settings**.
+3. Click **Personal access tokens**, then **Fine-grained tokens**, then **Generate new token**.
+4. Name: `synapse-site-deploy`. **Expiration:** choose a date (for example 90 days). A token without an
+   end date is not safe. Write the date in your calendar: after it, publishing stops until you repeat this step.
+5. **Repository access:** choose **Only select repositories**, then pick **synapse-website** and nothing else.
+6. **Permissions:** open **Repository permissions**, find **Contents**, and set it to **Read and write**.
+   Leave everything else on "No access".
+7. Click **Generate token**. GitHub shows the token once. Keep this page open for the next step.
+
+**The token is a password.** Only you create it. It belongs to one repository only and it has an
+expiry date. Never paste it into a chat (not even with an assistant), an e-mail, or a file in the project.
+If it ever appears somewhere by mistake, delete it at once (same page, **Delete**) and make a new one.
+
+### 2. Save the token as a secret in the repository `synapse`
+
+1. Open the repository `synapse` on GitHub, then **Settings**.
+2. Left side: **Secrets and variables**, then **Actions**.
+3. On the tab **Secrets** click **New repository secret**.
+4. Name: `SITE_DEPLOY_TOKEN` (exactly this). Secret: paste the token. Click **Add secret**.
+   You should now see `SITE_DEPLOY_TOKEN` in the list. GitHub never shows its value again.
+
+### 3. Switch publishing on
+
+1. Same place (**Secrets and variables**, then **Actions**), open the tab **Variables**.
+2. Click **New repository variable**. Name: `SITE_DEPLOY_ENABLED`, Value: `true`. Click **Add variable**.
+
+### 4. Later: the BLAST relay address
+
+When the BLAST relay exists, add a second variable on the same tab: Name `BLAST_RELAY_URL`, Value: the
+address of the relay. Without it the site is built without a relay address, and the BLAST tool of the
+app cannot send searches to NCBI. Publishing still works.
+
+## What you should see
+
+- **Actions** tab of `synapse`: after a green "CI" run on `main`, a run called "Deploy site" with two
+  steps ("Build the production site" and "Replace the files of synapse-website"), both green.
+- In `synapse-website`: a new commit "Deploy synapse `abc1234`" by `github-actions[bot]`. A minute or two
+  later the change is live at synapse-gen.com.
+- If nothing changed since the last deploy, the second step says "The published site is already up to date"
+  and no commit is made.
+- Without step 3, the run shows "Skipped". That is correct, not an error.
+
+## What happens while something is still unfinished
+
+Before anything is copied, the workflow runs a check. It **refuses** to publish (the run turns red and
+`synapse-website` is not touched) while the build still contains:
+
+- a placeholder for your own data (the text `[OWNER INPUT: ...]`, for example in the Impressum or the
+  privacy policy), or
+- a page that says "This page is being written.", or
+- a test marker (a build made for testing), or
+- no start page or no `404.html`.
+
+The red run lists each problem and the page it is on. Fix the text, push again, and the next run goes through.
+You can run the same check on your own computer: in the folder `web`, run `npm run build`, then `npm run deploy:check`.
+
+## How to stop publishing
+
+Open **Settings**, **Secrets and variables**, **Actions**, **Variables**, and change `SITE_DEPLOY_ENABLED`
+to anything other than `true` (for example `false`), or delete it. The next runs are skipped. To stop for
+good, also delete the secret `SITE_DEPLOY_TOKEN` and the token on the GitHub token page.
+
+## How to go back to the previous version
+
+1. Open the repository `synapse-website` and its list of commits.
+2. Find the commit "Deploy synapse ..." that broke the site and open it.
+3. Click **...** (top right) and **Revert**, then create the pull request or commit. GitHub Pages shows
+   the old version again after a minute or two. `CNAME` is not affected.
+4. Switch publishing off (see above) until the problem in `synapse` is fixed. Otherwise the next run
+   publishes the broken state again.
+
+## Tests and checks in the repository
+
+- `web/tests/unit/stageSite.test.ts` and `web/tests/unit/deployWorkflow.test.ts` check the copy script, the
+  release check and the safety rules of the workflow file.
+- `npm run test:lighthouse` (in `web`) checks speed, accessibility, best practice and search-engine basics of
+  every content page with Lighthouse. Results stay on the computer that ran them.

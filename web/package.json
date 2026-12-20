@@ -19,13 +19,17 @@
     "test:identity": "node engine/identity/run.mjs",
     "check": "astro check",
     "screens": "playwright test --config playwright.screens.config.ts",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "test:lighthouse": "node scripts/lighthouse.mjs",
+    "deploy:stage": "node scripts/deploy/stage-site.mjs",
+    "deploy:check": "node scripts/deploy/check-release-ready.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/markdown-remark": "7.3.10",
     "@astrojs/svelte": "^9.1.6",
     "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.18.0",
     "@playwright/test": "1.65",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/svelte": "^5.4.2",

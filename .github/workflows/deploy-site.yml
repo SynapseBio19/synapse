@@ -1,0 +1,150 @@
+# Publishes the built Synapse website to the repository SynapseBio19/synapse-website (GitHub Pages, domain synapse-gen.com).
+#
+# Nothing happens until the owner switches it on: the repository variable SITE_DEPLOY_ENABLED must be exactly "true"
+# and the secret SITE_DEPLOY_TOKEN must exist (steps in docs/DEPLOYMENT.md). Without them every run ends before any step.
+#
+# Safety, in short:
+#  - It starts only after the workflow "CI" has finished successfully for a push to main of THIS repository. The branch filter of
+#    workflow_run looks at the branch NAME only, so a pull request from a fork whose branch is called "main" would match it
+#    and would run with this repository's secrets. The conditions below therefore also require the event "push" and the same repository.
+#  - Two jobs. "build" has no access to the token; it builds the site and hands it over as an artifact. Only "deploy" names
+#    SITE_DEPLOY_TOKEN, and it installs no npm package (the scripts it runs use Node's own modules).
+#  - Only the current head of main is published: a repeated run of an older CI run ends with a notice.
+#  - Text from events is never put into a script; it goes through env: variables.
+
+name: Deploy site
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two deploys never run at the same time, and a running one is never cancelled halfway.
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+env:
+  ASTRO_TELEMETRY_DISABLED: 1
+
+jobs:
+  build:
+    name: Build the production site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: >-
+      vars.SITE_DEPLOY_ENABLED == 'true' && (
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push'
+        && github.event.workflow_run.head_branch == 'main'
+        && github.event.workflow_run.head_repository.full_name == github.repository)
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    outputs:
+      proceed: ${{ steps.head.outputs.proceed }}
+      sha: ${{ steps.head.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Is this the current head of main?
+        id: head
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CI_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          head_sha="$(git rev-parse HEAD)"
+          echo "sha=$head_sha" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_run" ] && [ "$CI_RUN_SHA" != "$head_sha" ]; then
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The CI run checked ${CI_RUN_SHA:0:7}, but main is now at ${head_sha:0:7}. Nothing is deployed from an older commit."
+          else
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.head.outputs.proceed == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - if: steps.head.outputs.proceed == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - if: steps.head.outputs.proceed == 'true'
+        working-directory: web
+        run: npm ci
+      - name: Build (production; no test variables)
+        if: steps.head.outputs.proceed == 'true'
+        working-directory: web
+        env:
+          PUBLIC_BLAST_RELAY_URL: ${{ vars.BLAST_RELAY_URL }}
+        run: npm run build
+      - name: Release-ready check
+        if: steps.head.outputs.proceed == 'true'
+        working-directory: web
+        run: npm run deploy:check
+      - name: Hand the site over
+        if: steps.head.outputs.proceed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: web/dist
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  deploy:
+    name: Replace the files of synapse-website
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: >-
+      needs.build.outputs.proceed == 'true' && vars.SITE_DEPLOY_ENABLED == 'true' && (
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push'
+        && github.event.workflow_run.head_branch == 'main'
+        && github.event.workflow_run.head_repository.full_name == github.repository)
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    steps:
+      # The two scripts come from the checked-out commit (the one the site was built from); no npm package is installed.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
+          path: source
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: built
+      - name: Release-ready check of the handed-over files
+        run: node source/web/scripts/deploy/check-release-ready.mjs built
+      - name: Check out synapse-website
+        uses: actions/checkout@v7
+        with:
+          repository: SynapseBio19/synapse-website
+          token: ${{ secrets.SITE_DEPLOY_TOKEN }}
+          path: site
+      - name: Stage (keeps CNAME, writes .nojekyll)
+        run: node source/web/scripts/deploy/stage-site.mjs --dist built --site site
+      - name: Commit and push if something changed
+        env:
+          SOURCE_SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          cd site
+          git add --all
+          if git diff --cached --quiet; then
+            echo "The published site is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "Deploy synapse ${SOURCE_SHA:0:7}"
+          git push

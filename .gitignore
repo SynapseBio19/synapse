@@ -33,3 +33,5 @@ web/public/app/examples/
 web/test-results/
 web/playwright-report/
 web/.astro/
+/web/.lighthouse/
+/web/.lighthouseci/
