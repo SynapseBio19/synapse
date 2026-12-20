@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  BLAST_HOST, CLEAR_LABEL, IMPRESSUM, LEGAL_LINKS, LEGAL_VERSION_DATE, LITERATURE_PROVIDER_NAMES, LOOKUP_LIMIT, LOOKUP_LIMIT_WORD, NO_COOKIES_SENTENCE,
+  APP_STORES, BLAST_HOST, BLAST_JOB_FIELDS, CLEAR_LABEL, RECENT_LIMIT, RECENT_LIMIT_WORD, SESSION_FIELDS, SETTINGS_MODULES, IMPRESSUM, LEGAL_LINKS, LEGAL_VERSION_DATE, LITERATURE_PROVIDER_NAMES, LOOKUP_LIMIT, LOOKUP_LIMIT_WORD, NO_COOKIES_SENTENCE,
   OWNER, OWNER_MARKERS, PRIVACY, RELAY_NEVER_STORED, RELAY_STORED, type Block, type LegalPage, type Para,
 } from "../../src/site/content/legal";
 import { PROVIDERS } from "../../src/app/modules/literature/literatureFormat";
@@ -70,7 +70,8 @@ describe("the privacy policy against the code", () => {
     expect([...LITERATURE_PROVIDER_NAMES]).toEqual(PROVIDERS.map((p) => p.label));
     const text = pageText(PRIVACY);
     for (const name of PROVIDERS.map((p) => p.label)) expect(text, name).toContain(name);
-    for (const name of ["Europe PMC", "PubMed", "Crossref"]) expect(flat(text), name).toContain(`at Europe PMC, PubMed and Crossref, even if you did not tick them`);
+    expect(flat(text)).toContain("at Europe PMC, PubMed and Crossref, even if you did not tick them");
+    expect(file("../analyses/_literature/enrichment.py")).toContain("https://api.crossref.org/works/{doi}");
   });
 
   it("states the twelve-article lookup as the code has it", () => {
@@ -92,7 +93,7 @@ describe("the privacy policy against the code", () => {
     const readme = flat(file("relay/README.md"));
     expect(readme).toContain("## What the relay stores and logs");
     expect(readme).toContain(RELAY_NEVER_STORED);
-    expect(readme).toContain("pseudonymised, not anonymous");
+    expect(readme).toContain("pseudonymised, not anonymous"); // the README's own spelling; the page says "pseudonymized"
     for (const row of RELAY_STORED) expect(readme, row.key).toContain(`\`${row.key}\``);
     expect(pageText(PRIVACY)).toContain(RELAY_NEVER_STORED);
   });
@@ -148,33 +149,85 @@ describe("the privacy policy against the code", () => {
     expect(project).toContain("blast_jobs?: BlastJob[]");
   });
 
-  it("is true that neither the app nor the content pages use cookies or other browser storage", () => {
+  it("is true that neither the app nor the content pages use cookies, caches, a service worker or any browser storage other than the one IndexedDB file", () => {
     const hits: string[] = [];
     const walk = (dir: string): void => {
       for (const name of readdirSync(dir)) {
         const path = join(dir, name);
         if (statSync(path).isDirectory()) walk(path);
-        else if (/\.(ts|svelte|astro|mjs)$/.test(name) && !path.endsWith("legal.ts") && /\b(localStorage|sessionStorage|document\.cookie|navigator\.sendBeacon)\b/.test(file(path))) hits.push(path);
+        else if (/\.(ts|svelte|astro|mjs)$/.test(name) && !path.endsWith("legal.ts") && !path.replaceAll("\\", "/").endsWith("src/app/persistence/db.ts") && /\b(localStorage|sessionStorage|document\.cookie|sendBeacon|serviceWorker|caches\.(?:open|match|keys)|openDatabase)\b|indexedDB/.test(file(path))) hits.push(path);
       }
     };
     walk("src");
     expect(hits).toEqual([]);
   });
 
-  it("says no cookies in the landing page's own words, and keeps the dialogs' facts the guide states", () => {
+  it("says no cookies in the landing page's own words, and states the BLAST and literature facts as the code has them", () => {
     expect(file("src/pages/index.astro")).toContain(NO_COOKIES_SENTENCE);
     const text = flat(pageText(PRIVACY));
     for (const part of [
       "the query sequence;", "the query's name, sent as the FASTA header of the query", "such as ORF-001, and does not contain the record's name",
       "Resuming a search later sends only its request ID", "If no relay is configured, the BLAST module says so and sends nothing",
-      "No relay is involved", "the number of results per source, the date range and the open-access choice", "even if you did not tick them",
+      "No relay is involved", "the number of results per source, the date range and the open-access choice",
       "Every provider that is contacted sees your IP address",
     ]) expect(text, part).toContain(part);
-    const guide = flat(file("../docs/USER_GUIDE.md"));
-    expect(guide).toContain("sent as the FASTA header of the query");
-    expect(guide).toContain("For a selected ORF it is the name of the ORF, such as ORF-001");
-    expect(guide).toContain("Resuming a search asks");
-    expect(guide).toContain("no relay is configured");
+    // The query's name, as in the code.
+    expect(file("../analyses/_blast/ncbi.py")).toContain('"QUERY": f">{query.name}\\r\\n{query.sequence}"');
+    expect(file("engine/synapse_bridge/modules_blast.py")).toContain("name=record.description or record.identifier");
+    expect(file("../analyses/_blast/query.py")).toContain("name=region.name,");
+    expect(file("../core/orf_context.py")).toContain('return f"ORF-{int(rank):03d}"');
+    // Resuming sends the request ID only, and without a relay nothing is sent: the engine's own texts.
+    expect(file("../analyses/_blast/info.py")).toContain('RESUME_QUESTION = "Contact NCBI for request {rid}?"');
+    expect(file("engine/synapse_bridge/modules_blast.py")).toContain('NO_RELAY = "NCBI BLAST is not available in this web app yet: no relay is configured."');
+    // No relay in the literature path.
+    for (const path of ["engine/synapse_bridge/modules_literature.py", "src/app/state/literature.svelte.ts", ...readdirSync("src/app/modules/literature").map((n) => `src/app/modules/literature/${n}`)]) {
+      expect(file(path), path).not.toMatch(/relay/i);
+    }
+    // Only the visitor's data is meant by "send nothing": the page and the app load their own files from this site.
+    expect(text).toContain("send none of your data to any server");
+    expect(text).toContain("load their own files, including the analysis engine, from this website");
+  });
+
+  it("names everything the browser stores, and a new store or saved field makes this fail", () => {
+    const db = file("src/app/persistence/db.ts");
+    const stores = [...db.matchAll(/createObjectStore\((\w+)/g)].map((m) => m[1]!);
+    const names = stores.map((id) => new RegExp(`const ${id} = "([^"]+)"`).exec(db)![1]!);
+    expect(names.sort()).toEqual([...APP_STORES].sort());
+    expect(db).toContain(`const RECENT_LIMIT = ${RECENT_LIMIT};`);
+    expect(RECENT_LIMIT_WORD).toBe("five");
+    expect(db).toContain("store.put({ name, openedAt: Date.now() })"); // the project's name and the time it was opened
+    const keys = (source: string, header: string, indent: number): string[] => {
+      const start = source.indexOf(header);
+      expect(start, header).toBeGreaterThanOrEqual(0);
+      const end = source.indexOf("\n" + " ".repeat(indent - 2) + "}", start);
+      return [...source.slice(start, end).matchAll(new RegExp(`^ {${indent}}(\\w+)\\??:`, "gm"))].map((m) => m[1]!);
+    };
+    const project = file("src/app/persistence/projectFile.ts");
+    expect(keys(project, "export interface SessionState {", 2)).toEqual([...SESSION_FIELDS]);
+    expect(keys(project, "  session: {", 4)).toEqual(SESSION_FIELDS.filter((f) => f !== "records"));
+    const blastJob = keys(project, "export interface BlastJob {", 2);
+    for (const field of BLAST_JOB_FIELDS) expect(blastJob, field).toContain(field);
+    expect(blastJob.length).toBe(BLAST_JOB_FIELDS.length + 7); // the other seven fields hold times and states, no query text
+    // The settings kept in `params` are those four modules and no other.
+    const written = readdirSync("engine/synapse_bridge").filter((n) => n.endsWith(".py"))
+      .flatMap((n) => [...file(`engine/synapse_bridge/${n}`).matchAll(/session\.params\["(\w+)"\] =/g)].map((m) => m[1]!));
+    expect(new Set(written)).toEqual(new Set(SETTINGS_MODULES));
+    expect(project).toContain("input_sha256: string;");
+    expect(file("src/app/components/StartPage.svelte")).toContain("This deletes the session saved in this browser: your sequences, the selection and the recent projects.");
+    const text = flat(pageText(PRIVACY));
+    expect(text).toContain(`the names of the last ${RECENT_LIMIT_WORD} projects you opened and when you opened them`);
+    expect(text).toContain(`“${CLEAR_LABEL}” on the loading page, which deletes the session and the recent projects`);
+  });
+
+  it("is true that the literature search is not saved: not in the session, the settings or the project file", () => {
+    expect(SESSION_FIELDS.join()).not.toMatch(/literature/i);
+    expect(SETTINGS_MODULES.join()).not.toMatch(/literature/i);
+    // Only an analysis run adds to the results whose metadata a project file lists; literature has its own state in the page.
+    expect(file("src/app/state/session.svelte.ts").match(/this\.results = \{ \.\.\.this\.results, \[module\]: view \}/g)?.length).toBe(1);
+    for (const path of ["src/app/state/literature.svelte.ts", ...readdirSync("src/app/modules/literature").map((n) => `src/app/modules/literature/${n}`)]) {
+      expect(file(path), path).not.toMatch(/persistence|indexedDB|saveSession|buildProjectFile/);
+    }
+    expect(flat(pageText(PRIVACY))).toContain("The text of a literature search, its date range and its results are kept only in the open page; they are not part of the saved session or the project file.");
   });
 
   it("states what GDPR Art. 13 asks, in short: controller, purposes, legal basis, recipients, transfers, storage, rights, complaint", () => {
@@ -200,5 +253,19 @@ describe("the Impressum", () => {
     const text = pageText(IMPRESSUM);
     expect(text).toContain("Information about the open-source software Synapse and a browser version of it.");
     expect(text).not.toMatch(/liabilit|§|\bECG\b|MedienG|\bTMG\b/i);
+    expect(text).toContain("The operator is responsible for the content of this website.");
+    expect(text).not.toMatch(/written by the operator/);
+    expect(text).toContain("The Validation page names, next to each result, the document in the software's source repository that it comes from.");
+  });
+});
+
+describe("wording", () => {
+  it("is American in our own sentences (the README's quoted sentence stays as it is) and states the relay's log settings as configuration", () => {
+    const text = flat(pageText(PRIVACY)).replace(RELAY_NEVER_STORED, "");
+    expect(text).not.toMatch(/pseudonymis|cancell|organis|licence|behaviour/i);
+    expect(text).toContain("pseudonymized, not anonymous");
+    expect(text).toContain("canceling the dialog");
+    expect(text).toContain("The relay is configured to switch off Cloudflare's persisted logs and invocation logs.");
+    expect(text).toContain("What you send by e-mail is used to answer it.");
   });
 });

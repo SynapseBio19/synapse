@@ -2,6 +2,7 @@
 // The Impressum and the privacy policy as built: structure, links, footer, markers.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildSiteOnce, cleanupSite, type BuiltSite } from "./buildSite";
+import { BROWSER_MEASUREMENT, GENOME_SCALE, VALIDATION, sourceUrl } from "../../src/site/content/validation";
 import { LEGAL_LINKS, OWNER_MARKERS } from "../../src/site/content/legal";
 import { OWNER_INPUT_PATTERN, PAGE_STUB } from "../../src/site/owner-input";
 import { pageText, tags, attr } from "./siteChecks";
@@ -62,6 +63,15 @@ describe("the legal pages", () => {
       const text = pageText(page(path));
       expect(text, path).not.toMatch(/\bcurrently\b|\bat the moment\b|\bnot yet deployed\b|\bwe never\b/i);
     }
-    expect(pageText(page("privacy/index.html"))).toContain("pseudonymised, not anonymous");
+    expect(pageText(page("privacy/index.html"))).toContain("pseudonymized, not anonymous");
+  });
+
+  it("can say that the Validation page names the source of each result: every row has a source link into the repository", () => {
+    const html = page("validation/index.html");
+    const claims = [...VALIDATION, ...GENOME_SCALE, ...BROWSER_MEASUREMENT];
+    const cells = [...html.matchAll(/<td[^>]*class="claim-source"[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]!);
+    expect(cells.length).toBe(claims.length);
+    for (const [i, claim] of claims.entries()) expect(cells[i], claim.label).toContain(`href="${sourceUrl(claim.source)}"`);
+    expect(pageText(page("impressum/index.html"))).toContain("The Validation page names, next to each result, the document in the software's source repository that it comes from.");
   });
 });

@@ -53,6 +53,16 @@ export const BLAST_HOST = "blast.ncbi.nlm.nih.gov";
 /** A sentence of web/relay/README.md, "What the relay stores and logs" (a test finds it there). */
 export const RELAY_NEVER_STORED = "Never stored or logged: the sequence, any request or response body, the query string.";
 
+/** The object stores of the app's IndexedDB database (db.ts), the number of recent projects it keeps, and what the session holds (projectFile.ts). Tests compare all of it with the code. */
+export const APP_STORES = ["session", "recent"] as const;
+export const RECENT_LIMIT = 5;
+export const RECENT_LIMIT_WORD = "five";
+export const SESSION_FIELDS = ["records", "selected_record", "selected_orf_key", "params", "declared", "variant_set", "blast_jobs"] as const;
+/** The analyses whose settings the session keeps in `params` (the engine bridge writes these four). */
+export const SETTINGS_MODULES = ["overview", "orfs", "rna", "motif"] as const;
+/** The fields of a saved BLAST search that the page names (program, database, request ID, query name, settings). */
+export const BLAST_JOB_FIELDS = ["rid", "program", "database", "query_name", "parameters"] as const;
+
 export interface RelayRow {
   /** The key of the relay's store (web/relay/src/gate.ts). */
   key: "submission" | "ip:<tag>" | "status:<RID>" | "result:<RID>" | "done:<RID>" | "pruned";
@@ -66,7 +76,7 @@ export interface RelayRow {
 /** What the relay keeps, in plain words, with its lifetime (gate.ts: SUBMISSION_GAP_MS aside, CLIENT_WINDOW_MS, STATUS_GAP_MS, TERMINAL_TTL_MS). */
 export const RELAY_STORED: RelayRow[] = [
   { key: "submission", term: "Time of the last submission", holds: "The time of the most recent BLAST submission from any visitor, to keep NCBI's limit of one submission per 10 seconds.", seconds: null, kept: "Until the next submission replaces it." },
-  { key: "ip:<tag>", term: "Your recent requests", holds: "A one-way hash of your IP address (the first 8 bytes of its SHA-256 value) with the times of your requests, to keep a limit of 30 requests per minute for each client. This is pseudonymised, not anonymous.", seconds: 60, kept: "About a minute after your last request." },
+  { key: "ip:<tag>", term: "Your recent requests", holds: "A one-way hash of your IP address (the first 8 bytes of its SHA-256 value) with the times of your requests, to keep a limit of 30 requests per minute for each client. This is pseudonymized, not anonymous.", seconds: 60, kept: "About a minute after your last request." },
   { key: "status:<RID>", term: "Status check of a search", holds: "For a request ID, the time of the last status check that was passed on to NCBI, to keep NCBI's limit of one status check per minute and request ID.", seconds: 60, kept: "About a minute." },
   { key: "result:<RID>", term: "Result downloads of a search", holds: "For a request ID, the times of up to three result downloads, to keep the limit of three per hour.", seconds: 3600, kept: "Up to an hour." },
   { key: "done:<RID>", term: "Final status of a search", holds: "For a request ID, its final status (READY, FAILED or UNKNOWN) and when it was seen, so that repeated checks are answered without contacting NCBI.", seconds: 3600, kept: "Up to an hour." },
@@ -104,7 +114,7 @@ export const IMPRESSUM: LegalPage = {
       heading: "Source of the content",
       blocks: [
         GUIDE_FACT(
-          "The texts of this website are written by the operator. Every number on the Validation page links to the document in the software's source repository that it comes from. Synapse is published under the GNU Affero General Public License, version 3 or later; the source code is in the repository linked in the footer of every page.",
+          "The operator is responsible for the content of this website. The Validation page names, next to each result, the document in the software's source repository that it comes from. Synapse is published under the GNU Affero General Public License, version 3 or later; the source code is in the repository linked in the footer of every page.",
         ),
       ],
     },
@@ -126,7 +136,7 @@ export const PRIVACY: LegalPage = {
         {
           kind: "ul",
           items: [
-            ["Your sequences, results and settings stay in your browser. Loading, saving and the analyses send nothing to any server."],
+            ["Your sequences, results and settings stay in your browser. Loading, saving and the analyses send none of your data to any server."],
             [NO_COOKIES_SENTENCE + " The content pages load nothing from other servers."],
             ["Like any web server, the hosting service sees your IP address when you visit."],
             ["Two modules contact other services, each only after you confirm in a dialog: BLAST (through Synapse's relay to NCBI) and the literature search (directly to the providers you tick)."],
@@ -169,18 +179,22 @@ export const PRIVACY: LegalPage = {
       id: "app",
       heading: "The browser app",
       blocks: [
-        fact(["The app runs in your browser. Its engine and files come from this website. Loading, saving and the analyses send nothing to any server, and the operator receives none of the data below."]),
+        fact(["The app runs in your browser. The page and the app load their own files, including the analysis engine, from this website. Loading, saving and the analyses send none of your data to any server, and the operator receives none of the data below."]),
         fact([
-          `Synapse saves your session in your browser's own storage (IndexedDB) as you work: your sequences, the selection, the BLAST searches with their request IDs and the log of the variant workspace. It stays until you choose “${CLEAR_LABEL}” on the loading page (or clear the site's data in your browser).`,
+          `Synapse saves your session in your browser's own storage (IndexedDB) as you work, in two stores. The session store holds your sequences (file names and sequence text), the selected record and ORF, the settings of some analyses (overview profile, ORF search, RNA profile and motif search), the sequence types you declared, the log of the variant workspace, and the BLAST searches with their request IDs, program, database, settings and query name. The recent-projects store holds the names of the last ${RECENT_LIMIT_WORD} projects you opened and when you opened them.`,
         ]),
-        fact(["“Save project” downloads a project file to your computer. You decide where it goes; it holds the same content, including the BLAST searches with their request IDs and the variant workspace's log."]),
+        fact([
+          `Both stay until you choose “${CLEAR_LABEL}” on the loading page, which deletes the session and the recent projects, or until you clear the site's data in your browser.`,
+        ]),
+        fact(["The text of a literature search, its date range and its results are kept only in the open page; they are not part of the saved session or the project file."]),
+        fact(["“Save project” downloads a project file to your computer. You decide where it goes. It holds the saved session described above, and also a list of the analyses run in the session with their settings and a SHA-256 fingerprint of their input."]),
       ],
     },
     {
       id: "blast",
       heading: "BLAST searches",
       blocks: [
-        fact(["A BLAST search is sent only after you confirm in a dialog. Opening the module, typing and cancelling the dialog send nothing. If you confirm, these go to NCBI's BLAST service at " + BLAST_HOST + ":"]),
+        fact(["A BLAST search is sent only after you confirm in a dialog. Opening the module, typing and canceling the dialog send nothing. If you confirm, these go to NCBI's BLAST service at " + BLAST_HOST + ":"]),
         {
           kind: "ul",
           items: [
@@ -214,7 +228,7 @@ export const PRIVACY: LegalPage = {
         fact(["To apply the limit for each client, the relay reads your IP address while it handles your request and keeps only the one-way hash described above."]),
         fact(["What the relay does not keep, in the words of its documentation:"]),
         { kind: "quote", text: RELAY_NEVER_STORED },
-        fact(["The relay's own log receives one line per request with the method, the path and the status code, for example POST /Blast.cgi 200. The relay's settings switch off Cloudflare's persisted logs and invocation logs."]),
+        fact(["The relay's own log receives one line per request with the method, the path and the status code, for example POST /Blast.cgi 200. The relay is configured to switch off Cloudflare's persisted logs and invocation logs."]),
       ],
     },
     {
@@ -228,7 +242,7 @@ export const PRIVACY: LegalPage = {
           `Then Synapse looks up missing details of up to ${LOOKUP_LIMIT_WORD} of the found articles at Europe PMC, PubMed and Crossref, even if you did not tick them, and the dialog says so. These lookups carry the article's PMID or DOI and no query text and no sequence.`,
         ]),
         fact(["Every provider that is contacted sees your IP address, as with any web request. Their policies: ", { link: "ncbi" }, " (PubMed), ", { link: "europePmc" }, ", ", { link: "openAlex" }, " and ", { link: "crossref" }, "."]),
-        fact(["Purpose: running the search you asked for. Legal basis: the search is made at your request after your confirmation. Synapse stores none of this."]),
+        fact(["Purpose: running the search you asked for. Legal basis: the search is made at your request after your confirmation. The operator receives none of it, and the app does not save it (see above)."]),
       ],
     },
     {
@@ -242,7 +256,7 @@ export const PRIVACY: LegalPage = {
       id: "rights",
       heading: "Your rights",
       blocks: [
-        fact(["Under the GDPR you have the right of access, rectification, erasure and restriction of processing of your personal data, and the right to object to processing that rests on legitimate interests. To use a right, write to the contact e-mail above: ", OWNER.email, "."]),
+        fact(["Under the GDPR you have the right of access, rectification, erasure and restriction of processing of your personal data, and the right to object to processing that rests on legitimate interests. To use a right, write to the contact e-mail above: ", OWNER.email, ". What you send by e-mail is used to answer it."]),
         fact(["You can complain to a supervisory authority. In Austria this is the ", { link: "dsb" }, "."]),
       ],
     },
