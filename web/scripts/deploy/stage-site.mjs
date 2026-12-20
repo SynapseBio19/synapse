@@ -5,6 +5,10 @@
 //   node stage-site.mjs --dist <built site> --site <checkout of synapse-website>
 //
 // Everything is checked first; `site` is changed only when every check has passed. Nothing here talks to git or the network.
+//
+// LIMIT: once the replacement has begun (old files deleted, new ones renamed in), a failure leaves the folder half replaced; there
+// is no way back. That is why this script must run on a FRESH checkout that is thrown away on failure (the deploy job does), never
+// on a working copy that holds anything else.
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,8 +53,8 @@ function problemsOfDist(entries) {
     const parts = rel.split("/");
     const lower = rel.toLowerCase();
     if (stat.isSymbolicLink()) problems.push(`${rel}: symbolic link (links are never followed or copied)`);
-    else if (parts.includes(".git")) problems.push(`${rel}: dist must not contain a .git folder`);
-    else if (rel === "CNAME") problems.push("CNAME: dist must not contain a CNAME (the one in synapse-website is kept)");
+    else if (parts.some((part) => part.toLowerCase() === ".git")) problems.push(`${rel}: dist must not contain a .git folder`);
+    else if (rel.toLowerCase() === "cname") problems.push(`${rel}: dist must not contain a CNAME (the one in synapse-website is kept)`);
     else if (parts.includes("node_modules")) problems.push(`${rel}: node_modules path`);
     else if (stat.isFile()) {
       const extension = SOURCE_EXTENSIONS.find((ext) => lower.endsWith(ext));
@@ -65,6 +69,20 @@ function problemsOfDist(entries) {
     }
   }
   return problems;
+}
+
+/** Differences between a folder and its copy by relative path and size (not just the count): one line per difference. */
+export function copyDifferences(source, copy) {
+  const sizes = (dir) => new Map(listDist(dir).filter((e) => e.stat.isFile()).map((e) => [e.rel, e.stat.size]));
+  const want = sizes(source);
+  const have = sizes(copy);
+  const found = [];
+  for (const [rel, size] of want) {
+    if (!have.has(rel)) found.push(`${rel}: missing in the copy`);
+    else if (have.get(rel) !== size) found.push(`${rel}: size ${have.get(rel)} in the copy, ${size} in the source`);
+  }
+  for (const rel of have.keys()) if (!want.has(rel)) found.push(`${rel}: extra file in the copy`);
+  return found;
 }
 
 /**
@@ -96,8 +114,8 @@ export function stageSite({ dist, site, cname = DEFAULT_CNAME }) {
   const staging = mkdtempSync(join(dirname(realSite), `${basename(realSite)}.stage-`));
   try {
     cpSync(realDist, staging, { recursive: true, dereference: false, verbatimSymlinks: true });
-    const staged = listDist(staging).filter((e) => e.stat.isFile());
-    if (staged.length !== files.length) throw new Error(`staging copy is incomplete (${staged.length} of ${files.length} files)`);
+    const differences = copyDifferences(realDist, staging);
+    if (differences.length > 0) throw new Error(`staging copy differs from dist:\n${differences.slice(0, 10).map((d) => `  - ${d}`).join("\n")}`);
 
     // 3. Replace. Renames within one disk: no file is half written.
     let removed = 0;

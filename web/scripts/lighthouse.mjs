@@ -2,10 +2,10 @@
 // `npm run test:lighthouse`: Lighthouse CI on a PRODUCTION build of the content pages (never /app).
 //   1. builds the site (no PUBLIC_SYNAPSE_TEST_* variable) into .lighthouse/site, away from dist/;
 //   2. runs lhci with lighthouserc.json on port 4341 (astro preview): the landing page 3 times (median), every other page once;
-//   3. prints the median scores per page; results stay in .lighthouseci (git-ignored), nothing is uploaded.
+//   3. prints the median scores per page; results stay local (git-ignored: .lighthouseci for the last stage, .lighthouse/reports/<stage> for both), nothing is uploaded.
 // The browser comes from CHROME_PATH, else the Chromium of Playwright (CI), else the installed Edge on Windows. No browser is downloaded.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -105,9 +105,14 @@ let status = 0;
 const lhci = "node_modules/@lhci/cli/src/cli.js";
 try {
   // The landing page three times (median), then every other page once. Each autorun empties .lighthouseci, so its reports are read in between.
-  for (const args of [[`--collect.url=${ORIGIN}/`, `--collect.numberOfRuns=${LANDING_RUNS}`], []]) {
+  const stages = [["landing", [`--collect.url=${ORIGIN}/`, `--collect.numberOfRuns=${LANDING_RUNS}`]], ["pages", []]];
+  for (const [name, args] of stages) {
     status = Math.max(status, run(lhci, ["autorun", "--config=lighthouserc.json", ...args], env));
     for (const [url, runs] of readReports(join(web, ".lighthouseci"))) rows.set(url, runs);
+    // The next autorun empties .lighthouseci: keep this stage's reports in .lighthouse/reports/<stage> (git-ignored, local).
+    const keep = join(web, ".lighthouse", "reports", name);
+    mkdirSync(keep, { recursive: true });
+    for (const file of readdirSync(join(web, ".lighthouseci"))) copyFileSync(join(web, ".lighthouseci", file), join(keep, file));
   }
 } finally {
   cleanUpBrowser(tempBefore);
@@ -115,7 +120,7 @@ try {
 printScores(rows);
 const foreign = foreignRequests(rows);
 if (foreign.length > 0) {
-  console.log(`\nWARNING: the pages made requests to other hosts: ${foreign.join(", ")}. The site itself requests none (the build tests check this), so a program on this computer, for example an ad blocker, is adding them.`);
-  console.log("They lower Best Practices (is-on-https, errors-in-console). Pause that program and run again; the thresholds are not lowered for it.");
+  console.log(`\nWARNING: the page or a program on this computer (for example an ad blocker) requested ${foreign.join(", ")}; check which one it was.`);
+  console.log("Such a request lowers Best Practices (is-on-https, errors-in-console). If the page itself made it, that is a fault of the site (the build tests expect no request to another origin). If a program on this computer added it, pause that program and run again. The thresholds are not lowered either way.");
 }
 process.exit(status);

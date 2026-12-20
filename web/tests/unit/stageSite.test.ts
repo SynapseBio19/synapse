@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, openSync, ftruncateSync, closeSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { stageSite, ALLOWED_PY_DIR } from "../../scripts/deploy/stage-site.mjs";
+import { stageSite, copyDifferences, ALLOWED_PY_DIR } from "../../scripts/deploy/stage-site.mjs";
 import { checkReleaseReady, OWNER_INPUT_PATTERN_SOURCE, PAGE_STUB_TEXT, TEST_MARKERS } from "../../scripts/deploy/check-release-ready.mjs";
 import { OWNER_INPUT, OWNER_INPUT_PATTERN, PAGE_STUB } from "../../src/site/owner-input";
 
@@ -179,6 +179,14 @@ describe("stageSite: refused means nothing changed", () => {
     expectRefused(/\.git/);
   });
 
+  it("refuses CNAME and .git in dist whatever their letter case", () => {
+    put(dist, "cname", "evil.example\n");
+    expectRefused(/CNAME/);
+    rmSync(join(dist, "cname"));
+    put(dist, "sub/.GIT/config", "[core]\n");
+    expectRefused(/\.git/);
+  });
+
   it("refuses a symbolic link in dist and does not follow it", () => {
     const outside = mkdtempSync(join(tmpdir(), "synapse-outside-"));
     put(outside, "secret.txt", "secret");
@@ -194,6 +202,26 @@ describe("stageSite: refused means nothing changed", () => {
 
   it("refuses a different expected domain than the CNAME in the checkout", () => {
     expectRefused(/CNAME/, { cname: "other.example" });
+  });
+});
+
+describe("copyDifferences (the copy is verified by path and size, not by count)", () => {
+  it("is empty for an identical copy and names a missing, an extra and a differently sized file", () => {
+    const copy = join(root, "copy");
+    put(copy, "index.html", "<h1>new</h1>");
+    put(copy, "404.html", "<h1>missing</h1>");
+    put(copy, "_astro/app.abc.js", "console.log(1)");
+    put(copy, "features/index.html", "<h1>features</h1>");
+    put(copy, `${ALLOWED_PY_DIR}dispatch.py`, "# engine file");
+    expect(copyDifferences(dist, copy)).toEqual([]);
+    writeFileSync(join(copy, "index.html"), "<h1>new!!</h1>");
+    rmSync(join(copy, "404.html"));
+    put(copy, "extra.txt");
+    const found: string[] = copyDifferences(dist, copy);
+    expect(found.some((line) => line.includes("index.html") && line.includes("size"))).toBe(true);
+    expect(found.some((line) => line.includes("404.html") && line.includes("missing"))).toBe(true);
+    expect(found.some((line) => line.includes("extra.txt"))).toBe(true);
+    rmSync(copy, { recursive: true, force: true });
   });
 });
 
@@ -247,9 +275,26 @@ describe("checkReleaseReady", () => {
     expect((checkReleaseReady(join(root, "nope")) as string[]).length).toBeGreaterThan(0);
   });
 
+  it.each(["sitemap.xml", "data/info.json", "robots.txt", "site.webmanifest", "style/site.css", "brand/logo.svg"])("finds a marker in the text file %s", (rel) => {
+    cleanDist();
+    put(dist, rel, `x ${OWNER_INPUT("the slogan")} y`);
+    const problems: string[] = checkReleaseReady(dist);
+    expect(problems.some((p) => p.includes(rel) && p.includes("[OWNER INPUT: the slogan]"))).toBe(true);
+  });
+
+  it("finds loose marker text that does not match the exact pattern", () => {
+    cleanDist();
+    put(dist, "about/index.html", "<p>OWNER INPUT: the slogan</p>");
+    put(dist, "x.js", 'const a = OWNER_INPUT("what");');
+    const problems: string[] = checkReleaseReady(dist);
+    expect(problems.some((p) => p.includes("about/index.html") && p.includes("loose"))).toBe(true);
+    expect(problems.some((p) => p.includes("x.js") && p.includes("loose"))).toBe(true);
+  });
+
   it("does not look into the engine folder for test markers (Pyodide is not ours)", () => {
     cleanDist();
-    put(dist, "app/engine/pyodide/pyodide.asm.mjs", "__engine __session __network");
+    put(dist, "app/engine/pyodide/pyodide.asm.mjs", "__engine __session __network OWNER_INPUT(");
+    put(dist, "app/engine/manifest.json", '{"note": "OWNER INPUT: x"}');
     expect(checkReleaseReady(dist)).toEqual([]);
   });
 });

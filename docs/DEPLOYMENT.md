@@ -55,6 +55,12 @@ When the BLAST relay exists, add a second variable on the same tab: Name `BLAST_
 address of the relay. Without it the site is built without a relay address, and the BLAST tool of the
 app cannot send searches to NCBI. Publishing still works.
 
+### Starting a deploy by hand
+
+You can start "Deploy site" yourself (**Actions**, **Deploy site**, **Run workflow**, branch `main`). It
+then publishes the newest state of `main` without waiting for the tests. **First open the Actions tab and check
+that the newest "CI" run on `main` is green.** If it is red or still running, wait.
+
 ## What you should see
 
 - **Actions** tab of `synapse`: after a green "CI" run on `main`, a run called "Deploy site" with two

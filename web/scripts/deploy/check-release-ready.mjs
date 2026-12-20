@@ -27,6 +27,10 @@ function walk(dir, prefix, out) {
   return out;
 }
 
+const TEXT_FILE = /\.(html|js|mjs|css|xml|json|txt|webmanifest|svg|md|map)$/i;
+// Loose forms of the marker: "OWNER INPUT:" written by hand, or the function name left in a file.
+const LOOSE_MARKERS = [/OWNER INPUT:/, /OWNER_INPUT\(/];
+
 /** @returns {string[]} one line per problem; empty when the build is ready. */
 export function checkReleaseReady(dist) {
   if (!existsSync(dist) || !lstatSync(dist).isDirectory()) return [`${dist}: not a folder`];
@@ -38,14 +42,14 @@ export function checkReleaseReady(dist) {
   }
   const marker = new RegExp(OWNER_INPUT_PATTERN_SOURCE, "g");
   for (const { rel, abs } of files) {
-    const isPage = rel.endsWith(".html");
-    const isScript = /\.(js|mjs)$/.test(rel) && !rel.startsWith(SKIPPED_FOLDER);
-    if (!isPage && !isScript) continue;
+    // The engine folder holds Pyodide, the wheel, the bridge and its manifest: not ours to inspect (productionBuild.test.ts checks our scripts).
+    if (rel.startsWith(SKIPPED_FOLDER) || !TEXT_FILE.test(rel)) continue;
     const text = readFileSync(abs, "utf-8");
-    if (isPage) {
-      for (const match of new Set(text.match(marker) ?? [])) problems.push(`${rel}: open owner marker ${match}`);
-      if (text.includes(PAGE_STUB_TEXT)) problems.push(`${rel}: stub page ("${PAGE_STUB_TEXT}")`);
-    }
+    const exact = new Set(text.match(marker) ?? []);
+    for (const match of exact) problems.push(`${rel}: open owner marker ${match}`);
+    const rest = text.replace(marker, "");
+    if (LOOSE_MARKERS.some((pattern) => pattern.test(rest))) problems.push(`${rel}: loose owner marker text ("OWNER INPUT:" or "OWNER_INPUT(")`);
+    if (rel.endsWith(".html") && text.includes(PAGE_STUB_TEXT)) problems.push(`${rel}: stub page ("${PAGE_STUB_TEXT}")`);
     for (const name of TEST_MARKERS) {
       if (text.includes(name)) problems.push(`${rel}: test-build marker ${name}`);
     }

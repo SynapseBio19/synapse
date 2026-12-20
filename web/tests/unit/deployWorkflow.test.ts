@@ -63,8 +63,42 @@ describe("deploy-site.yml: when it may run", () => {
     expect(build).toContain("proceed=false");
   });
 
-  it("never runs two deploys at once and never cancels a running one", () => {
-    expect(code).toMatch(/\nconcurrency:\n\s+group: deploy-site\n\s+cancel-in-progress: false/);
+  it("never runs two deploys at once and never cancels a running one; the group sits on the deploy job, not on the workflow", () => {
+    expect(code).not.toMatch(/\nconcurrency:/);
+    expect(job("deploy")).toMatch(/\n {4}concurrency:\n {6}group: deploy-site\n {6}cancel-in-progress: false/);
+    expect(job("build")).not.toContain("concurrency:");
+  });
+
+  it("re-checks before anything is written that the built commit is still the head of main, and fails when it cannot tell", () => {
+    const deploy = job("deploy");
+    const start = deploy.indexOf("id: current");
+    expect(start).toBeGreaterThan(-1);
+    // The question comes first in the job, before any checkout, and uses the workflow's own token through env: (no anonymous ls-remote).
+    expect(deploy.indexOf("steps:")).toBeLessThan(start);
+    expect(deploy.slice(deploy.indexOf("steps:"), start)).not.toContain("uses:");
+    expect(deploy).toContain("GH_TOKEN: ${{ github.token }}");
+    expect(deploy).toContain('gh api "repos/$REPO/commits/main" --jq .sha');
+    expect(deploy).toContain("[0-9a-f]{40}");
+    expect(deploy).toMatch(/Could not read the head of main\."\n\s+exit 1/);
+    expect(deploy).toContain('[ "$main_sha" = "$BUILT_SHA" ]');
+    expect(deploy).toContain("current=false");
+    expect(deploy).not.toContain("ls-remote");
+    // Every later step runs only when current. Steps are the "- " items after the question.
+    const later = deploy.slice(start).split(/\n {6}- /).slice(1);
+    expect(later.length).toBeGreaterThanOrEqual(6);
+    for (const step of later) expect(step, step.split("\n")[0]).toContain("if: steps.current.outputs.current == 'true'");
+  });
+
+  it("the deploy job's actions are pinned to full commit SHAs with the version in a comment; the build job keeps its tags", () => {
+    const deploy = job("deploy");
+    const uses = [...deploy.matchAll(/uses: (\S+)(?: # (v\d+))?/g)];
+    expect(uses.length).toBeGreaterThanOrEqual(3);
+    for (const [, action, tag] of uses) expect(`${action} # ${tag}`, action).toMatch(/^actions\/[a-z-]+@[0-9a-f]{40} # v\d+$/);
+    expect(job("build")).not.toMatch(/uses: \S+@[0-9a-f]{40}/);
+  });
+
+  it("lets a re-run of the build job replace its artifact", () => {
+    expect(job("build")).toMatch(/uses: actions\/upload-artifact@v7[\s\S]*overwrite: true/);
   });
 });
 
@@ -87,12 +121,14 @@ describe("deploy-site.yml: what it may touch", () => {
     expect(deploy).not.toMatch(/npm (ci|install)|npx |pnpm|yarn/);
     const actions = [...code.matchAll(/uses: ([^\s]+)/g)].map((m) => m[1]);
     expect(actions.length).toBeGreaterThan(3);
-    for (const action of actions) expect(action, action).toMatch(/^actions\/[a-z-]+@v\d+$/);
+    for (const action of actions) expect(action, action).toMatch(/^actions\/[a-z-]+@(v\d+|[0-9a-f]{40})$/);
   });
 
   it("checks out the source without keeping credentials", () => {
-    const sources = code.split("- uses: actions/checkout@v7").slice(1);
-    expect(sources.length).toBeGreaterThanOrEqual(2);
+    const checkouts = code.split(/uses: actions\/checkout@/).slice(1);
+    const sources = checkouts.filter((block) => !block.split("\n").slice(0, 8).join("\n").includes("repository:"));
+    expect(checkouts.length).toBeGreaterThanOrEqual(3);
+    expect(sources).toHaveLength(2);
     for (const block of sources) expect(block.split("\n").slice(0, 6).join("\n")).toContain("persist-credentials: false");
   });
 
@@ -142,7 +178,7 @@ describe("deploy-site.yml: what it may touch", () => {
     expect(deploy).toContain('git config user.name "github-actions[bot]"');
     expect(deploy).toContain('--message "Deploy synapse ${SOURCE_SHA:0:7}"');
     expect(deploy).toContain("git diff --cached --quiet");
-    expect(deploy).not.toMatch(/--force|-f\b|--no-verify|--amend/);
+    expect(deploy).not.toMatch(/--force|\s-f\s|--no-verify|--amend/);
     expect(deploy).toMatch(/\n\s+git push\n/);
   });
 
@@ -156,7 +192,7 @@ describe("deploy-site.yml: what it may touch", () => {
     for (const action of ["actions/checkout", "actions/setup-python", "actions/setup-node"]) {
       const inCi = new RegExp(`${action}@(v\\d+)`).exec(ci)?.[1];
       expect(inCi, action).toBeTruthy();
-      expect(code, action).toContain(`${action}@${inCi}`);
+      expect(job("build") + job("deploy"), action).toMatch(new RegExp(`${action}@(${inCi}|[0-9a-f]{40} # ${inCi})`));
     }
   });
 });
@@ -187,6 +223,14 @@ describe("lighthouserc.json", () => {
       upload: { target: string };
     };
   };
+
+  it("the runner keeps the reports of both stages and words the foreign-host warning so it cannot hide a real fault", () => {
+    const runner = read("web/scripts/lighthouse.mjs");
+    expect(runner).toContain('".lighthouse", "reports", name');
+    expect(runner).toContain("the page or a program on this computer (for example an ad blocker) requested");
+    expect(runner).toContain("check which one it was");
+    expect(runner).not.toMatch(/so a program on this computer/);
+  });
 
   it("keeps results local, uses the desktop preset and a port that is not 4321 or 4330", () => {
     expect(rc.ci.upload.target).toBe("filesystem");

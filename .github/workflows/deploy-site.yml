@@ -24,11 +24,6 @@ on:
 permissions:
   contents: read
 
-# Two deploys never run at the same time, and a running one is never cancelled halfway.
-concurrency:
-  group: deploy-site
-  cancel-in-progress: false
-
 env:
   ASTRO_TELEMETRY_DISABLED: 1
 
@@ -98,6 +93,8 @@ jobs:
           path: web/dist
           if-no-files-found: error
           include-hidden-files: true
+          # "Re-run failed jobs" repeats this job inside the same run; an artifact name can be used once per run unless it is overwritten.
+          overwrite: true
           retention-days: 1
 
   deploy:
@@ -105,6 +102,11 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Two deploys never run at the same time, and a running one is never cancelled halfway. The group sits on the job, so a run whose
+    # `if` is false (a fork's pull request, a failed CI run) never takes part and cannot push a waiting real deploy out.
+    concurrency:
+      group: deploy-site
+      cancel-in-progress: false
     if: >-
       needs.build.outputs.proceed == 'true' && vars.SITE_DEPLOY_ENABLED == 'true' && (
       (github.event_name == 'workflow_run'
@@ -114,27 +116,54 @@ jobs:
         && github.event.workflow_run.head_repository.full_name == github.repository)
       || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     steps:
-      # The two scripts come from the checked-out commit (the one the site was built from); no npm package is installed.
-      - uses: actions/checkout@v7
+      # Still the head of main? A re-run of failed jobs, or a commit that landed since the build, must not put an older site over a newer one.
+      # If the question cannot be answered, the job fails: "current" is never assumed.
+      - name: Is the built commit still the head of main?
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BUILT_SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          main_sha="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          if ! printf '%s' "$main_sha" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Could not read the head of main."
+            exit 1
+          fi
+          if [ "$main_sha" = "$BUILT_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The built commit ${BUILT_SHA:0:7} is no longer the head of main (${main_sha:0:7}). Nothing is deployed."
+          fi
+      # The actions of this job (the one with the token) are pinned to full commit SHAs; the tag is in the comment.
+      # The SHAs were read with: git ls-remote https://github.com/actions/<name> refs/tags/<tag> (lightweight tags: the SHA is the commit).
+      - if: steps.current.outputs.current == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.build.outputs.sha }}
           persist-credentials: false
           path: source
-      - uses: actions/download-artifact@v8
+      - if: steps.current.outputs.current == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: site
           path: built
       - name: Release-ready check of the handed-over files
+        if: steps.current.outputs.current == 'true'
         run: node source/web/scripts/deploy/check-release-ready.mjs built
       - name: Check out synapse-website
-        uses: actions/checkout@v7
+        if: steps.current.outputs.current == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: SynapseBio19/synapse-website
           token: ${{ secrets.SITE_DEPLOY_TOKEN }}
           path: site
       - name: Stage (keeps CNAME, writes .nojekyll)
+        if: steps.current.outputs.current == 'true'
         run: node source/web/scripts/deploy/stage-site.mjs --dist built --site site
       - name: Commit and push if something changed
+        if: steps.current.outputs.current == 'true'
         env:
           SOURCE_SHA: ${{ needs.build.outputs.sha }}
         run: |
