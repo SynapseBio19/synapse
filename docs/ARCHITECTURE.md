@@ -270,7 +270,7 @@ loudly, because the suite blocks the network.
   versions (`math.log2`, compensated `sum()` since 3.12); the snapshot
   comparison allows 1e-12.
 
-## 10. Web layer (`web/`, Phase 11, plans 1 to 4)
+## 10. Web layer (`web/`, Phase 11, plans 1 to 5)
 
 The browser version runs the unchanged Python package in the visitor's
 browser. Plan 1 changed nothing under `analyses/`, `core/`, `ui/`, `fileio/`
@@ -282,7 +282,8 @@ led to it: `docs/superpowers/specs/2026-11-26-spike-findings.md`.
 
 ```
 web/
-  src/pages/            Astro pages: index.astro (placeholder), app.astro (the application)
+  src/pages/            Astro pages: the website (plan 5) and app.astro (the application)
+  src/site/             website layout, components and content files (plan 5)
   src/app/              Svelte application (shell, modules, state, persistence)
     engine/             EngineClient (page side), engine.worker.ts, protocol.ts
     state/              session store (the one place that calls the engine)
@@ -292,7 +293,11 @@ web/
   engine/identity/      the identity job (run.mjs, expected_differences.json)
   engine/tests/         native unittest tests of the bridge
   scripts/build-engine.mjs  assembles web/public/app/engine/ and examples/
+  scripts/deploy/       staging and release-ready check (plan 5)
+  public/brand, public/screens  logo, icons, screenshots of the app (plan 5)
+  relay/                BLAST relay (plan 4)
   tests/unit, tests/e2e     Vitest and Playwright
+  tests/build           checks of the built site (plan 5)
 ```
 
 - **Layers.** Page (Svelte) to `EngineClient` to a module Web Worker to
@@ -563,3 +568,48 @@ is still "Coming soon".
   Playwright projects are chained (`chromium`, then `literature`, then
   `blast`, then `identity-network`). `npm run test:relay` and
   `npm run test:build` are new; CI runs them.
+
+### Plan 5: public website and deployment
+
+Plan 5 (branch `web/05-website`, from `main` at `59c608f`, not merged, not
+pushed) adds the public website around the app. The website is **not
+published**: the deploy workflow has never run on GitHub.
+
+- **Pages** (`web/src/pages/`): `/` (landing), `features`, `validation`,
+  `docs` (the user guide rendered at build time), `download`, `about`,
+  `impressum`, `privacy` and `404`, plus `sitemap.xml` and `robots.txt`.
+  `app.astro` is the application. `SiteLayout.astro` gives every content page
+  head data, header, footer and the version read from `pyproject.toml`.
+- **Script.** The content pages are static. The one script of their own is
+  the hero film module (`src/site/hero-film.ts`); no film exists yet
+  (`content/heroFilm.ts` is `null`), so the start page shows the logo still.
+  The phone menu works without a script.
+- **Content files** (`src/site/content/`): `site.ts` (name, slogan, menu),
+  `tools.ts` (the ten tool cards with their status), `validation.ts` (every
+  number with the sentence of `docs/BENCHMARKS.md`, `docs/METHODS.md` or
+  `docs/RELEASE_NOTES.md` it was taken from, and its limit), `install.ts`,
+  `screens.ts`, `citation.ts` (reads `CITATION.cff`), `legal.ts` (Impressum
+  and privacy policy) and `heroFilm.ts`. Tests find the quoted sentences in
+  their sources and compare the privacy statements with the app and relay
+  code, so a changed source or a new stored field fails a test.
+- **Owner data.** What only the owner can supply is an `OWNER_INPUT` marker
+  (three, in `legal.ts`: name, address, contact e-mail).
+- **Phones.** The app's gate is width >= 700 px, height >= 480 px and a fine
+  pointer (`app/device/gate.ts`); the site's CSS uses the same rule to hide
+  "Open the app" and "Download".
+- **Pictures.** `npm run icons` draws the favicon, touch icons and Open Graph
+  image from the vector logo; `npm run screens` takes the screenshots from
+  the production build of the app with pUC19 and writes their manifest.
+- **Deployment.** `.github/workflows/deploy-site.yml` builds after a green
+  "CI" run on `main` and replaces the files of `SynapseBio19/synapse-website`
+  only when the variable `SITE_DEPLOY_ENABLED` is `true`.
+  `scripts/deploy/check-release-ready.mjs` refuses a build with an owner
+  marker, a stub page or a test-build marker; `scripts/deploy/stage-site.mjs`
+  keeps `CNAME` and writes `.nojekyll`. Owner guide: `docs/DEPLOYMENT.md`;
+  checks before and after going live: `docs/RELEASE_CHECKLIST_0.3.0.md`.
+- **App change.** The app's menu and top bar stay visible while scrolling.
+- **Engine.** The only change outside `web/` is that repeated literature
+  metadata warnings are grouped (`analyses/_literature/enrichment.py`).
+- **Tests.** `npm run test:build` (the built site: links and fragments, no
+  other origin, copy rules, legal pages, staging), Playwright `site.spec.ts`
+  and `hero.spec.ts`, and `npm run test:lighthouse`, which CI runs too.

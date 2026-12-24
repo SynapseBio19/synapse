@@ -44,7 +44,7 @@ simulated keystrokes (see audit §11.5).
 | Functions and classes | 1,244 in `analyses/`, `core/`, `ui/`, `fileio/`, `data/` (all nesting levels, counted 2026-11-17); this table inventories them by feature, 271 rows |
 | Main-menu entries | 15 |
 | Sub-menu entries inventoried | 78 |
-| Automated tests | 808 Python tests pass on 3.14.6 (5 skipped; 2026-12-08, web plan 4), plus 407 bridge tests (`web/engine/tests`), 500 Vitest tests and 30 relay tests; 791 Python tests on 2026-12-02 (web plan 3); the last full run on both Pythons was 659 (2026-11-19, Phase 9; coverage 85.0 %). Skipped on 3.14.6 only the opt-in benchmark and the four opt-in refseq_rna searches; primer3-py and ViennaRNA comparisons ran (Smart App Control off since 2026-11-19). 608 in Phase 8, 601 at the end of Phase 7.1. 565 at the end of Phase 7 (2026-11-17; 516 at its start). 356 at the end of Stage F (2026-11-03), 421 on 2026-11-11, 463 on 2026-11-13. The suite also passes on Python 3.10.11 (452 tests on 2026-11-12, `docs/TOOL_AND_DATA_LEDGER.md`). Line coverage: `docs/TEST_COVERAGE.md`. The count at the end of Stage 4 was 283. |
+| Automated tests | 811 Python tests run on 3.14.6, all pass (5 skipped; 2026-12-24, web plan 5), plus 407 bridge tests (`web/engine/tests`), 707 Vitest unit tests, 99 tests of the built site, 31 relay tests and 216 Playwright tests in Edge; 808 Python tests on 2026-12-08 (web plan 4); 791 Python tests on 2026-12-02 (web plan 3); the last full run on both Pythons was 659 (2026-11-19, Phase 9; coverage 85.0 %). Skipped on 3.14.6 only the opt-in benchmark and the four opt-in refseq_rna searches; primer3-py and ViennaRNA comparisons ran (Smart App Control off since 2026-11-19). 608 in Phase 8, 601 at the end of Phase 7.1. 565 at the end of Phase 7 (2026-11-17; 516 at its start). 356 at the end of Stage F (2026-11-03), 421 on 2026-11-11, 463 on 2026-11-13. The suite also passes on Python 3.10.11 (452 tests on 2026-11-12, `docs/TOOL_AND_DATA_LEDGER.md`). Line coverage: `docs/TEST_COVERAGE.md`. The count at the end of Stage 4 was 283. |
 | Module self-tests | 12 suites, all passing (literature 64, mutation 44, BLAST 33, CRISPR 28, variant 27, others aggregated) |
 | Golden-master scenarios | 12 |
 | Confirmed defects | 25 (D1–D25), all corrected with a regression test (D1–D19 by 2026-11-03, D20–D25 in the completion run 2026-11-12/13; `docs/PHASE6_FINAL_REPORT.md`, section D) |
@@ -537,7 +537,7 @@ explicitly not implemented.
 
 ---
 
-## 19. Web application (Phase 11, plans 1 to 4; plan 4 on branch `web/04-literature-blast`, not merged, not pushed)
+## 19. Web application and website (Phase 11, plans 1 to 5; plan 5 on branch `web/05-website`, not merged, not pushed)
 
 Sections 1 to 18 describe the terminal software. This section lists what
 exists in the browser version under `web/`. It runs the same engine, so the
@@ -570,4 +570,6 @@ here state only the status of the web interface and the bridge.
 | BLAST search on NCBI's servers (consent, job status with resume by request ID, hits, evidence, taxonomy, compare, exports, self-test) | section 12, `core.api.export_blast` | Implemented; needs the relay | Execution-tested over recorded NCBI responses and local stand-ins; not against a deployed relay and not against live NCBI | Works on the live site only after the owner deploys the relay (`web/relay/README.md`) and sets `PUBLIC_BLAST_RELAY_URL` in the site build; without it the module says so and sends nothing. The relay is tested natively with a stand-in for NCBI; its Durable Object path has never run on Cloudflare. Local BLAST+ is not offered in the browser. In Pyodide one self-test check (`nested_runtime_alias`) fails (`os.link` is missing) and is shown as FAIL. |
 | Results of literature and BLAST equal the native results | sections 12 and 13 | Implemented | Integration-tested: `identity-modules.spec.ts`, 11 more cases over the recordings | Run in Edge locally. |
 | AI Experiment Planner | none | Not implemented | Not applicable | Shown as "Coming soon". |
-| Public website and deployment | none | Not implemented | Not applicable | Plan 5. The relay's deployment is an owner step (`docs/PHASE11_CONTINUATION.md`). |
+| Public website (landing, features, validation, documentation, download, about, Impressum, privacy, 404) | none | Implemented; not published | Execution-tested (`web/tests/build`, `site.spec.ts`, Lighthouse) | Impressum and privacy policy still hold three owner markers (name, address, contact e-mail) and have not been checked by the owner's legal advisor. Browser tests ran in Edge locally; none in Firefox or Safari. |
+| Hero film on the landing page | none | Partially implemented: the slot exists, the film does not | Execution-tested with a test film | The page shows the logo still. |
+| Deployment to synapse-gen.com (`deploy-site.yml`, release-ready check, staging) | none | Implemented; switched off | Scripts execution-tested; the workflow has never run on GitHub | Owner steps in `docs/DEPLOYMENT.md`. The relay's deployment is a separate owner step. |

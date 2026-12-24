@@ -29,6 +29,24 @@ dated record of every change is `docs/CHANGES.md`.
   Python standard library (3.10 or newer).
 - **User guide** for students and laboratory users (docs/USER_GUIDE.md).
 
+### Browser version and website (built and tested, not yet published)
+
+The browser version and the website for synapse-gen.com are built and
+tested in the repository. Neither is published yet: the BLAST relay is not
+deployed and the publishing workflow is switched off
+(docs/DEPLOYMENT.md). The owner's checks are in
+docs/RELEASE_CHECKLIST_0.3.0.md.
+
+- **Browser version** (`/app`): the analyses run in the visitor's browser,
+  on their own computer. CRISPR is shown as Limited, the AI Experiment
+  Planner as Coming soon. Local BLAST+ and the energy-based RNA structure
+  are only in the terminal version. BLAST needs the relay.
+- **Website**: start page, features, validation with each number's source
+  and limit, the user guide, download, about with citation text, Impressum,
+  privacy policy and an error page. As built, the pages set no cookies, use no
+  analytics and load nothing from other servers. The hero film does not
+  exist yet; the start page shows the logo still.
+
 ### Validation
 
 Compared with: NCBI ORFfinder (69/69 ORFs), the RefSeq annotation of
@@ -101,3 +119,8 @@ no release is published. The steps below follow after the web version.
 4. Tag the commit `v0.3.0` and create a GitHub release with these notes.
 5. Optional: archive the release on Zenodo for a DOI; publish on PyPI as
    `synapse-gen`.
+
+Still open for the website and the browser version
+(docs/RELEASE_CHECKLIST_0.3.0.md): name, address and contact e-mail for
+the Impressum and the privacy policy, the legal advisor's review, the
+deploy token and switch, and the BLAST relay.

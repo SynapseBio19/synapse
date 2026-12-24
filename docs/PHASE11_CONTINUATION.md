@@ -1,62 +1,109 @@
-# Phase 11 continuation: state after web plan 4 of 5 (network worker, literature, BLAST relay, BLAST)
+# Phase 11 continuation: state after web plan 5 of 5 (website, legal pages, deployment)
 
-**Date:** 2026-12-08. **Branch:** `web/04-literature-blast`, from `main` at
-`a33686a` (plans 1 to 3 are on `main`; plan 3 was merged and pushed). The
-branch is **not merged and not pushed**; that is the owner's decision.
-`git log main..web/04-literature-blast` shows the commits. Resume from here.
+**Date:** 2026-12-24. **Branch:** `web/05-website`, from `main` at `59c608f`
+(plans 1 to 4 are on `main` and pushed). The branch is **not merged and not
+pushed**; that is the owner's decision. `git log main..web/05-website` shows
+the commits. Resume from here.
 
 ## What has and has not happened
 
-- **Plans 1 to 3 are on `main`** (foundation, overview, ORF; Sequence tab,
-  RNA, Protein, Restriction & cloning, Primer design; Mutation & variants,
-  CRISPR (Limited), Reports & export, Help). The state and measurements of
-  plan 3 are condensed under "Plan 3 record", those of plan 2 under "Plan 2
-  record", those of plan 1 under "Plan 1 record".
-- **Plan 4 is done on the branch:** a second Web Worker for network calls,
-  Literature search (PubMed, Europe PMC, OpenAlex, Crossref; result list,
-  article detail, five export formats), a BLAST relay (`web/relay/`, a
-  Cloudflare Worker that forwards to NCBI and keeps NCBI's usage limits for
-  all users together), and the BLAST module (consent before sending, job
-  status with resume by request ID, hits, evidence, taxonomy, compare, exports,
-  self-test). Two thin `core.api` wrappers (`export_literature`,
-  `export_blast`); some fixed texts, the literature sort, the BLAST taxonomy
-  overview and the self-test checks moved from `ui/` into UI-free engine code
-  with byte-identical terminal output proven against output captured from the
-  old code; a test that the browser's results equal the native results (11
-  more cases). No scientific result and no default changed; golden-master and
-  characterization snapshots are unchanged; CRISPR code is untouched.
-- **BLAST does not work on the live site yet.** It needs the relay, which only
-  the owner can deploy (see "Owner steps before BLAST works on the live
-  site"). Without `PUBLIC_BLAST_RELAY_URL` in the site build the BLAST module
-  says that no relay is configured and sends nothing. Literature search needs
-  no relay (the providers are called from the page).
+- **Plans 1 to 4 are on `main`.** Their state and measurements are condensed
+  under "Plan 4 record", "Plan 3 record", "Plan 2 record" and "Plan 1
+  record".
+- **Plan 5 is built and tested on the branch:** the public website (landing
+  page, features, validation, documentation, download, about, Impressum,
+  privacy policy, 404), the vector logo and icons, screenshots of the real
+  app, a slot for a hero film, the deploy workflow with its checks, a
+  Lighthouse gate, and two changes of the app (the device gate is width 700 px
+  and height 480 px; menu and top bar stay visible while scrolling). The only
+  engine-side change groups repeated literature warnings
+  (`analyses/_literature/enrichment.py`). CRISPR code is untouched.
+- **The website is not live.** Nothing was pushed, no secret or variable was
+  created on GitHub, and `deploy-site.yml` has never run on GitHub. The BLAST
+  relay is not deployed.
+- **The version is still 0.2.0.dev0.** 0.3.0 is not set and not tagged.
 - **What has not happened:**
-  - No live NCBI search has gone through a deployed relay. The relay has run
-    only on the local Node development server and in its tests (with a
-    stand-in for NCBI); its Durable Object path (the Cloudflare Worker) has
-    never run on Cloudflare, and the `wrangler.toml` logging settings follow
-    the documented options and were not verified by a deploy.
-  - The recordings are partly real: the literature responses were recorded
-    live once on 2026-12-07 (query `pUC19 cloning vector`, 5 results); for
-    BLAST the submit answer (`CMD=Put`) and a WAITING page are real, the READY
-    page is **derived** from the WAITING page, and the result XML is the
-    engine self-test's sample, not an NCBI answer (the live search did not
-    reach READY within the 15-minute recorder ceiling). Details:
-    `web/tests/fixtures/network/README.md`. So the BLAST views have never
-    been tested against a real NCBI result XML in the browser.
-  - The tests over the stand-ins are not provider timings. The browser tests
-    never contact a live service.
-  - **Every browser test was run in Microsoft Edge** (`PW_CHANNEL=msedge`).
-    Nothing has run in Firefox or Safari. Nothing of plan 4 has run on GitHub
-    (nothing is pushed; CI has not seen the branch). Plan 4 is not merged.
-  - The final whole-branch review and its fix wave (the plan's last step
-    after Task 10) have not happened when this file was written; the parked
-    findings under "Open points after plan 4" are the input to it.
-- **Not built:** the public website and deployment (plan 5). The AI Experiment
-  Planner is "Coming soon". ViennaRNA is not shipped. Local BLAST+ is not
-  offered in the browser. CRISPR is shown as Limited. Version 0.3.0 is not
-  tagged.
+  - The final whole-branch review and its fix wave (the plan's step after this
+    documentation) had not happened when this file was written; the points
+    under "Open points after plan 5" are input to it.
+  - CI has not seen the branch.
+  - **Every browser test ran locally in Microsoft Edge** (`PW_CHANNEL=msedge`);
+    CI is set up for Chromium. Nothing has run in Firefox or Safari.
+  - Lighthouse has never been green on the owner's computer: the installed ad
+    blocker injects a request, so Best Practices is 77.
+  - The hero film does not exist; the landing page shows the logo still.
+  - Impressum and privacy policy have three owner markers and have not been
+    read by a legal advisor.
+- **Not built:** the AI Experiment Planner ("Coming soon"). ViennaRNA is not
+  shipped in the browser. Local BLAST+ is not offered in the browser. CRISPR is
+  shown as Limited.
 
+## Owner steps before and after going live
+
+The list with expected results is `docs/RELEASE_CHECKLIST_0.3.0.md`. In order:
+
+1. Allow merge and push of `web/05-website`; watch CI (it now includes
+   Lighthouse).
+2. Supply name, address and contact e-mail for the legal pages; give the
+   advisor's questions to a legal advisor.
+3. Create the deploy token and set `SITE_DEPLOY_ENABLED`
+   (`docs/DEPLOYMENT.md`); check the live site, `CNAME`, cookies and headers.
+4. Deploy the relay and set `BLAST_RELAY_URL`; run one real search (below).
+5. Supply the hero film when it exists (WebM and MP4, at most 8 MB each, and a
+   poster).
+6. Set version 0.3.0, tag `v0.3.0`, publish the release
+   (`docs/RELEASE_NOTES.md`).
+
+## Finished tasks of plan 5 (commits `744f409..` this documentation commit)
+
+The plan was committed as `744f409`
+(`docs/superpowers/plans/2026-12-08-web-05-website-release.md`). Tasks had a
+separate reviewer unless marked.
+
+| Task | Content | Last commit | Fix rounds |
+|---|---|---|---|
+| 0 | Grouped literature warnings; reason for a missing input checksum; modules open without a sequence | `0613cf7` | no separate reviewer |
+| 1 | Site shell, navigation, whole-site build check, device gate | `9305a7e` | 1 |
+| 2 | Logo mark, icons, Open Graph image (approved by the owner) | `4266eec` (mark enlarged in `c529100`) | 0 |
+| 3 | Content files with a source for every claim; copy rules | `cb81ed0` | 1 |
+| — | "Load sequence" can be left | `6bd6bd5` | no separate reviewer |
+| 4 | Documentation page from the user guide; consent dialogs name what else is sent | `6de8283` | 2 |
+| 5 | Screenshots of the app; Method & limits wraps; circular ORF note | `056a157` | 1 |
+| 7 | Features, validation, download, about (before Task 6) | `9bdf3e7` | 2 |
+| 6 | Landing page (approved by the owner 2026-12-20) | `04ea12c` | 2 |
+| 8 | Hero film slot | `8bbe372` | 1 |
+| 9 | Impressum and privacy policy | `c64ee2d` | 2 |
+| 10 | Lighthouse gate, deploy workflow, release check | `5b8705c` | 1 |
+| Sticky menu | Menu and top bar stay visible; new screenshots | `946cba0`, `a42d694` | 1 |
+| 11 | Documentation, release checklist, this file | this commit | — |
+
+The commit trailers name different models (Sonnet and Opus, 5.5 and 5.6; no
+history rewrite).
+
+## Test results (plan 5, 2026-12-24, on the code of `a42d694` with the documents of this commit)
+
+One run of each suite on the owner's Windows PC (Edge; no time limit was
+reached). The documentation files were being written while the slow suites
+ran. Unit and build tests were run again after the last change to a document.
+
+| Command | Result | Time |
+|---|---|---|
+| `python -m unittest discover -s tests -t .` | Ran 811 tests, OK (skipped=5) | 140 s |
+| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 407 tests, OK | 143 s |
+| `ruff check .` | all checks passed | under 1 s |
+| `scripts/ci/pyright_gate.py` | OK; 11 errors, all in the allow-listed `analyses/crispr.py` | 26 s |
+| `npm run check` (in `web/`) | 0 errors, 0 warnings, 4 hints | 22 s |
+| `npm run test:unit` | 48 test files, 707 tests passed | 14 s |
+| `npm run test:relay` | 31 tests passed | 3 s |
+| `npm run test:build` | 4 test files, 99 tests passed | 51 s |
+| `npm run test:e2e` (all projects, `GENOME_SCALE_INPUT=generated`) | 216 passed | 8.3 min |
+| `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected | 24 s |
+| `npm run test:lighthouse` | **failed** on Best Practices: 77 on all 8 pages (needed 95), because the installed ad blocker requested `http://self.adblockultimate.net`; performance, accessibility and SEO 100 on all 8 | 200 s |
+
+The genome-scale spec (generated 1-Mb input, run beside other browser tests,
+so not comparable with the dedicated runs below): load and overview 18.9 s,
+RNA run with hairpin pages 43.3 s, digest 3.2 s, restriction overview 6.5 s,
+CRISPR 56.3 s, VCF load 8.3 s, session report (798 MB) 116.6 s.
 ## Owner steps before BLAST works on the live site
 
 1. Create a Cloudflare account (the free plan is enough).
@@ -73,66 +120,14 @@ branch is **not merged and not pushed**; that is the owner's decision.
    `npx wrangler login`, `npx wrangler secret put EMAIL` (the e-mail is never
    written to a file), `npx wrangler deploy`. `ALLOWED_ORIGINS` in
    `wrangler.toml` is already `https://synapse-gen.com`; nothing to change.
-4. Put the Worker's URL, ending in `/Blast.cgi`, into `PUBLIC_BLAST_RELAY_URL`
-   for the site build, build and publish the site.
+4. Put the Worker's URL, ending in `/Blast.cgi`, into the repository variable
+   `BLAST_RELAY_URL` (`docs/DEPLOYMENT.md`, step 4; the workflow hands it to
+   the build as `PUBLIC_BLAST_RELAY_URL`) and deploy again.
 5. Run one real search through the deployed relay and look at it: that run has
    not happened and is the first real test of the relay, of the Durable Object
    path and of the BLAST views against a real result XML. The free plan has
    daily request and Durable Object limits; read the current numbers when you
    deploy (links in the relay README).
-
-## Finished tasks of plan 4 (commits `c1b1f52..` the Task 10 commit)
-
-The plan was committed as `c1b1f52`. Each task was reviewed by a separate
-reviewer; findings were fixed in rounds before a task was accepted.
-
-| Task | Content | Last commit | Fix rounds |
-|---|---|---|---|
-| 1 | Network transport (`net_transport.py`: engine requests through a hook) | `e78baa9` | 0 |
-| 2 | Network worker, `NetworkClient`, endpoints, test-build flag | `42df7d8` | 0 (the first implementer hung and was stopped; a second finished the uncommitted work) |
-| 3 | Recorded responses, stand-ins, recorder | `c3284dd` | 1 |
-| 4 | BLAST relay (`web/relay/`) | `a9d37b6` | 2 |
-| 5 | Literature: inventory, `export_literature`, bridge | `fffe453` | 1 |
-| 6 | Literature views | `9a563dc` | 2 |
-| 7 | BLAST: inventory, `export_blast`, moves out of `ui/`, bridge, job loop | `d99edca` | 1 |
-| 8 | BLAST views | `9502d3b` | 1 |
-| 9 | Browser results of literature and BLAST equal the native results | `b142a1d` | 0 |
-| 10 | Documentation, lead-in of the help page, this file | `fd9df6d` | 0 |
-| Final fix wave | One fixer for the final whole-branch review (see R8 and "Final fix wave of plan 4") | the commits after `fd9df6d` | 0 |
-
-Several commits (for example `42df7d8` and `605a157`) name Sonnet 5.5 in the
-trailer where others name Opus 5.5 (no history rewrite).
-
-## Test results (runs on the code of the Task 10 commit, 2026-12-08)
-
-Python, bridge, ruff, pyright, `npm run check`, unit, relay, build and
-identity were run by the Task 10 implementer on 2026-12-08 on the code of the
-documentation commit (documentation and the help lead-in changed; no engine
-code). Playwright was not run in full by Task 10 (it ran only `help.spec.ts`
-after the lead-in change: 1 passed); the full run is the controller's on
-`b142a1d`, the last commit with changed code before this one.
-
-| Command | Result |
-|---|---|
-| `python -m unittest discover -s tests -t .` | Ran 809 tests, OK (skipped=5) (final fix wave; 808 before it) |
-| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 407 tests, OK |
-| `ruff check .` and `scripts/ci/pyright_gate.py` | all checks passed; pyright: 11 errors, all in the allow-listed `analyses/crispr.py` |
-| `npm run check` (in `web/`) | 0 errors, 0 warnings, 4 hints |
-| `npm run test:unit` | 39 test files passed, 508 tests passed (final fix wave; 500 before it) |
-| `npm run test:relay` | 31 tests passed (final fix wave; 30 before it) |
-| `npm run test:build` | 2 tests passed |
-| Final fix wave, full run (Edge, `--grep-invert genome`) | 90 passed in 15.3 min (the first run had 1 failure, the engine spec that expected no test hooks in the test build; fixed, then all 90 passed) |
-| `npx playwright test --grep-invert genome` (Edge; controller's run on `b142a1d`) | 90 passed in 15.5 min (the genome-scale spec ran too, see the rulings; its CRISPR step reported "not finished within 600 s") |
-| `npx playwright test help.spec.ts` (Task 10, after the lead-in change) | 1 passed |
-| `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
-
-The 4 listed differences are BLAST environment checks (`blast/default_root`,
-`blast/executable_candidate_bins_in_project`, `blast/self_test`,
-`blast/user_path_relative`), as in plans 1 to 3. The browser-equals-native
-test now has 11 more cases (literature and BLAST) in its own project
-`identity-network`; it ran in the controller's full run and in Task 9.
-Recorded and stand-in timings of the literature and BLAST tests are not
-provider timings and are not listed.
 
 ## Genome-scale measurements
 
@@ -439,12 +434,90 @@ the user sees or an interface. They still apply.
   shows every number 1-based inclusive. The per-field base is recorded in the
   inventory `docs/superpowers/plans/2026-11-30-web-02-inventory.md`.
 
+## Rulings of plan 5 that changed behavior or interfaces
+
+The code is right where it differs from the plan text.
+
+- **Device gate (A).** Width >= 700 px, height >= 480 px, fine pointer, in the
+  app and in the site's CSS; "smaller side >= 700" locked out common laptops.
+- **Copy rules on `/docs/` (B, F).** The rendered guide is exempt from the
+  card rules; a test of the guide checks its Planner and CRISPR sections
+  instead.
+- **Hero texts (C, owner).** Slogan "Analyze. Trace. Go further." with the
+  initials A, T, G in the logo's cyan; below it "Most coding sequences start
+  with ATG. See where yours leads."
+- **Logo colors (owner).** The mark uses the original colors, not the token
+  colors.
+- **Caveats (E).** Every number on the site carries its limit with its own
+  source quote.
+- **Consent dialogs (G).** Literature names the later lookups; BLAST says that
+  the query name is sent.
+- **No "desktop version" (J, K).** The site says "terminal version" and states
+  only what `docs/BENCHMARKS.md` supports. The app's structure view and the
+  user guide still say "desktop/terminal version".
+- **Header and privacy sentence (L, M).** The landing header keeps "Open the
+  app"; the privacy sentence is "This website sets no cookies and uses no
+  analytics."
+- **Impressum (O).** It names the operator as responsible for the content and
+  claims no authorship.
+- **Hero script (N).** Without a film the build emits one unused script file;
+  a test names it.
+- **Deployment (P, Q).** `.py` files are published only under
+  `app/engine/synapse_bridge/`; a manual deploy does not check CI itself
+  (`docs/DEPLOYMENT.md` says to look first).
+- **Consent dialogs and the sticky bar (R).** The dialogs are inline boxes and
+  scroll under the bar like other content.
+
+## Open points after plan 5
+
+None of these is fixed.
+
+**Needs an owner decision or an owner action**
+- The owner steps above; the advisor's questions are in the checklist.
+- One green Lighthouse run (ad blocker paused, or the first CI run).
+- After going live: which cookies and headers GitHub Pages sends ("sets no
+  cookies" was proven on the built site only).
+- The user guide's step 6 target (396-447) still gives no primer pair (finding
+  1); the checklist says so.
+
+**Behavior a visitor can meet**
+- At 700 px window width the app's top bar is about 1,170 px wide: the page
+  scrolls sideways and "Save project" is off screen (older than the sticky
+  bar).
+- `/download/`: the "web app" link in the text is also shown on phones.
+- The landing page says "send nothing to any server" without "of your data"
+  (the app loads its own files from the website).
+- Tool cards are one large link, so their text cannot be selected with the
+  mouse.
+- Badges read "In the web app" and "Terminal version"; the run-time tables head
+  the column "Limit of the comparison".
+- Hero film: reduced motion is read once at load; after a failure the focus
+  goes to an unnamed box.
+- Impressum and privacy policy are English only.
+
+**Code and tests**
+- The guide renderer cuts wrongly if "Contents" were the last heading; both
+  tables of contents on `/docs/` have the same label.
+- `features.astro` repeats the markup of `ToolCard`; `ClaimTable` has
+  redundant ARIA roles.
+- `readCitation` ignores YAML escapes and blank lines in folded blocks;
+  `bibtex` escapes no special characters.
+- Loosely sourced: "get the source code and unpack it"; a test title says more
+  rows vary than it checks.
+- The origin check skips `<link rel=alternate>`; the style check proves one
+  style source per page, not every one; the SVG check is a tag balance; the
+  PNG test checks size only; the Open Graph font depends on the system.
+- Spacing is tested on a few landing sections only; footer links that leave the
+  site have no `rel="noopener"`.
+- Hero film: only the WebM path is exercised; no browser test of a double
+  Replay click.
+- The release check scans a fixed list of file extensions.
+
 ## Open points after plan 4
 
-None of these is fixed. Grouped by their effect on the user. Plan 3's, plan
-2's and plan 1's points that plan 4 did not close follow under "Open points
-after plan 3" and "Open points of plans 1 and 2". None of the parked items
-below has been through the final whole-branch review and fix wave yet.
+None of these is fixed, except where marked. Grouped by their effect on the
+user. Plan 3's, plan 2's and plan 1's points that plan 4 did not close follow
+under "Open points after plan 3" and "Open points of plans 1 and 2".
 
 **Needs an owner decision or an owner action**
 - The relay must be deployed and one real search run through it (see "Owner
@@ -465,8 +538,9 @@ below has been through the final whole-branch review and fix wave yet.
   optional salt is the owner's decision.
 - The CI runtime and the chained Playwright projects are unmeasured on GitHub
   (nothing of plan 4 has run there).
-- Branch `web/04-literature-blast`: merge and push. CRISPR target discovery on
-  a genome-scale record (finding 9) is still open.
+- Branch `web/04-literature-blast` was merged and pushed (`main` at
+  `59c608f`). CRISPR target discovery on a genome-scale record (finding 9) is
+  still open.
 
 **Behavior the user can meet (plan 4)**
 - BLAST: a finished result is not stored (see above); "Stop" during an
@@ -760,7 +834,102 @@ still open except where marked.
     parameter names and request IDs are matched case-sensitively (parked).
     Found in plan 4.
 
-## Final fix wave of plan 4 (one fixer, after the final whole-branch review)
+## Next: final review of plan 5, then going live with the owner
+
+The plan's final whole-branch review and its fix wave come first. Then the
+owner steps above. After one real BLAST search on the live site, record here
+the request ID, the time until READY and the number of hits.
+
+## How to resume
+
+```bash
+git switch web/05-website
+python -m unittest discover -s tests -t .
+python -m unittest discover -s web/engine/tests -t web/engine
+ruff check . && python scripts/ci/pyright_gate.py
+cd web && npm ci && npm run check && npm run test:unit && npm run test:relay && npm run test:build
+PW_CHANNEL=msedge PYTHON="<absolute path to the Python with the engine>" GENOME_SCALE_INPUT=generated npm run test:e2e
+npm run test:identity
+npm run test:lighthouse
+```
+
+`build:engine` needs Python on the PATH, or `PYTHON` set to an interpreter.
+Nothing else may listen on port 4321 (the end-to-end server), 4341 (Lighthouse)
+or on 4391 and 4392 (the stand-ins). `npm run screens` renews the screenshots
+and needs a clean working tree. Re-recording the network responses is done by
+hand only (`web/tests/fixtures/network/README.md`), never from a test or CI.
+
+## Plan 4 record (network worker, literature, BLAST relay, BLAST; on `main`)
+
+Plan 4 was merged into `main` and pushed (`59c608f`, 2026-12-08). It added a
+second Web Worker for network calls, Literature search, the BLAST relay
+(`web/relay/`) and the BLAST module, two thin `core.api` wrappers and a test
+that the browser's results equal the native results. No scientific result and
+no default changed; CRISPR code is untouched.
+
+- No live NCBI search has gone through a deployed relay; its Durable Object
+  path has never run on Cloudflare.
+- The recorded network responses are partly real: the literature responses
+  were recorded live once on 2026-12-07; for BLAST the submit answer and a
+  WAITING page are real, the READY page is derived and the result XML is the
+  engine self-test's sample (`web/tests/fixtures/network/README.md`). So the
+  BLAST views have never been tested against a real NCBI result in the
+  browser.
+
+### Finished tasks of plan 4 (commits `c1b1f52..` the Task 10 commit)
+
+The plan was committed as `c1b1f52`. Each task was reviewed by a separate
+reviewer; findings were fixed in rounds before a task was accepted.
+
+| Task | Content | Last commit | Fix rounds |
+|---|---|---|---|
+| 1 | Network transport (`net_transport.py`: engine requests through a hook) | `e78baa9` | 0 |
+| 2 | Network worker, `NetworkClient`, endpoints, test-build flag | `42df7d8` | 0 (the first implementer hung and was stopped; a second finished the uncommitted work) |
+| 3 | Recorded responses, stand-ins, recorder | `c3284dd` | 1 |
+| 4 | BLAST relay (`web/relay/`) | `a9d37b6` | 2 |
+| 5 | Literature: inventory, `export_literature`, bridge | `fffe453` | 1 |
+| 6 | Literature views | `9a563dc` | 2 |
+| 7 | BLAST: inventory, `export_blast`, moves out of `ui/`, bridge, job loop | `d99edca` | 1 |
+| 8 | BLAST views | `9502d3b` | 1 |
+| 9 | Browser results of literature and BLAST equal the native results | `b142a1d` | 0 |
+| 10 | Documentation, lead-in of the help page, this file | `fd9df6d` | 0 |
+| Final fix wave | One fixer for the final whole-branch review (see R8 and "Final fix wave of plan 4") | the commits after `fd9df6d` | 0 |
+
+Several commits (for example `42df7d8` and `605a157`) name Sonnet 5.5 in the
+trailer where others name Opus 5.5 (no history rewrite).
+
+### Test results (plan 4, code of the Task 10 commit, 2026-12-08)
+
+Python, bridge, ruff, pyright, `npm run check`, unit, relay, build and
+identity were run by the Task 10 implementer on 2026-12-08 on the code of the
+documentation commit (documentation and the help lead-in changed; no engine
+code). Playwright was not run in full by Task 10 (it ran only `help.spec.ts`
+after the lead-in change: 1 passed); the full run is the controller's on
+`b142a1d`, the last commit with changed code before this one.
+
+| Command | Result |
+|---|---|
+| `python -m unittest discover -s tests -t .` | Ran 809 tests, OK (skipped=5) (final fix wave; 808 before it) |
+| `python -m unittest discover -s web/engine/tests -t web/engine` | Ran 407 tests, OK |
+| `ruff check .` and `scripts/ci/pyright_gate.py` | all checks passed; pyright: 11 errors, all in the allow-listed `analyses/crispr.py` |
+| `npm run check` (in `web/`) | 0 errors, 0 warnings, 4 hints |
+| `npm run test:unit` | 39 test files passed, 508 tests passed (final fix wave; 500 before it) |
+| `npm run test:relay` | 31 tests passed (final fix wave; 30 before it) |
+| `npm run test:build` | 2 tests passed |
+| Final fix wave, full run (Edge, `--grep-invert genome`) | 90 passed in 15.3 min (the first run had 1 failure, the engine spec that expected no test hooks in the test build; fixed, then all 90 passed) |
+| `npx playwright test --grep-invert genome` (Edge; controller's run on `b142a1d`) | 90 passed in 15.5 min (the genome-scale spec ran too, see the rulings; its CRISPR step reported "not finished within 600 s") |
+| `npx playwright test help.spec.ts` (Task 10, after the lead-in change) | 1 passed |
+| `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected |
+
+The 4 listed differences are BLAST environment checks (`blast/default_root`,
+`blast/executable_candidate_bins_in_project`, `blast/self_test`,
+`blast/user_path_relative`), as in plans 1 to 3. The browser-equals-native
+test now has 11 more cases (literature and BLAST) in its own project
+`identity-network`; it ran in the controller's full run and in Task 9.
+Recorded and stand-in timings of the literature and BLAST tests are not
+provider timings and are not listed.
+
+### Final fix wave of plan 4 (one fixer, after the final whole-branch review)
 
 Fixed: a BLAST result and its compare run are dropped after a cancel or engine
 restart (the job stays DONE, "Collect again" is offered); a project file never
@@ -776,36 +945,6 @@ and in a test build (`npm run test:build` checks both); `export_literature`
 maps CRLF only where `os.linesep` is CRLF; the unused `blastAvailable` and
 `isTestBuild` are gone. The plan-3 bridge test count is 307 (measured on
 `a33686a`), so plan 4's before-count is 307.
-
-## Next: final review of plan 4, then plan 5 of 5
-
-Before plan 5: the owner's decisions on the points under "Needs an owner
-decision or an owner action" in "Open points after plan 4", the relay
-deployment and one real search through it, and the merge and push of
-`web/04-literature-blast`. The plan's final whole-branch review (Opus) and its
-fix wave come first; they take the parked findings above as input.
-Plan 5: public website, documentation pages, legal pages, film, deployment and
-release readiness. It is written when plan 4 is done.
-
-## How to resume
-
-```bash
-git switch web/04-literature-blast
-python -m unittest discover -s tests -t .
-python -m unittest discover -s web/engine/tests -t web/engine
-cd web && npm ci && npm run check && npm run test:unit && npm run test:relay && npm run test:build
-PW_CHANNEL=msedge PYTHON="<absolute path to the Python with the engine>" npx playwright test --grep-invert genome
-npm run test:identity
-```
-
-`build:engine` needs Python on the PATH, or `PYTHON` set to an interpreter.
-Nothing else may listen on port 4321 (the end-to-end server) or on 4391 and
-4392 (the stand-ins). `--grep-invert genome` matches titles, so the
-genome-scale spec runs too (about 15 minutes with the full suite); run the
-spec alone with `npx playwright test genome-scale`, with
-`GENOME_SCALE_INPUT=generated` for the generated 1-Mb input. Re-recording the
-network responses is done by hand only (`web/tests/fixtures/network/README.md`),
-never from a test or CI.
 
 ## Plan 3 record (mutation and variants, CRISPR (Limited), reports and export, help; on `main`)
 

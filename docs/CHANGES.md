@@ -3699,3 +3699,22 @@ pushed; CI has not seen it. **No scientific result and no default changed**
   unchanged.
 - No engine change. Evidence: a new test in `web/tests/e2e/restriction.spec.ts`
   (failing before the fix); `web/tests/e2e/orf.spec.ts` checks the new note.
+
+## Phase 11, plan 5 – public website, legal pages, deployment (2026-12-24)
+
+On the branch `web/05-website`; not merged, not pushed, not published. No
+scientific result and no default changed. Under `analyses/`, `core/`, `ui/`,
+`fileio/` and `data/` only `analyses/_literature/enrichment.py` changed (the
+grouped literature warnings, see "Literature warnings grouped" above).
+
+- **New:** the website around the app (landing page, features, validation,
+  documentation, download, about, Impressum, privacy policy, 404), the logo
+  as a vector with icons, screenshots of the real app, a slot for a hero film
+  (no film yet), a deploy workflow that is switched off, and the checks that
+  refuse an unfinished build. The relay is still not deployed.
+- **Changed for the user of the app:** the device gate is now width 700 px and
+  height 480 px (before: smaller side 700 px), because common laptops have
+  less than 700 px of window height.
+- **Changed for the user of the app:** the menu and the top bar stay visible while scrolling.
+- Evidence: unit, build and Playwright tests under `web/tests/`; details in
+  `docs/PHASE11_CONTINUATION.md`.

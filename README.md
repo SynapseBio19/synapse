@@ -88,16 +88,17 @@ On Linux and macOS the interpreter is `.venv/bin/python`. NCBI BLAST+ is a
 separate download from NCBI and is needed only for local BLAST and the
 tests that use it.
 
-## Web version (in development)
+## Web version and website (not yet published)
 
-A browser version is being built under `web/`. It runs the unchanged
+A browser version and the website for synapse-gen.com are built under
+`web/` and are not published yet. The browser version runs the unchanged
 Python package in the browser (Pyodide), so results are meant to be the
-same as the terminal's, and sequences do not leave the computer. Plan 1
-of 5 is done: the application shell, sequence loading, the sequence
-overview, ORF analysis, autosave in the browser and project files. The web
-version is not deployed yet, and the other analyses are not available in
-the browser.
-Details: `docs/ARCHITECTURE.md` section 10 and `docs/PHASE11_CONTINUATION.md`.
+same as the terminal's, and loading, saving and the analyses send no data
+to a server. CRISPR is shown as Limited and the AI Experiment Planner as
+Coming soon; BLAST needs a relay that is not deployed yet; local BLAST+ and
+the energy-based RNA structure are only in the terminal version.
+Details: `docs/ARCHITECTURE.md` section 10, `docs/DEPLOYMENT.md` and
+`docs/PHASE11_CONTINUATION.md`.
 
 ```bash
 cd web && npm ci && npm run dev
@@ -111,7 +112,8 @@ version needs Node.js 22.23.4 or newer (CI uses Node 24). The Astro
 development tools send anonymous usage data to Astro unless telemetry
 is turned off; set `ASTRO_TELEMETRY_DISABLED=1` (as CI does) or run
 `npx astro telemetry disable` once. The application itself contacts no
-third-party host.
+third-party host except in the BLAST and literature modules, each after
+you confirm in a dialog.
 
 ## Dependencies
 
@@ -299,6 +301,9 @@ contribute: `CONTRIBUTING.md`.
   curated data (RefSeq gene models, ClinVar)
 - `docs/RELEASE_NOTES.md`: the prepared release 0.3.0 and the steps before
   it
+- `docs/DEPLOYMENT.md`: how the owner publishes the website
+- `docs/RELEASE_CHECKLIST_0.3.0.md`: the owner's checks before and after
+  going live
 - `CITATION.cff`: how to cite Synapse
 - `docs/FEATURE_STATUS.md`: every feature with its status
 - `docs/CHANGES.md`: every change to behavior, with reasons
