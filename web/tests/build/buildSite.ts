@@ -21,27 +21,34 @@ function files(dir: string): string[] {
   });
 }
 
-let cached: Promise<BuiltSite> | undefined;
-let builtDir: string | undefined;
+const cached = new Map<string, Promise<BuiltSite>>();
+const builtDirs: string[] = [];
 
-/** Removes the temp build folder; call it from afterAll. */
+/** Removes the temp build folders; call it from afterAll. */
 export function cleanupSite(): void {
-  if (builtDir) rmSync(builtDir, { recursive: true, force: true });
-  builtDir = undefined;
-  cached = undefined;
+  for (const dir of builtDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  cached.clear();
 }
 
-/** Builds the production site (no PUBLIC_SYNAPSE_TEST* variables) into a temp directory, once. */
-export function buildSiteOnce(): Promise<BuiltSite> {
-  cached ??= (async () => {
+/**
+ * Builds the production site (no PUBLIC_SYNAPSE_TEST* variables) into a temp directory, once per owner data set.
+ * Without `owner` the site is built from legal.ts as it is; with it, that data is injected (owner.astro.config.mjs).
+ */
+export function buildSiteOnce(owner?: object): Promise<BuiltSite> {
+  const key = owner ? JSON.stringify(owner) : "";
+  let site = cached.get(key);
+  site ??= (async () => {
     const dir = mkdtempSync(join(tmpdir(), "synapse-site-"));
-    builtDir = dir;
+    builtDirs.push(dir);
     // vitest sets NODE_ENV=test, which would make the build a development build.
     const env: Record<string, string | undefined> = { ...process.env, NODE_ENV: "production", ASTRO_TELEMETRY_DISABLED: "1" };
     for (const name of Object.keys(env)) if (name.startsWith("PUBLIC_SYNAPSE_TEST")) delete env[name];
-    const build = spawnSync(process.execPath, ["node_modules/astro/bin/astro.mjs", "build", "--outDir", dir], {
-      cwd: WEB, env, encoding: "utf-8", timeout: 240_000,
-    });
+    const args = ["node_modules/astro/bin/astro.mjs", "build", "--outDir", dir];
+    if (owner) {
+      env.SYNAPSE_TEST_OWNER = key;
+      args.push("--config", "tests/build/owner.astro.config.mjs");
+    }
+    const build = spawnSync(process.execPath, args, { cwd: WEB, env, encoding: "utf-8", timeout: 240_000 });
     if (build.status !== 0) throw new Error(`site build failed:\n${build.stdout}${build.stderr}`);
     const pages = new Map<string, string>();
     for (const path of files(dir)) {
@@ -49,5 +56,6 @@ export function buildSiteOnce(): Promise<BuiltSite> {
     }
     return { dir, pages };
   })();
-  return cached;
+  cached.set(key, site);
+  return site;
 }

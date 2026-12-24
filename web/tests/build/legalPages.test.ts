@@ -3,7 +3,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildSiteOnce, cleanupSite, type BuiltSite } from "./buildSite";
 import { BROWSER_MEASUREMENT, GENOME_SCALE, VALIDATION, sourceUrl } from "../../src/site/content/validation";
-import { LEGAL_LINKS, OWNER_MARKERS } from "../../src/site/content/legal";
+import { LEGAL_LINKS, OWNER } from "../../src/site/content/legal";
+import { checkReleaseReady } from "../../scripts/deploy/check-release-ready.mjs";
+import { INVENTED_OWNER, MARKER_OWNER } from "../owners";
 import { OWNER_INPUT_PATTERN, PAGE_STUB } from "../../src/site/owner-input";
 import { pageText, tags, attr } from "./siteChecks";
 
@@ -16,13 +18,11 @@ afterAll(() => cleanupSite());
 const page = (path: string): string => site.pages.get(path)!;
 
 describe("the legal pages", () => {
-  it("are no stubs, have no script, and hold exactly the three owner markers", () => {
+  it("are no stubs and have no script", () => {
     for (const path of ["impressum/index.html", "privacy/index.html"]) {
       const html = page(path);
       expect(html, path).not.toContain(PAGE_STUB);
       expect(html, path).not.toMatch(/<script\b/i);
-      const markers = new Set([...pageText(html).matchAll(new RegExp(OWNER_INPUT_PATTERN.source, "g"))].map((m) => m[0]));
-      expect([...markers].sort(), path).toEqual([...OWNER_MARKERS].sort());
     }
   });
 
@@ -75,3 +75,35 @@ describe("the legal pages", () => {
     expect(pageText(page("impressum/index.html"))).toContain("The Validation page names, next to each result, the document in the software's source repository that it comes from.");
   });
 });
+
+describe.each([["as written in legal.ts", undefined, OWNER], ["open markers", MARKER_OWNER, MARKER_OWNER], ["filled-in values", INVENTED_OWNER, INVENTED_OWNER]] as const)(
+  "the built pages with owner data: %s",
+  (_name, injected, owner) => {
+    const values = [owner.name, owner.address, owner.email];
+    const open = values.filter((value) => OWNER_INPUT_PATTERN.test(value));
+    let built: BuiltSite;
+    beforeAll(async () => {
+      built = await buildSiteOnce(injected);
+    }, 300_000);
+
+    it("shows the three values on both pages, no other marker and no other e-mail address", () => {
+      for (const path of ["impressum/index.html", "privacy/index.html"]) {
+        const text = pageText(built.pages.get(path)!);
+        for (const value of values) expect(text, `${path}: ${value}`).toContain(value);
+        const markers = new Set([...text.matchAll(new RegExp(OWNER_INPUT_PATTERN.source, "g"))].map((m) => m[0]));
+        expect([...markers].sort(), path).toEqual([...open].sort());
+        const addresses = new Set(text.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) ?? []);
+        expect([...addresses], path).toEqual(OWNER_INPUT_PATTERN.test(owner.email) ? [] : [owner.email]);
+      }
+    });
+
+    it("is accepted by the release-ready check exactly when no marker is open", () => {
+      const problems: string[] = checkReleaseReady(built.dir);
+      if (open.length === 0) expect(problems).toEqual([]);
+      else {
+        expect(problems.filter((problem) => !problem.includes("open owner marker"))).toEqual([]);
+        for (const value of open) expect(problems.some((problem) => problem.includes(value)), value).toBe(true);
+      }
+    });
+  },
+);

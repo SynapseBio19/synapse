@@ -83,6 +83,11 @@ Before anything is copied, the workflow runs a check. It **refuses** to publish 
 - no start page or no `404.html`.
 
 The red run lists each problem and the page it is on. Fix the text, push again, and the next run goes through.
+
+Your own data is in one place: the three `OWNER` lines (name, address, contact e-mail) near the top of
+`web/src/site/content/legal.ts`. Replace each `OWNER_INPUT("...")` by your text in quotation marks. Use the
+project's e-mail address, never a private one, because the page is public. A developer or assistant can do
+this for you. The automatic tests accept the filled-in values, so filling them in does not turn anything red.
 You can run the same check on your own computer: in the folder `web`, run `npm run build`, then `npm run deploy:check`.
 
 ## How to stop publishing

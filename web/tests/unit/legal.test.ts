@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   APP_STORES, BLAST_HOST, BLAST_JOB_FIELDS, CLEAR_LABEL, RECENT_LIMIT, RECENT_LIMIT_WORD, SESSION_FIELDS, SETTINGS_MODULES, IMPRESSUM, LEGAL_LINKS, LEGAL_VERSION_DATE, LITERATURE_PROVIDER_NAMES, LOOKUP_LIMIT, LOOKUP_LIMIT_WORD, NO_COOKIES_SENTENCE,
-  OWNER, OWNER_MARKERS, PRIVACY, RELAY_NEVER_STORED, RELAY_STORED, type Block, type LegalPage, type Para,
+  OWNER, legalPages, PRIVACY, RELAY_NEVER_STORED, RELAY_STORED, type Block, type LegalPage, type Owner, type Para,
 } from "../../src/site/content/legal";
 import { PROVIDERS } from "../../src/app/modules/literature/literatureFormat";
 import { OWNER_INPUT_PATTERN } from "../../src/site/owner-input";
+import { INVENTED_OWNER, MARKER_OWNER } from "../owners";
 
 const file = (path: string): string => readFileSync(path, "utf-8");
 const flat = (text: string): string => text.replace(/\s+/g, " ");
@@ -26,20 +27,26 @@ const pageText = (page: LegalPage): string =>
 const gate = file("relay/src/gate.ts");
 const constant = (name: string): number => Number(new RegExp(`${name} = ([\\d_]+)`).exec(gate)![1]!.replace(/_/g, ""));
 
-describe("owner markers", () => {
-  it("are exactly the three documented ones, found in the pages' text and nowhere else", () => {
-    expect(OWNER_MARKERS).toEqual([OWNER.name, OWNER.address, OWNER.email]);
-    expect(new Set(OWNER_MARKERS).size).toBe(3);
-    const found = new Set([...(pageText(IMPRESSUM) + "\n" + pageText(PRIVACY)).matchAll(new RegExp(OWNER_INPUT_PATTERN.source, "g"))].map((m) => m[0]));
-    expect([...found].sort()).toEqual([...OWNER_MARKERS].sort());
+// The same assertions with what legal.ts holds today, with the open markers and with filled-in values: filling in the
+// real data must not turn any of them red.
+describe.each<[string, Owner]>([["as written in legal.ts", OWNER], ["open markers", MARKER_OWNER], ["filled-in values", INVENTED_OWNER]])("owner data: %s", (_name, owner) => {
+  const pages = legalPages(owner);
+  const values = [owner.name, owner.address, owner.email];
+  const both = pageText(pages.IMPRESSUM) + "\n" + pageText(pages.PRIVACY);
+
+  it("shows all three values on both pages, so the owner answers each only once", () => {
+    expect(new Set(values).size).toBe(3);
+    for (const page of [pages.IMPRESSUM, pages.PRIVACY]) for (const value of values) expect(pageText(page), value).toContain(value);
   });
 
-  it("are used by both pages, so the owner answers each only once", () => {
-    for (const page of [IMPRESSUM, PRIVACY]) for (const marker of OWNER_MARKERS) expect(pageText(page), marker).toContain(marker);
+  it("has no open marker other than the values that are still markers", () => {
+    const found = new Set([...both.matchAll(new RegExp(OWNER_INPUT_PATTERN.source, "g"))].map((m) => m[0]));
+    expect([...found].sort()).toEqual(values.filter((value) => OWNER_INPUT_PATTERN.test(value)).sort());
   });
 
-  it("name no private e-mail address", () => {
-    expect(pageText(IMPRESSUM) + pageText(PRIVACY)).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
+  it("names no e-mail address but the contact address", () => {
+    const addresses = new Set(both.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) ?? []);
+    expect([...addresses]).toEqual(OWNER_INPUT_PATTERN.test(owner.email) ? [] : [owner.email]);
   });
 });
 
@@ -240,7 +247,9 @@ describe("the privacy policy against the code", () => {
   });
 
   it("carries the date of the version once, and no 'not legal advice' or 'draft' text on either page", () => {
-    expect(LEGAL_VERSION_DATE).toBe("2026-12-20");
+    expect(LEGAL_VERSION_DATE).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(new Date(`${LEGAL_VERSION_DATE}T00:00:00Z`).toISOString().slice(0, 10)).toBe(LEGAL_VERSION_DATE); // a real day
+    expect(LEGAL_VERSION_DATE <= new Date().toISOString().slice(0, 10), "not in the future").toBe(true);
     expect(pageText(PRIVACY)).toContain(LEGAL_VERSION_DATE);
     for (const page of [IMPRESSUM, PRIVACY]) expect(pageText(page)).not.toMatch(/legal advice|\bdraft\b|rechtsberatung/i);
   });

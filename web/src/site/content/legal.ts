@@ -7,14 +7,15 @@ import { OWNER_INPUT } from "../owner-input";
 /** The date of this version of both texts. */
 export const LEGAL_VERSION_DATE = "2026-12-20";
 
+/** What only the owner knows. */
+export interface Owner { name: string; address: string; email: string }
+
 /** The three things the owner has to supply before going live. Nothing else on the legal pages is a marker. */
-export const OWNER = {
+export const OWNER: Owner = {
   name: OWNER_INPUT("full name"),
   address: OWNER_INPUT("postal address or place of residence"),
   email: OWNER_INPUT("contact e-mail"),
-} as const;
-
-export const OWNER_MARKERS: readonly string[] = [OWNER.name, OWNER.address, OWNER.email];
+};
 
 /** Every link of the two pages that leaves the site, in one list (checked by hand on 2026-12-20). The pages load nothing from them. */
 export const LEGAL_LINKS = {
@@ -85,7 +86,7 @@ export const RELAY_STORED: RelayRow[] = [
 
 const GUIDE_FACT = (text: string): Block => ({ kind: "p", text: [text] });
 
-export const IMPRESSUM: LegalPage = {
+const impressum = (owner: Owner): LegalPage => ({
   title: "Impressum",
   subtitle: "Legal notice",
   intro: ["Information about the operator of this website."],
@@ -97,9 +98,9 @@ export const IMPRESSUM: LegalPage = {
         {
           kind: "dl",
           items: [
-            { term: "Name", def: [OWNER.name] },
-            { term: "Address", def: [OWNER.address] },
-            { term: "Contact e-mail", def: [OWNER.email] },
+            { term: "Name", def: [owner.name] },
+            { term: "Address", def: [owner.address] },
+            { term: "Contact e-mail", def: [owner.email] },
           ],
         },
       ],
@@ -119,11 +120,11 @@ export const IMPRESSUM: LegalPage = {
       ],
     },
   ],
-};
+});
 
 const fact = (text: Para): Block => ({ kind: "p", text });
 
-export const PRIVACY: LegalPage = {
+const privacy = (owner: Owner): LegalPage => ({
   title: "Privacy policy",
   intro: [
     "This page says which data of yours reach which service when you use this website and the browser version of Synapse, why, and for how long. It follows what the software does.",
@@ -152,9 +153,9 @@ export const PRIVACY: LegalPage = {
         {
           kind: "dl",
           items: [
-            { term: "Name", def: [OWNER.name] },
-            { term: "Address", def: [OWNER.address] },
-            { term: "Contact e-mail", def: [OWNER.email] },
+            { term: "Name", def: [owner.name] },
+            { term: "Address", def: [owner.address] },
+            { term: "Contact e-mail", def: [owner.email] },
           ],
         },
         fact(["NCBI and the literature providers run their own services. What they receive is governed by their own policies, linked below."]),
@@ -256,7 +257,7 @@ export const PRIVACY: LegalPage = {
       id: "rights",
       heading: "Your rights",
       blocks: [
-        fact(["Under the GDPR you have the right of access, rectification, erasure and restriction of processing of your personal data, and the right to object to processing that rests on legitimate interests. To use a right, write to the contact e-mail above: ", OWNER.email, ". What you send by e-mail is used to answer it."]),
+        fact(["Under the GDPR you have the right of access, rectification, erasure and restriction of processing of your personal data, and the right to object to processing that rests on legitimate interests. To use a right, write to the contact e-mail above: ", owner.email, ". What you send by e-mail is used to answer it."]),
         fact(["You can complain to a supervisory authority. In Austria this is the ", { link: "dsb" }, "."]),
       ],
     },
@@ -266,4 +267,9 @@ export const PRIVACY: LegalPage = {
       blocks: [fact([`This version is dated ${LEGAL_VERSION_DATE}.`])],
     },
   ],
-};
+});
+
+/** The two pages for a given owner (the tests give their own). */
+export const legalPages = (owner: Owner): { IMPRESSUM: LegalPage; PRIVACY: LegalPage } => ({ IMPRESSUM: impressum(owner), PRIVACY: privacy(owner) });
+
+export const { IMPRESSUM, PRIVACY } = legalPages(OWNER);
