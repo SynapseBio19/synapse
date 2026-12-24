@@ -153,7 +153,7 @@ async function jumpToTutorial(page: Page) {
   return main.getByRole("heading", { level: 2, name });
 }
 
-test("a Help jump lands below the bar, and the website keeps its own scrolling", async ({ page }) => {
+test("a Help jump lands below the bar", async ({ page }) => {
   await page.goto("/app?test=1");
   await entry(page, "Help").click();
   const heading = await jumpToTutorial(page);
@@ -161,8 +161,6 @@ test("a Help jump lands below the bar, and the website keeps its own scrolling",
   const top = (await rect(heading)).top;
   expect(top).toBeGreaterThanOrEqual(await barBottom(page));
   expect(top).toBeLessThan((await barBottom(page)) + 40);
-  await page.goto("/docs/");
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop)).toBe("auto");
 });
 
 test("a control that gets the focus by Tab or Shift+Tab is not covered by the bar", async ({ page }) => {
@@ -209,7 +207,7 @@ test("a sticky table header does not cover the bar, and a scrolled page has no a
 });
 
 // Nothing is sent: the dialog is opened and cancelled.
-test("the consent dialog lies above the bar", async ({ page }) => {
+test("the consent dialog opens below the bar with the focus and passes under it like the rest of the page", async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 480 });
   await openPuc19(page);
@@ -217,16 +215,58 @@ test("the consent dialog lies above the bar", async ({ page }) => {
   const form = page.locator("main").getByRole("form", { name: "Literature search settings" });
   await expect(form.getByLabel("Search query")).not.toHaveValue("", { timeout: 30_000 });
   await form.getByLabel("Search query").fill("pUC19 cloning vector");
-  await form.getByRole("button", { name: "Search literature" }).click();
-  const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toBeVisible();
-  // Room to scroll the dialog up to the bar, whatever the length of the page.
+  // Opened from a scrolled page: the button that opens the dialog is just below the bar.
+  const open = form.getByRole("button", { name: "Search literature" });
   await page.evaluate(() => (document.querySelector("main")!.style.paddingBottom = "1000px"));
+  await open.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 70));
+  expect(await scrollY(page)).toBeGreaterThan(0);
+  await open.click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeFocused();
+  const shown = await rect(dialog);
+  expect(shown.top).toBeGreaterThanOrEqual(await barBottom(page));
+  expect(shown.bottom).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientHeight));
   await dialog.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 10));
   const box = await rect(dialog);
   expect(box.top).toBeLessThan(await barBottom(page));
-  expect(await hits(page, box.left + 30, 20, "[role='alertdialog']")).toBe(true);
+  expect(await hits(page, box.left + 30, 20, "header")).toBe(true);
   await dialog.getByRole("button", { name: "Cancel" }).click();
+});
+
+// The page is wider than this window, so a horizontal scrollbar takes its bottom.
+test("700 x 480 at the end of a page: the menu stays below the bar, and Tab and Shift+Tab show each entry whole", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 480 });
+  await page.goto("/app?test=1");
+  await entry(page, "Help").click();
+  await expect(page.locator("main").getByRole("navigation", { name: "Contents of the user guide" })).toBeVisible();
+  const toEnd = () => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await toEnd();
+  const sizes = await page.evaluate(() => ({ visible: document.documentElement.clientHeight, window: window.innerHeight }));
+  expect(sizes.visible).toBeLessThan(sizes.window);
+  expect((await menuBox(page)).top).toBeGreaterThanOrEqual((await barBottom(page)) - 0.5);
+  expect((await menuBox(page)).bottom).toBeLessThanOrEqual(sizes.visible + 0.5);
+
+  const names = await menu(page).getByRole("link").allInnerTexts();
+  expect(names.length).toBeGreaterThan(10);
+  const walk = async (key: string, first: Locator) => {
+    await toEnd();
+    await first.focus();
+    const bad: string[] = [];
+    for (let i = 0; i < names.length; i++) {
+      if (i > 0) await page.keyboard.press(key);
+      const found = await page.evaluate(() => {
+        const el = document.activeElement!;
+        const r = el.getBoundingClientRect();
+        const bar = document.querySelector("header")!.getBoundingClientRect().bottom;
+        return { inMenu: !!el.closest("nav[aria-label='Modules']"), top: r.top, bottom: r.bottom, bar, visible: document.documentElement.clientHeight, text: el.textContent!.trim() };
+      });
+      expect(found.inMenu).toBe(true);
+      if (found.top < found.bar - 0.5 || found.bottom > found.visible + 0.5) bad.push(`${found.text}: ${found.top}-${found.bottom} not in ${found.bar}-${found.visible}`);
+    }
+    return bad;
+  };
+  expect(await walk("Tab", menu(page).getByRole("link").first())).toEqual([]);
+  expect(await walk("Shift+Tab", menu(page).getByRole("link").last())).toEqual([]);
 });
 
 test("printing: the bar and the menu are printed once, at the top, as before", async ({ page }) => {

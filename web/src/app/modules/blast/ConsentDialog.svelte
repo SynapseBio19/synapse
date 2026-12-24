@@ -62,8 +62,7 @@
 </div>
 
 <style>
-  /* Above the sticky top bar (z-index 10) wherever the page is scrolled to. */
-  .confirm { position: relative; z-index: 20; max-width: 46rem; margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel2); }
+  .confirm { max-width: 46rem; margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel2); }
   .confirm:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .confirm h3 { font-size: 15px; margin: 0 0 6px; }
   .confirm p { margin: 0 0 8px; color: var(--text); }

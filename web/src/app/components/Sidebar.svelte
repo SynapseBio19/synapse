@@ -5,8 +5,7 @@
 </script>
 
 <nav aria-label="Modules">
-  <!-- The column is as tall as the page; this part stays below the top bar and scrolls by itself in a low window.
-       Its space at the end keeps the last entry clear of a horizontal scrollbar, which 100vh does not leave out. -->
+  <!-- The column is as tall as the page; this part stays below the top bar and scrolls by itself in a low window. -->
   <div class="stay">
     {#each GROUPS as group (group.title)}
       <h2>{group.title}</h2>
@@ -38,7 +37,7 @@
 
 <style>
   nav { width: 246px; flex: none; background: var(--panel); border-right: 1px solid var(--line); }
-  .stay { position: sticky; top: var(--bar-height); max-height: calc(100vh - var(--bar-height)); box-sizing: border-box; overflow-y: auto; padding: 12px 8px 24px; background: var(--panel); }
+  .stay { position: sticky; top: var(--bar-height); max-height: calc(var(--window-height, 100vh) - var(--bar-height)); box-sizing: border-box; overflow-y: auto; padding: 12px 8px; background: var(--panel); }
   h2 { font-size: 11px; letter-spacing: 0.12em; color: var(--muted); margin: 14px 10px 6px; font-weight: 600; }
   .item { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
   a.item:hover { background: var(--panel2); }

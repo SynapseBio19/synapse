@@ -6,7 +6,7 @@ import Shell from "../../src/app/components/Shell.svelte";
 import { addNotice, cancelWithNotice, dismissNotice } from "../../src/app/notices";
 import type { NoticeItem } from "../../src/app/modules";
 
-// jsdom has no ResizeObserver, which the top bar uses to publish its height; what follows the height is measured in
+// jsdom has no ResizeObserver, which the shell uses to measure the top bar and the window; what follows from them is measured in
 // sticky.spec.ts.
 beforeAll(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });

@@ -36,6 +36,16 @@
     return () => document.documentElement.style.removeProperty("--bar-height");
   });
 
+  // The height the window shows: 100vh includes a horizontal scrollbar, this does not. It is read from a fixed box
+  // (.window below), whose size follows the window and the scrollbar and never the page's content.
+  let windowHeight = $state(0);
+
+  // Until the first measurement the menu falls back to 100vh.
+  $effect(() => {
+    if (windowHeight > 0) document.documentElement.style.setProperty("--window-height", `${windowHeight}px`);
+    return () => document.documentElement.style.removeProperty("--window-height");
+  });
+
   /** A module chosen in the menu, also the open one, and the start page are shown from their top. */
   const toTop = () => window.scrollTo(0, 0);
 </script>
@@ -56,6 +66,7 @@
       {/if}
     </main>
   </div>
+  <div class="window" aria-hidden="true" bind:clientHeight={windowHeight}></div>
   <!-- Raw engine state for tests and assistive tooling; the visible text is in the top bar. -->
   <span class="sr-only" data-testid="engine-status">{status}</span>
 </div>
@@ -66,6 +77,7 @@
      the focus is in the bar itself the padding is off: Chromium would otherwise scroll the page to "uncover" it. */
   :global(html) { scroll-padding-top: calc(var(--bar-height) + 4px); }
   :global(html:has([data-testid="app-root"] > header:focus-within)) { scroll-padding-top: 0; }
+  .window { position: fixed; top: 0; bottom: 0; left: 0; width: 0; visibility: hidden; pointer-events: none; }
   .shell { display: flex; flex-direction: column; min-height: 100vh; }
   .wrap { display: flex; flex: 1; min-height: 0; }
   main { flex: 1; padding: 16px 20px; min-width: 0; }
