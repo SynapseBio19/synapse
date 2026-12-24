@@ -5,7 +5,7 @@
   import type { SaveStatus } from "../persistence/autosave";
   import JobStatus from "./JobStatus.svelte";
 
-  let { status, onCancel, onLoad, onSave, canSave = false, recordSwitcher, saveStatus = "saved" }: {
+  let { status, onCancel, onLoad, onSave, canSave = false, recordSwitcher, saveStatus = "saved", height = $bindable(0) }: {
     status: EngineStatus;
     /** The autosave state: the label never claims a save that failed. */
     saveStatus?: SaveStatus;
@@ -15,7 +15,13 @@
     onSave?: () => void;
     canSave?: boolean;
     recordSwitcher?: Snippet;
+    /** The bar's rendered height in px: the menu below it and the page's jumps follow it. */
+    height?: number;
   } = $props();
+  let box: ResizeObserverSize[] | undefined = $state();
+  $effect(() => {
+    if (box) height = box[0].blockSize;
+  });
   const SAVE_LABELS: Record<SaveStatus, string> = {
     saved: "Saved in this browser",
     saving: "Saving…",
@@ -23,7 +29,7 @@
   };
 </script>
 
-<header>
+<header bind:borderBoxSize={box}>
   <div class="logo">SYN<span>A</span>PSE</div>
   {#if recordSwitcher}<div class="slot">{@render recordSwitcher()}</div>{/if}
   <button class="btn" type="button" onclick={onLoad}>＋ Load sequence</button>
@@ -34,7 +40,7 @@
 </header>
 
 <style>
-  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 10; min-width: max-content; }
   header :global(*) { white-space: nowrap; }
   .logo { font-weight: 600; letter-spacing: 0.35em; color: var(--text); }
   .logo span { color: var(--cyan); }
@@ -45,4 +51,5 @@
   .btn:hover:not(:disabled) { background: var(--panel2); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  @media print { header { position: static; } }
 </style>

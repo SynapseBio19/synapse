@@ -27,12 +27,23 @@
     /** Later tasks render real modules here; unset modules show the placeholder. */
     view?: Snippet<[ModuleId]>;
   } = $props();
+
+  let barHeight = $state(0);
+
+  // The one place the bar's measured height is published: the menu's position and the root's scroll padding use it.
+  $effect(() => {
+    document.documentElement.style.setProperty("--bar-height", `${barHeight}px`);
+    return () => document.documentElement.style.removeProperty("--bar-height");
+  });
+
+  /** A module chosen in the menu, also the open one, and the start page are shown from their top. */
+  const toTop = () => window.scrollTo(0, 0);
 </script>
 
 <div class="shell" data-testid="app-root">
-  <TopBar {status} {onCancel} {onLoad} {onSave} {canSave} {recordSwitcher} {saveStatus} />
+  <TopBar {status} {onCancel} onLoad={() => { onLoad?.(); toTop(); }} {onSave} {canSave} {recordSwitcher} {saveStatus} bind:height={barHeight} />
   <div class="wrap">
-    <Sidebar {current} onSelect={(id) => { current = id; onSelect?.(); }} />
+    <Sidebar {current} onSelect={(id) => { current = id; onSelect?.(); toTop(); }} />
     <main>
       {#each notices as notice}
         <Notice level={notice.level} text={notice.text} onDismiss={onDismiss && (() => onDismiss(notice))} />
@@ -50,6 +61,11 @@
 </div>
 
 <style>
+  /* The page's own jumps (focus by Tab, the Help contents, Page Down) keep clear of the sticky bar; the 4 px hold a
+     focus ring. --bar-height exists only while the app is shown, so the website's pages keep their scrolling. While
+     the focus is in the bar itself the padding is off: Chromium would otherwise scroll the page to "uncover" it. */
+  :global(html) { scroll-padding-top: calc(var(--bar-height) + 4px); }
+  :global(html:has([data-testid="app-root"] > header:focus-within)) { scroll-padding-top: 0; }
   .shell { display: flex; flex-direction: column; min-height: 100vh; }
   .wrap { display: flex; flex: 1; min-height: 0; }
   main { flex: 1; padding: 16px 20px; min-width: 0; }

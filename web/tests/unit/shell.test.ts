@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import Shell from "../../src/app/components/Shell.svelte";
 import { addNotice, cancelWithNotice, dismissNotice } from "../../src/app/notices";
 import type { NoticeItem } from "../../src/app/modules";
 
+// jsdom has no ResizeObserver, which the top bar uses to publish its height; what follows the height is measured in
+// sticky.spec.ts.
+beforeAll(() => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+});
 afterEach(cleanup);
 
 const err: NoticeItem = { level: "error", text: "Restore failed" };
