@@ -852,8 +852,9 @@ describe("Landing page", () => {
 
   it("states the privacy facts as the app has them, not as 'only the providers you choose', and links the policy", () => {
     const section = pageText(block(/<h2\b[^>]*>Privacy as a feature/, "<h2 id=\"reports\""));
-    expect(section).toContain("Your sequences stay in your browser");
-    expect(section).toContain("only after you confirm");
+    expect(section).toContain("Your sequences stay in your browser unless you send one to BLAST. Loading, saving and the analyses send none of your data to any server.");
+    expect(section).not.toContain("send nothing to any server");
+    expect(section).toContain("each only after you confirm a search in a dialog or ask the app to continue one");
     expect(section).toContain("through Synapse's relay");
     expect(section).toContain("up to twelve");
     expect(section).toContain("Europe PMC, PubMed and Crossref");

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  APP_STORES, BLAST_HOST, BLAST_JOB_FIELDS, CLEAR_LABEL, RECENT_LIMIT, RECENT_LIMIT_WORD, SESSION_FIELDS, SETTINGS_MODULES, IMPRESSUM, LEGAL_LINKS, LEGAL_VERSION_DATE, LITERATURE_PROVIDER_NAMES, LOOKUP_LIMIT, LOOKUP_LIMIT_WORD, NO_COOKIES_SENTENCE,
+  APP_STORES, BLAST_FOLLOW_UP, BLAST_HOST, BLAST_JOB_FIELDS, CLEAR_LABEL, RECENT_LIMIT, RECENT_LIMIT_WORD, SESSION_FIELDS, SETTINGS_MODULES, IMPRESSUM, LEGAL_LINKS, LEGAL_VERSION_DATE, LITERATURE_PROVIDER_NAMES, LOOKUP_LIMIT, LOOKUP_LIMIT_WORD, NO_COOKIES_SENTENCE,
   OWNER, legalPages, PRIVACY, RELAY_NEVER_STORED, RELAY_STORED, type Block, type LegalPage, type Owner, type Para,
 } from "../../src/site/content/legal";
 import { PROVIDERS } from "../../src/app/modules/literature/literatureFormat";
@@ -135,7 +135,7 @@ describe("the privacy policy against the code", () => {
     expect(gate).toContain("if (last !== undefined && now - last < 60_000) return;"); // the clean-up runs at most once a minute
   });
 
-  it("is right about the relay's log line, its outgoing headers and the platform logs", () => {
+  it("is right about the relay's outgoing headers and the platform logs", () => {
     expect(file("relay/src/handler.ts")).toContain("log(`${request.method} ${new URL(request.url).pathname} ${response.status}`)");
     expect(file("relay/src/handler.ts")).toContain('request.headers.get("CF-Connecting-IP")');
     expect(file("relay/src/handler.ts")).toContain('headers: { "Content-Type": "application/x-www-form-urlencoded" }'); // nothing of the visitor is passed on
@@ -143,7 +143,26 @@ describe("the privacy policy against the code", () => {
     expect(wrangler).toMatch(/\[observability\]\s+enabled = false/);
     expect(wrangler).toContain("invocation_logs = false");
     expect(wrangler).toContain("[[durable_objects.bindings]]");
-    expect(pageText(PRIVACY)).toContain("POST /Blast.cgi 200");
+  });
+
+  it("says that a confirmed BLAST search is followed up without a new dialog, as blast.svelte.ts does it", () => {
+    expect(flat(pageText(PRIVACY))).toContain(BLAST_FOLLOW_UP);
+    const store = file("src/app/state/blast.svelte.ts");
+    expect(store).toContain("session.restoredHooks.push((origin) => void blast.resumeAll(origin));");
+    // The browser's own saved session is restored on opening the app, and only that: a project file's searches are stopped.
+    expect(file("src/app/App.svelte")).toContain("void restoreSaved();");
+    expect(store).toContain('if (origin === "project") {');
+    expect(flat(pageText(PRIVACY))).toContain("A search in a project file that you open is stopped instead: nothing is sent until you press “Wait again”.");
+    expect(file("../analyses/_blast/config.py")).toContain("NCBI_MIN_POLL_INTERVAL_SECONDS = 60.0");
+    for (const label of ["Wait again", "Collect again"]) expect(file("src/app/modules/blast/JobStatus.svelte")).toContain(`>${label}</button>`);
+  });
+
+  it("says what the deployed relay logs: nothing, because the Worker passes no log function", () => {
+    expect(file("relay/src/worker.ts")).toContain("return handle(request, env, gate, () => Date.now(), fetch);");
+    expect(file("relay/src/handler.ts")).toContain("log: Log = () => {},");
+    const text = flat(pageText(PRIVACY));
+    expect(text).toContain("The relay writes no log of its own. It is configured to switch off Cloudflare's persisted logs and invocation logs.");
+    expect(text).not.toContain("receives one line");
   });
 
   it("uses the app's own label for deleting the saved session, and the app stores only in IndexedDB", () => {
@@ -174,7 +193,7 @@ describe("the privacy policy against the code", () => {
     const text = flat(pageText(PRIVACY));
     for (const part of [
       "the query sequence;", "the query's name, sent as the FASTA header of the query", "such as ORF-001, and does not contain the record's name",
-      "Resuming a search later sends only its request ID", "If no relay is configured, the BLAST module says so and sends nothing",
+      "If no relay is configured, the BLAST module says so and sends nothing",
       "No relay is involved", "the number of results per source, the date range and the open-access choice",
       "Every provider that is contacted sees your IP address",
     ]) expect(text, part).toContain(part);
@@ -191,7 +210,8 @@ describe("the privacy policy against the code", () => {
       expect(file(path), path).not.toMatch(/relay/i);
     }
     // Only the visitor's data is meant by "send nothing": the page and the app load their own files from this site.
-    expect(text).toContain("send none of your data to any server");
+    expect(text).toContain("Your sequences stay in your browser unless you send one to BLAST. Loading, saving and the analyses send none of your data to any server.");
+    expect(text).toContain("each only after you confirm a search in a dialog or ask the app to continue one");
     expect(text).toContain("load their own files, including the analysis engine, from this website");
   });
 
@@ -275,7 +295,6 @@ describe("wording", () => {
     expect(text).not.toMatch(/pseudonymis|cancell|organis|licence|behaviour/i);
     expect(text).toContain("pseudonymized, not anonymous");
     expect(text).toContain("canceling the dialog");
-    expect(text).toContain("The relay is configured to switch off Cloudflare's persisted logs and invocation logs.");
     expect(text).toContain("What you send by e-mail is used to answer it.");
   });
 });

@@ -123,7 +123,7 @@
     {/if}
   </div>
 
-  <p class="privacy">Your sequences stay in this browser. Nothing is uploaded unless you start a BLAST or literature search.</p>
+  <p class="privacy">Your sequences stay in this browser unless you send one to BLAST. Loading, saving and the analyses send none of your data to any server; a literature search sends your search text.</p>
 </section>
 
 <style>

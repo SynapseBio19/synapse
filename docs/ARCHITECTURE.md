@@ -345,8 +345,8 @@ web/
   structure and field types are checked before anything replaces the open
   session; record indices (which count records across all files, not
   files) are checked by the engine after loading, and an index out of
-  range is shown as an ERROR. Sequences
-  stay in the browser.
+  range is shown as an ERROR. Autosave
+  and project files send nothing anywhere.
 - **Identity job.** `web/engine/identity/run.mjs` runs the characterization
   scenarios of `tests/` inside Pyodide (under Node), installed from the
   built wheel, and compares each result with the committed snapshots using

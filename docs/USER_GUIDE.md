@@ -221,10 +221,12 @@ the website itself.
   Experiment Planner is greyed out and marked “Coming soon”: it is planned
   and not available.
 
-**What leaves the browser.** Your sequences stay in this browser. Loading,
-saving and the analyses run in the page and send nothing to any server;
-only two modules contact other services, each only after you confirm in a
-dialog. Opening them, typing and cancelling the dialog send nothing.
+**What leaves the browser.** Your sequences stay in your browser unless
+you send one to BLAST. Loading, saving and the analyses run in the page and
+send none of your data to any server. Only two modules contact other
+services, each only after you confirm a search in a dialog or ask the app
+to continue one. Opening them, typing and cancelling the dialog send
+nothing.
 
 - **BLAST (NCBI).** The dialog asks “Send this query to NCBI?”. If you
   confirm, the query sequence, the settings of the search (program,
@@ -242,12 +244,21 @@ dialog. Opening them, typing and cancelling the dialog send nothing.
   the last submission (until the next one); for each request ID, the time
   of the last status request for a minute and the final status and the
   times of up to three result downloads for an hour; and for each client a
-  one-way hash of the address with its request times for a minute. Its log
-  line holds only the method, the path and the status code of a request
-  (web/relay/README.md). Resuming a search asks “Contact NCBI for request
-  …” and sends only the request ID. The relay is needed: while none is
-  configured the module says “NCBI BLAST is not available in this web app
-  yet: no relay is configured” and sends nothing.
+  one-way hash of the address with its request times for a minute. The
+  deployed relay writes no log of its own (web/relay/README.md). The relay
+  is needed: while none is configured the module says “NCBI BLAST is not
+  available in this web app yet: no relay is configured” and sends nothing.
+
+  After you confirm a search, the app waits for NCBI's estimated time (at
+  least a minute), then asks NCBI through the relay about once a minute
+  whether it is ready, and then fetches the result. If you close or reload
+  the app while a search is waiting, it continues when the app restores
+  your saved session, without a new dialog. “Wait again” and “Collect
+  again” also contact NCBI. Of your search, these requests carry only the
+  request ID; the relay sees your IP address. A search in a project file
+  that you open is stopped instead: nothing is sent until you press “Wait
+  again”. “Resume Search by Request ID” asks “Contact NCBI for request …”
+  first and sends only the request ID.
 - **Literature.** The dialog asks “Send the query?” and names the
   providers you ticked among PubMed, Europe PMC, OpenAlex and Crossref. If
   you confirm, your browser sends the text of the search query field, the

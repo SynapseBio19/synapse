@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // jsdom: the markdown processor of the site build resolves its browser variant under this test setup, which needs a DOM.
 // docs/USER_GUIDE.md as the website renders it (src/site/guide.ts), and what the guide itself must say.
+import { BLAST_FOLLOW_UP } from "../../src/site/content/legal";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -153,7 +154,7 @@ describe("docs/USER_GUIDE.md", () => {
     expect(flat).toContain("the time of the last submission (until the next one)");
     expect(flat).toContain("for each request ID, the time of the last status request for a minute and the final status and the times of up to three result downloads for an hour");
     expect(flat).toContain("for each client a one-way hash of the address with its request times for a minute");
-    expect(flat).toContain("Its log line holds only the method, the path and the status code of a request");
+    expect(flat).toContain("The deployed relay writes no log of its own");
     const gate = readFileSync("relay/src/gate.ts", "utf-8");
     // Every put of the gate is one of the six keys listed (the client key is built as `ip:${tag}` and put as `key`).
     const puts = [...gate.matchAll(/store\.put\(([^,]+),/g)].map((m) => m[1]!).sort();
@@ -218,3 +219,22 @@ function appSourceText(): string {
   files.push("../analyses/_blast/info.py", "engine/synapse_bridge/modules_blast.py");
   return files.map((file) => readFileSync(file, "utf-8")).join("\n").replace(/\s+/g, " ");
 }
+
+describe("what is sent, in the guide, the README and on the app's start page", () => {
+  const flatFile = (path: string): string => readFileSync(path, "utf-8").replace(/\s+/g, " ");
+
+  it("says that sequences stay unless sent to BLAST, never that nothing is sent at all", () => {
+    for (const path of ["../docs/USER_GUIDE.md", "../README.md"]) {
+      const text = flatFile(path);
+      expect(text, path).toMatch(/your sequences stay in your browser unless you send one to BLAST/i);
+      expect(text, path).toContain("send none of your data to any server");
+      expect(text, path).not.toMatch(/send (nothing|no data) to (a|any) server/);
+    }
+    expect(flatFile("src/app/components/StartPage.svelte")).toContain("Your sequences stay in this browser unless you send one to BLAST. Loading, saving and the analyses send none of your data to any server; a literature search sends your search text.");
+  });
+
+  it("describes the BLAST follow-up requests in the policy's words", () => {
+    expect(flatFile("../docs/USER_GUIDE.md")).toContain(BLAST_FOLLOW_UP);
+    expect(flatFile("../README.md")).toContain("a confirmed BLAST search is then followed until its result is there, also after a reload, and “Wait again” and “Collect again” contact NCBI too");
+  });
+});

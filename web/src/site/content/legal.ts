@@ -5,7 +5,7 @@
 import { OWNER_INPUT } from "../owner-input";
 
 /** The date of this version of both texts. */
-export const LEGAL_VERSION_DATE = "2026-12-20";
+export const LEGAL_VERSION_DATE = "2026-12-24";
 
 /** What only the owner knows. */
 export interface Owner { name: string; address: string; email: string }
@@ -47,6 +47,9 @@ export const CLEAR_LABEL = "Clear all data";
 /** How many found articles the literature search looks up afterwards (a test checks it against the code). */
 export const LOOKUP_LIMIT = 12;
 export const LOOKUP_LIMIT_WORD = "twelve";
+/** What happens after a confirmed BLAST search (state/blast.svelte.ts); the user guide says the same sentences. */
+export const BLAST_FOLLOW_UP =
+  "After you confirm a search, the app waits for NCBI's estimated time (at least a minute), then asks NCBI through the relay about once a minute whether it is ready, and then fetches the result. If you close or reload the app while a search is waiting, it continues when the app restores your saved session, without a new dialog. “Wait again” and “Collect again” also contact NCBI. Of your search, these requests carry only the request ID; the relay sees your IP address.";
 /** The literature providers, as the app lists them (a test compares them with the app's list). */
 export const LITERATURE_PROVIDER_NAMES = ["PubMed", "Europe PMC", "OpenAlex", "Crossref"] as const;
 /** The only address the relay forwards to (a test compares it with `NCBI_URL` of web/relay/wrangler.toml). */
@@ -137,10 +140,10 @@ const privacy = (owner: Owner): LegalPage => ({
         {
           kind: "ul",
           items: [
-            ["Your sequences, results and settings stay in your browser. Loading, saving and the analyses send none of your data to any server."],
+            ["Your sequences stay in your browser unless you send one to BLAST. Loading, saving and the analyses send none of your data to any server."],
             [NO_COOKIES_SENTENCE + " The content pages load nothing from other servers."],
             ["Like any web server, the hosting service sees your IP address when you visit."],
-            ["Two modules contact other services, each only after you confirm in a dialog: BLAST (through Synapse's relay to NCBI) and the literature search (directly to the providers you tick)."],
+            ["Two modules contact other services, each only after you confirm a search in a dialog or ask the app to continue one: BLAST (through Synapse's relay to NCBI) and the literature search (directly to the providers you tick)."],
           ],
         },
       ],
@@ -207,8 +210,9 @@ const privacy = (owner: Owner): LegalPage => ({
           ],
         },
         fact([
-          "The request travels through Synapse's relay, a small program that runs on Cloudflare. It forwards to NCBI's BLAST address only, adds the project's tool name and, when one is set, the project's contact address (NCBI asks both of every client), and does not add your IP address to the request. Resuming a search later sends only its request ID.",
+          "The request travels through Synapse's relay, a small program that runs on Cloudflare. It forwards to NCBI's BLAST address only, adds the project's tool name and, when one is set, the project's contact address (NCBI asks both of every client), and does not add your IP address to the request.",
         ]),
+        fact([BLAST_FOLLOW_UP + " A search in a project file that you open is stopped instead: nothing is sent until you press “Wait again”."]),
         fact(["If no relay is configured, the BLAST module says so and sends nothing."]),
         fact([
           "Purposes: running the search you asked for; and, in the relay, keeping NCBI's usage limits for all users together. Legal basis: the search is made at your request after your confirmation; the relay's rate limits rest on legitimate interests (Art. 6(1)(f) GDPR) in keeping NCBI's limits. Recipients: Cloudflare, which runs the relay (",
@@ -229,7 +233,7 @@ const privacy = (owner: Owner): LegalPage => ({
         fact(["To apply the limit for each client, the relay reads your IP address while it handles your request and keeps only the one-way hash described above."]),
         fact(["What the relay does not keep, in the words of its documentation:"]),
         { kind: "quote", text: RELAY_NEVER_STORED },
-        fact(["The relay's own log receives one line per request with the method, the path and the status code, for example POST /Blast.cgi 200. The relay is configured to switch off Cloudflare's persisted logs and invocation logs."]),
+        fact(["The relay writes no log of its own. It is configured to switch off Cloudflare's persisted logs and invocation logs."]),
       ],
     },
     {

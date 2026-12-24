@@ -9,7 +9,7 @@ test("start page shows the privacy line and the recent-projects hook", async ({ 
   await page.goto("/app");
   await expect(
     page.getByText(
-      "Your sequences stay in this browser. Nothing is uploaded unless you start a BLAST or literature search.",
+      "Your sequences stay in this browser unless you send one to BLAST. Loading, saving and the analyses send none of your data to any server; a literature search sends your search text.",
       { exact: true },
     ),
   ).toBeVisible();

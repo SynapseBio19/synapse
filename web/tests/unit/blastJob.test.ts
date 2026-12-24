@@ -9,6 +9,7 @@ import {
   type BlastRequest,
   type Clock,
 } from "../../src/app/state/blast.svelte";
+import { BLAST_FOLLOW_UP } from "../../src/site/content/legal";
 
 // The loop's timing is the unit under test: the engine is a script that answers each bridge call (the bridge itself is
 // proven in web/engine/tests/test_blast_module.py). The numbers the loop reads from the engine (the poll interval and
@@ -466,6 +467,18 @@ describe("a reload", () => {
     expect(note?.level).toBe("note");
     expect(note?.text).toContain("Only the request ID is sent");
     expect(note?.text).not.toContain("C3");
+  });
+
+  it("after a reload asks about a confirmed search without a new confirmation, with its request ID only", async () => {
+    const { engine, store } = setup();
+    engine.jobs = [jobOf({ rid: "A1", next_check_at: null })];
+    await store.resumeAll("autosave");
+    await clock.advance(0);
+    expect(engine.calls.filter((c) => c.fn === "blast_status").map((c) => c.args)).toEqual([{ rid: "A1" }]);
+    expect(engine.count("blast_submit") + engine.count("blast_resume_rid")).toBe(0); // the two calls that need consent
+    // What the privacy policy and the user guide say about it.
+    expect(BLAST_FOLLOW_UP).toContain("it continues when the app restores your saved session, without a new dialog");
+    expect(BLAST_FOLLOW_UP).toContain("these requests carry only the request ID");
   });
 
   it("does not wait for searches that are done, stopped or failed", async () => {

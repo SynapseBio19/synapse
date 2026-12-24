@@ -93,8 +93,9 @@ tests that use it.
 A browser version and the website for synapse-gen.com are built under
 `web/` and are not published yet. The browser version runs the unchanged
 Python package in the browser (Pyodide), so results are meant to be the
-same as the terminal's, and loading, saving and the analyses send no data
-to a server. CRISPR is shown as Limited and the AI Experiment Planner as
+same as the terminal's. Your sequences stay in your browser unless you send
+one to BLAST, and loading, saving and the analyses send none of your data to
+any server. CRISPR is shown as Limited and the AI Experiment Planner as
 Coming soon; BLAST needs a relay that is not deployed yet; local BLAST+ and
 the energy-based RNA structure are only in the terminal version.
 Details: `docs/ARCHITECTURE.md` section 10, `docs/DEPLOYMENT.md` and
@@ -112,8 +113,10 @@ version needs Node.js 22.23.4 or newer (CI uses Node 24). The Astro
 development tools send anonymous usage data to Astro unless telemetry
 is turned off; set `ASTRO_TELEMETRY_DISABLED=1` (as CI does) or run
 `npx astro telemetry disable` once. The application itself contacts no
-third-party host except in the BLAST and literature modules, each after
-you confirm in a dialog.
+third-party host except in the BLAST and literature modules, each only after
+you confirm a search in a dialog or ask it to continue one: a confirmed BLAST
+search is then followed until its result is there, also after a reload, and
+“Wait again” and “Collect again” contact NCBI too.
 
 ## Dependencies
 
