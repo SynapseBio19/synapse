@@ -136,6 +136,7 @@
   }
 
   async function openProject(file: File) {
+    const leaves = startLeaves;
     let parsed;
     try {
       const version = await fetchSynapseVersion().catch(() => undefined);
@@ -146,7 +147,8 @@
     }
     // A file that parses is valid; the current session is replaced only after the user agrees.
     if (session.records.length > 0) {
-      pendingProject = { name: file.name, state: parsed.state, notices: parsed.notices };
+      // Left while the file was being read: dropped, as an unanswered question is.
+      if (leaves === startLeaves) pendingProject = { name: file.name, state: parsed.state, notices: parsed.notices };
       return;
     }
     await applyProject(file.name, parsed.state, parsed.notices);
@@ -218,10 +220,20 @@
     startOpen = true;
   }
 
+  /** Counts the leavings of the start page without loading. */
+  let startLeaves = 0;
+
   /** Leaves the start page without loading; an unanswered "Open this project?" is dropped. */
   function closeStart() {
+    startLeaves += 1;
     startOpen = false;
     pendingProject = null;
+  }
+
+  /** A module opened from inside another one starts at its top, as one chosen in the menu does. */
+  function openFromModule(module: ModuleId) {
+    current = module;
+    window.scrollTo(0, 0);
   }
 
   /** Choosing a loaded record shows it, also from the start page. */
@@ -325,7 +337,7 @@
       <SelectedOrfBar orf={session.selectedOrf} length={session.selected.length} onClear={() => session.selectOrf(null)} />
     {/if}
     {#if id === "overview"}
-      <OverviewTabs onOpenModule={(module) => (current = module)} />
+      <OverviewTabs onOpenModule={openFromModule} />
     {:else if id === "orfs"}
       <OrfView />
     {:else if id === "rna"}

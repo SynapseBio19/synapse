@@ -9,7 +9,7 @@ import { session, type RecordInfo, type ResultView } from "../../src/app/state/s
 import fixture from "./primer-engine-fixture.json";
 import { ENZYMES } from "./restrictionFixture";
 
-// The bridge's own primer views for pUC19 (gen_primer_fixture.py): design 380-480, the guide's 396-447 (no pair),
+// The bridge's own primer views for pUC19 (gen_primer_fixture.py): design 380-480, the 52 bp region 396-447 (no pair),
 // EcoRI, a single primer, the site list, the binding sites and the engine's defaults.
 type Kind = "design" | "none" | "site" | "single";
 const FIXTURE = fixture as unknown as Record<Kind, Pick<ResultView, "parameters" | "warnings" | "limitations" | "input_description" | "data">>;
@@ -169,7 +169,7 @@ describe("Design Primers", () => {
     expect(first.getAttribute("data-end")).toBe(String(features[0].end));
   });
 
-  it("the guide's 396-447 yields the engine's answer: 0 pairs and its reason", async () => {
+  it("the 52 bp region 396-447 yields the engine's answer: 0 pairs and its reason", async () => {
     attach({ run_primer: async (n) => view("primer", `primer-${n}`, "none") });
     await runDesign("396–447");
     expect(await screen.findByText("No acceptable primer pair was found.")).toBeTruthy();

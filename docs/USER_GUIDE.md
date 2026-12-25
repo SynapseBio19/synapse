@@ -416,8 +416,10 @@ not modeled.
 ### Step 6: Primer design
 
 Choose **6**, then **1 Design Primers**, and give a target region, for
-example 396 to 447 (the multiple cloning site). Synapse searches forward
-and reverse primers around it and ranks pairs.
+example 350 to 500, which contains the multiple cloning site (396 to
+447). Synapse places both primers inside the target region, so it must be
+at least as long as the smallest product (80 bp by default). It then ranks
+the pairs; here the first gives a 107-bp product from position 360 to 466.
 
 > **Melting temperature.** Synapse computes Tm with the nearest-neighbor
 > model (SantaLucia 1998) at 50 mM Na⁺, 1.5 mM Mg²⁺, 0.2 mM dNTP and

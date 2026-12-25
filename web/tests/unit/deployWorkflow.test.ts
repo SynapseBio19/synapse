@@ -167,6 +167,12 @@ describe("deploy-site.yml: what it may touch", () => {
     expect(deploy.indexOf("stage-site.mjs")).toBeLessThan(deploy.indexOf("git push"));
   });
 
+  it("gives both release checks the relay URL, so that their note about it is true", () => {
+    const steps = code.split(/\n(?=\s+- )/).filter((step) => /run: .*(deploy:check|check-release-ready\.mjs)/.test(step));
+    expect(steps).toHaveLength(2);
+    for (const step of steps) expect(step).toContain("PUBLIC_BLAST_RELAY_URL: ${{ vars.BLAST_RELAY_URL }}");
+  });
+
   it("hands the site over with hidden files, and fails when there is nothing", () => {
     const build = job("build");
     expect(build).toContain("include-hidden-files: true");

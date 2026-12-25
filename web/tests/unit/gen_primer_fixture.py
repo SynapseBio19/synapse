@@ -2,7 +2,7 @@
 """Writes primer-engine-fixture.json: the bridge's own primer views for pUC19 as the engine computed them.
   defaults    primer_config_defaults
   design      run_primer, target 380-480 (pairs)
-  none        run_primer, the guide's target 396-447 (no pair)
+  none        run_primer, target 396-447, 52 bp (no pair)
   site        run_primer_site, EcoRI
   single      run_primer_single, the M13 reverse-style 24-mer
   sites       primer_sites, EcoRI

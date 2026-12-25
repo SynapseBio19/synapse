@@ -23,9 +23,9 @@ the commits. Resume from here.
   relay is not deployed.
 - **The version is still 0.2.0.dev0.** 0.3.0 is not set and not tagged.
 - **What has not happened:**
-  - The final whole-branch review and its fix wave (the plan's step after this
-    documentation) had not happened when this file was written; the points
-    under "Open points after plan 5" are input to it.
+  - The final whole-branch review has happened; its fix wave is recorded under
+    "Final fix wave of plan 5". The controller has not yet renewed the
+    screenshots after it.
   - CI has not seen the branch.
   - **Every browser test ran locally in Microsoft Edge** (`PW_CHANNEL=msedge`);
     CI is set up for Chromium. Nothing has run in Firefox or Safari.
@@ -104,6 +104,36 @@ The genome-scale spec (generated 1-Mb input, run beside other browser tests,
 so not comparable with the dedicated runs below): load and overview 18.9 s,
 RNA run with hairpin pages 43.3 s, digest 3.2 s, restriction overview 6.5 s,
 CRISPR 56.3 s, VCF load 8.3 s, session report (798 MB) 116.6 s.
+## Final fix wave of plan 5 (2026-12-26, after the final whole-branch review)
+
+One fixer, one commit per group of findings.
+
+- **A** (`75346c6`): filling in the owner's details no longer breaks the tests.
+- **B** (`d02290e`): the privacy texts say what is really sent and logged,
+  including the follow-up requests of a BLAST search.
+- **C** (`cf58045`): third-party notices in
+  `web/public/THIRD_PARTY_NOTICES.txt`; links from the app to the website, the
+  privacy policy and the Impressum.
+- **D** (the commit with this text): the guide's step 6 target (350-500), the
+  release checklist, how to go back, the BLAST relay note of the release check,
+  "Use as primer target" starts at the top, and a project file still being read
+  when the start page is left asks nothing later.
+
+One run of each suite on the final code (Windows PC, Edge), 2026-12-26:
+
+| Command | Result | Time |
+|---|---|---|
+| `python -m unittest discover -s tests -t .` | Ran 811 tests, OK (skipped=5) | 71 s |
+| bridge tests (`web/engine/tests`) | Ran 407 tests, OK | 97 s |
+| `ruff check .`, `scripts/ci/pyright_gate.py` | passed; 11 allow-listed errors | 36 s |
+| `npm run check` | 0 errors, 0 warnings, 4 hints | 14 s |
+| `npm run test:unit` | 48 files, 720 tests passed | 9 s |
+| `npm run test:relay` | 31 tests passed | 2 s |
+| `npm run test:build` | 5 files, 114 tests passed | 78 s |
+| `npm run test:e2e` (`GENOME_SCALE_INPUT=generated`) | 218 passed | 311 s |
+| `npm run test:identity` | 636 scenarios, 632 identical, 4 listed differences, 0 unexpected | 12 s |
+| `npm run test:lighthouse` | **failed**: Best Practices 81 (needed 95); performance, accessibility and SEO 100 on the pages listed. The only failing audit is `is-on-https`, for the ad blocker's request to `http://self.adblockultimate.net` | 183 s |
+
 ## Owner steps before BLAST works on the live site
 
 1. Create a Cloudflare account (the free plan is enough).
@@ -477,8 +507,6 @@ None of these is fixed.
 - One green Lighthouse run (ad blocker paused, or the first CI run).
 - After going live: which cookies and headers GitHub Pages sends ("sets no
   cookies" was proven on the built site only).
-- The user guide's step 6 target (396-447) still gives no primer pair (finding
-  1); the checklist says so.
 
 **Behavior a visitor can meet**
 - At 700 px window width the app's top bar is about 1,170 px wide: the page
@@ -536,9 +564,7 @@ under "Open points after plan 3" and "Open points of plans 1 and 2".
 - The relay's client-address hash is unsalted (a salt in the configuration
   would make the stored tags unlinkable to addresses by brute force); an
   optional salt is the owner's decision.
-- The CI runtime and the chained Playwright projects are unmeasured on GitHub
-  (nothing of plan 4 has run there).
-- Branch `web/04-literature-blast` was merged and pushed (`main` at
+- Plan 4 is on `main` and pushed, and its CI run was green (`main` at
   `59c608f`). CRISPR target discovery on a genome-scale record (finding 9) is
   still open.
 
@@ -768,12 +794,13 @@ Pre-existing issues and measurements found during plans 2 to 4. None is
 fixed; each is the owner's decision. Findings 1 to 6 are from plan 2 and are
 still open except where marked.
 
-1. **The user guide's step-6 example yields no primer pairs.** Step 6 of
-   `docs/USER_GUIDE.md` (target 396-447 on pUC19) gives 0 primer pairs in the
+1. **The user guide's step-6 example yielded no primer pairs (fixed in the
+   final wave of plan 5: the guide now uses 350-500, whose first pair is a
+   107-bp product from 360 to 466).** The target 396-447 on pUC19 gives 0 primer pairs in the
    terminal and in the engine. The engine's target is the region both primers
    must lie inside; 52 bp is shorter than the 80-bp minimum amplicon. The web
    shows the engine's answer with its reason (plan 2 R20). A target such as
-   380-480 or 300-700 gives pairs. The guide was not changed.
+   380-480 or 300-700 gives pairs.
 2. **The terminal's "Complete RNA Report" prints an empty DNA preview.**
    `ui/rna_menu.py` (about line 1039) reads a key the engine never sets. The
    web shows the preview (plan 2 R9).
@@ -836,7 +863,7 @@ still open except where marked.
 
 ## Next: final review of plan 5, then going live with the owner
 
-The plan's final whole-branch review and its fix wave come first. Then the
+The plan's final whole-branch review and its fix wave are done. Next are the
 owner steps above. After one real BLAST search on the live site, record here
 the request ID, the time until READY and the number of hits.
 

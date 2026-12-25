@@ -70,6 +70,7 @@ that the newest "CI" run on `main` is green.** If it is red or still running, wa
 - If nothing changed since the last deploy, the second step says "The published site is already up to date"
   and no commit is made.
 - Without step 3, the run shows "Skipped". That is correct, not an error.
+- A tab that was open during a deploy may need a reload.
 
 ## What happens while something is still unfinished
 
@@ -98,12 +99,20 @@ good, also delete the secret `SITE_DEPLOY_TOKEN` and the token on the GitHub tok
 
 ## How to go back to the previous version
 
-1. Open the repository `synapse-website` and its list of commits.
-2. Find the commit "Deploy synapse ..." that broke the site and open it.
-3. Click **...** (top right) and **Revert**, then create the pull request or commit. GitHub Pages shows
-   the old version again after a minute or two. `CNAME` is not affected.
-4. Switch publishing off (see above) until the problem in `synapse` is fixed. Otherwise the next run
-   publishes the broken state again.
+First switch publishing off (see above), so that no further run changes the live site. The site stays as
+it is at that moment. You cannot put the old version back with a button: the commits in `synapse-website`
+are plain commits, and GitHub documents its **Revert** button for merged pull requests only. Also, repeating
+an old "Deploy site" run does nothing, because only the newest state of `main` is published. So choose one of
+these two ways; both need a developer or assistant for at least one step.
+
+- **Put the previous website back.** Ask a developer or assistant to run `git revert` on the commit
+  "Deploy synapse ..." that broke the site, in `synapse-website`, and to push it. `CNAME` is not affected.
+  GitHub Pages shows the old version again after a minute or two. Leave publishing off until the problem in
+  `synapse` is fixed, or the next run publishes the broken state again.
+- **Publish a fixed version.** Ask a developer or assistant to fix or undo the faulty change on `main` of
+  `synapse`. (If that change came in through a pull request, you can press **Revert** on the merged pull
+  request yourself; GitHub then makes a new pull request, which you merge.) When the "CI" run on `main` is
+  green, switch publishing on again (step 3) and start a run by hand (see "Starting a deploy by hand").
 
 ## Tests and checks in the repository
 

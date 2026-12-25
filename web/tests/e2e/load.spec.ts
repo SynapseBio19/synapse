@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { join } from "node:path";
@@ -83,4 +84,35 @@ test("the loaded app has no serious or critical axe violations", async ({ page }
   await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
   await expect(page.getByText("2,686 bp", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   expect(await scan()).toEqual([]);
+});
+
+test("a project file that is still being read when the start page is left asks nothing later", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/app?test=1");
+  await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+  await expect(page.locator("main").getByTestId("kpi-cards").getByText("2,686 bp")).toBeVisible({ timeout: 90_000 });
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save project" }).click();
+  const project = await (await download).path();
+  // Reading a project starts with the engine's version; holding that answer keeps the file "being read".
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/app/engine/manifest.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  const chooser = page.waitForEvent("filechooser");
+  const asked = page.waitForRequest("**/app/engine/manifest.json");
+  await page.getByRole("button", { name: "Open project" }).click();
+  await (await chooser).setFiles({ name: "t.synapse.json", mimeType: "application/json", buffer: readFileSync(project) });
+  await asked;
+  await page.getByRole("button", { name: /Back to/ }).click();
+  const answered = page.waitForResponse("**/app/engine/manifest.json");
+  release();
+  await answered;
+  await page.waitForTimeout(1500); // the file is read and checked
+  await page.getByRole("button", { name: "Load sequence" }).click();
+  await expect(page.getByRole("button", { name: "pUC19 plasmid (example)" })).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });

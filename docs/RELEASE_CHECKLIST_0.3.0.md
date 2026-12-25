@@ -15,7 +15,8 @@ from the website or the app itself. If a box fails, see the last section.
 ## 1. Before going live
 
 The three details below are shown to everyone. They are entered once, in
-`web/src/site/content/legal.ts`; a developer or assistant can do that for you.
+`web/src/site/content/legal.ts`. This needs a developer or assistant: you give
+them the three details. Use the project e-mail address, never a private one.
 
 - [ ] Give your full name for the Impressum and the privacy policy. Expected: the text `[OWNER INPUT: full name]` is gone from both pages.
 - [ ] Give your postal address or place of residence. Expected: the text `[OWNER INPUT: postal address or place of residence]` is gone from both pages.
@@ -23,9 +24,13 @@ The three details below are shown to everyone. They are entered once, in
 
 ### Questions for your legal advisor
 
-Send your advisor both pages (Impressum and privacy policy) and these
-questions. This list is not legal advice.
+Your advisor reads both pages before anything is public. Ask a developer or
+assistant for a PDF of the Impressum and of the privacy policy, with your
+details filled in (it needs a build of the website on their computer). Send
+your advisor the two PDF files and these questions. This list is not legal
+advice.
 
+- [ ] Ask: may both pages be published as they are? Expected: a written yes, or the changes the advisor wants. After changes, the advisor gets a new PDF.
 - [ ] Ask: are the named legal bases right (legitimate interests for hosting and the relay limits)? And is "at your request after confirmation" acceptable wording for BLAST and literature searches? Expected: an answer in writing.
 - [ ] Ask: who is the controller for GitHub's logs, and for what NCBI and the literature providers process? Expected: an answer.
 - [ ] Ask: GitHub, Cloudflare and NCBI are in the United States. Must the page name an adequacy decision or another safeguard? Expected: an answer.
@@ -41,10 +46,12 @@ questions. This list is not legal advice.
 
 ### Technical steps still open
 
+- [ ] Before you switch publishing on: the advisor has approved both pages (the first question above). Expected: the written approval is in your hands. Do not set `SITE_DEPLOY_ENABLED` before that.
 - [ ] Allow the merge of `web/05-website` into `main` and the push. Expected: the "CI" run on GitHub (tab Actions) is green.
-- [ ] Get one green Lighthouse run: either the first CI run, or `npm run test:lighthouse` on your computer with the ad blocker paused. Expected: no page fails. (With the ad blocker on, your computer shows Best Practices 77 and the run fails.)
-- [ ] Create the access token, save it as `SITE_DEPLOY_TOKEN` and set the variable `SITE_DEPLOY_ENABLED` to `true` (`docs/DEPLOYMENT.md`, steps 1 to 3). Expected: a "Deploy site" run with two green steps.
-- [ ] Deploy the BLAST relay (`web/relay/README.md`, "Deploy (owner)") and add the variable `BLAST_RELAY_URL` (`docs/DEPLOYMENT.md`, step 4). Expected: after a new deploy, the BLAST module no longer says that no relay is configured.
+- [ ] Get one green Lighthouse run: either the first CI run, or `npm run test:lighthouse` on your computer with the ad blocker paused (a developer or assistant runs this command). Expected: no page fails. (With the ad blocker on, your computer shows a Best Practices score below 95 and the run fails.)
+- [ ] Create the access token, save it as `SITE_DEPLOY_TOKEN` and set the variable `SITE_DEPLOY_ENABLED` to `true` (`docs/DEPLOYMENT.md`, steps 1 to 3). Switching the variable on starts no run by itself. Expected: the variable is listed with the value `true`.
+- [ ] Publish: open the tab Actions and check that the newest "CI" run on `main` is green. Then choose "Deploy site", press "Run workflow", keep the branch `main` and press "Run workflow" again. Expected: a "Deploy site" run with two green steps.
+- [ ] Deploy the BLAST relay (`web/relay/README.md`, "Deploy (owner)") and add the variable `BLAST_RELAY_URL` (`docs/DEPLOYMENT.md`, step 4). Deploying the relay uses the command line: ask a developer or assistant to do it with you. The contact address it sends to NCBI is the project e-mail address, never a private one. Then start a run by hand as in the box "Publish" above. Expected: after that run, the BLAST module no longer says that no relay is configured.
 
 ### Right after going live
 
@@ -95,15 +102,15 @@ Use Edge or Chrome on a computer. Open https://synapse-gen.com/app.
 - [ ] Step 1: press the button for the pUC19 example. Expected (guide, §5 Step 1): "2,686 bp, a GC content of 50.63 %".
 - [ ] Step 2: open "ORFs", choose genetic code 11 and press "Find ORFs". Expected (guide, §5 Step 2): the longest ORF lies on "the minus strand from 1,626 to 2,486 (861 nt, 286 amino acids)".
 - [ ] Step 2: press "Select" on that 861-nt ORF. Expected: a bar "Selected ORF" appears.
-- [ ] Step 3: open "RNA" and press "Run analysis". Expected (guide, §5 Step 3): "Because an ORF is selected, the RNA module analyses its transcript".
-- [ ] Step 4: open "Protein". Expected (guide, §5 Step 4): "the first codon is read as methionine".
+- [ ] Step 3: open "RNA" and press "Run analysis". Expected: the page says "Analyzed: Selected ORF" (guide, §5 Step 3: "Because an ORF is selected, the RNA module analyses its transcript").
+- [ ] Step 4: open "Protein". Expected: the page says "Analyzed: Selected ORF", the protein length is "286 aa", and the sequence under "Protein" begins with `MSIQ` (M is methionine; guide, §5 Step 4: "the first codon is read as methionine").
 - [ ] Step 5: open "Restriction & cloning", tab "Digest & Gel Analysis", type `EcoRI,HindIII`, choose "Circular" and press "Run digest". Expected (guide, §5 Step 5): "two fragments of 51 and 2,635 bp".
-- [ ] Step 5: open the tab "Cloning Analysis". Expected: you can choose a vector and an insert.
-- [ ] Step 6: open "Primer design", tab "Design Primers", type the target region `396-447` (the guide's example) and press "Design primers". Expected: "No acceptable primer pair was found." This is correct today: the region is shorter than the smallest product. The guide does not say so (open point).
-- [ ] Step 6: type the target region `380-480` and press "Design primers". Expected: a list of ranked primer pairs.
+- [ ] Step 5: open the tab "Cloning Analysis". Expected: you can choose a vector and an insert. (A run needs two records; see the last box of this section.)
+- [ ] Step 6: open "Primer design", tab "Design Primers", type the target region `350-500` (the guide's example) and press "Design primers". Expected: a list of ranked primer pairs; the first has a product size of 107 bp, amplicon 360–466.
 - [ ] Step 6: read the conditions in the same result. Expected (guide, §5 Step 6): "50 mM Na⁺, 1.5 mM Mg²⁺, 0.2 mM dNTP and 250 nM primer".
 - [ ] Step 7: open "Reports & export", tab "Export Report", and press "Download JSON (complete)". Expected (guide, §5 Step 7): the report records "the input's SHA-256 checksum, every parameter, the genetic code and the Synapse version".
 - [ ] Step 7: press "Download Markdown (summary)". Expected: a second file is downloaded.
+- [ ] Cloning with two records: press "Load sequence", then "Test gene with variants (example)" (its 14 records are added to pUC19). Open "Restriction & cloning", tab "Cloning Analysis", choose `TEST_8_REFERENCE` under "Vector" and `TEST_8_SNP_SYNONYMOUS` under "Insert" and press "Find best strategy". Expected: "VALID STRATEGY FOUND", "Valid strategies: 1" and the best strategy "Vector AluI + DpnI · Insert AluI + DpnI" with "75/100 Very Good". Afterwards choose `L09137.2` in the list "Record" at the top, so that pUC19 is shown again.
 
 ## 4. Every module (guide, §6)
 
@@ -114,15 +121,15 @@ Keep the pUC19 example loaded unless a box says otherwise.
 - [ ] RNA Analysis: open the tab "Complete RNA Report". Expected (guide, §6): "Kozak context, hairpin screen".
 - [ ] RNA Analysis: open the tab "Secondary Structure (ViennaRNA)". Expected (guide, §6): "the energy-based folding is available in the desktop/terminal version".
 - [ ] Protein Analysis: look through the tabs of "Protein". Expected (guide, §6): "mass, pI, GRAVY, instability index, extinction coefficient".
-- [ ] Restriction & Cloning: look at the enzyme list. Expected (guide, §6): "22 Type II enzymes and 4 Type IIS enzymes".
+- [ ] Restriction & Cloning: open the tab "Digest & Gel Analysis" and look at the enzyme list with its groups "Type II" and "Type IIS". Expected (guide, §6): "22 Type II enzymes and 4 Type IIS enzymes".
 - [ ] Primer Design: open the list "Tm model". Expected (guide, §6): "Three Tm models can be chosen (nearest-neighbor, Wallace, salt-adjusted)."
 - [ ] Primer Design: open the tab "Single Primer Analysis", type `AGCGGATAACAATTTCACACAGGA` and press "Analyze primer". Expected: length, GC content and Tm are shown.
-- [ ] Mutation Analysis: load the example with the test gene and its variants, open "Mutation & variants", choose records 1 and 3 and press "Compare sequences". Expected (guide, §6): it "lists every substitution, insertion and deletion, and predicts coding consequences in the HGVS notation".
+- [ ] Mutation Analysis: the test gene and its variants are loaded since the last box of section 3 (if not, press "Load sequence", then "Test gene with variants (example)"). Open "Mutation & variants", choose `TEST_8_REFERENCE` under "Reference" and `TEST_8_SNP_MISSENSE` under "Variant" and press "Compare sequences". Expected (guide, §6): it "lists every substitution, insertion and deletion, and predicts coding consequences in the HGVS notation".
 - [ ] Variant Analysis: choose "Variant Analysis", tab "Add Variant Manually", type chromosome `1`, position `1`, reference `A`, alternative `G`, press "Add variant", then open "Export VCF" and press the button. Expected (guide, §6): it "exports VCF or TSV".
 - [ ] CRISPR: look at the menu entry and the banner. Expected (guide, §3): the word "Limited" and "no CFD score and no genome-wide off-target search".
 - [ ] CRISPR: with pUC19 loaded, press "Run target discovery". Expected (guide, §6): "Guide candidates for SpCas9, SpCas9-NG, SaCas9 and Cas12a" (for the system you chose). Do not judge the guides; they need experiments.
 - [ ] BLAST Search, before the relay exists: open "BLAST (NCBI)". Expected (guide, §3): "NCBI BLAST is not available in this web app yet: no relay is configured". Skip this box if the relay is already deployed.
-- [ ] Literature Search: type `pUC19 cloning vector` and press "Search literature", then cancel the dialog. Expected (guide, §3): "Opening them, typing and cancelling the dialog send nothing."
+- [ ] Literature Search: type `pUC19 cloning vector` and press "Search literature", then cancel the dialog. Expected: the dialog closes and no list of articles appears (guide, §3: "Opening them, typing and cancelling the dialog send nothing.").
 - [ ] AI Experiment Planner: look at the menu. Expected (guide, §3): it is greyed out and marked "Coming soon".
 - [ ] Help: open "Help". Expected: the user guide.
 
@@ -158,8 +165,8 @@ Use only public sequences, such as pUC19.
 
 ## 8. Legal texts
 
-- [ ] Your advisor reads the Impressum on the live site. Expected: the advisor agrees, or names the changes.
-- [ ] Your advisor reads the privacy policy on the live site. Expected: the same.
+- [ ] Compare the Impressum on the live site with the PDF your advisor approved. Expected: the same text.
+- [ ] Compare the privacy policy on the live site with its approved PDF. Expected: the same text.
 - [ ] You read both pages yourself. Expected: no text `[OWNER INPUT` anywhere and every statement is true for you.
 
 ## 9. If a box fails

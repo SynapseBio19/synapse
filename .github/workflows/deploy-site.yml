@@ -84,6 +84,8 @@ jobs:
       - name: Release-ready check
         if: steps.head.outputs.proceed == 'true'
         working-directory: web
+        env:
+          PUBLIC_BLAST_RELAY_URL: ${{ vars.BLAST_RELAY_URL }}
         run: npm run deploy:check
       - name: Hand the site over
         if: steps.head.outputs.proceed == 'true'
@@ -151,6 +153,8 @@ jobs:
           path: built
       - name: Release-ready check of the handed-over files
         if: steps.current.outputs.current == 'true'
+        env:
+          PUBLIC_BLAST_RELAY_URL: ${{ vars.BLAST_RELAY_URL }}
         run: node source/web/scripts/deploy/check-release-ready.mjs built
       - name: Check out synapse-website
         if: steps.current.outputs.current == 'true'

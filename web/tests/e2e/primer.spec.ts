@@ -5,8 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Expected values come from the engine: tests/unit/primer-engine-fixture.json holds the bridge's own primer views for
 // pUC19 written natively (gen_primer_fixture.py), and the page's session holds what the browser's engine computed;
-// the two are compared. The guide's target 396-447 is a 52 bp region: the engine finds no pair for it (the amplicon
-// minimum is 80 bp), and the page shows that answer; 380-480 is a target for which the engine designs pairs.
+// the two are compared. 396-447 (pUC19's multiple cloning site) is a 52 bp region: the engine finds no pair for it (the
+// amplicon minimum is 80 bp), and the page shows that answer; 380-480 is a target for which the engine designs pairs.
 const FIXTURE = JSON.parse(readFileSync(new URL("../unit/primer-engine-fixture.json", import.meta.url), "utf-8"));
 const DESIGN = FIXTURE.design.data;
 const NONE = FIXTURE.none.data;
@@ -33,7 +33,7 @@ async function axe(page: Page) {
   expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 }
 
-test("a selection 396–447 made in the viewer fills the target; the engine finds no pair for the guide's example and says why", async ({ page }) => {
+test("a selection 396–447 made in the viewer fills the target; the engine finds no pair for this 52 bp region and says why", async ({ page }) => {
   test.setTimeout(240_000);
   await openPuc19(page);
   const main = page.locator("main");

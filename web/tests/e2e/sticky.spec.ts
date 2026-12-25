@@ -294,3 +294,23 @@ test("printing: the bar and the menu are printed once, at the top, as before", a
   // The whole menu is printed, not only as much of it as the window holds.
   expect(await menu(page).locator(":scope > div").evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
 });
+
+test("Use as primer target, below the top of the page, opens Primer design at its top", async ({ page }) => {
+  test.setTimeout(240_000);
+  await openPuc19(page);
+  const main = page.locator("main");
+  await main.getByRole("tab", { name: "Sequence" }).click();
+  const viewer = main.getByTestId("sequence-viewer");
+  const range = viewer.getByRole("form", { name: "Select a range" });
+  await range.getByLabel("From").fill("396");
+  await range.getByLabel("To").fill("447");
+  await range.getByRole("button", { name: "Select" }).click();
+  const use = viewer.getByRole("button", { name: "Use as primer target" });
+  // Both modules are longer than the window, so the browser cannot move to the top by itself.
+  await page.evaluate(() => (document.querySelector("main")!.style.paddingBottom = "1000px"));
+  await use.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 200));
+  expect(await scrollY(page)).toBeGreaterThan(0);
+  await use.click();
+  await expect(main.getByRole("heading", { level: 1, name: "Primer design" })).toBeVisible();
+  expect(await scrollY(page)).toBe(0);
+});
