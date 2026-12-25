@@ -26,6 +26,13 @@ test("Help shows the user guide, a working table of contents, no network request
   await expect(methods).toHaveAttribute("target", "_blank");
   await expect(methods).toHaveAttribute("rel", "noopener");
 
+  // The third-party notices are a file of the site; the link opens a new tab and says so.
+  const notices = main.getByRole("link", { name: "Third-party notices and license texts (opens in a new tab)" });
+  await expect(notices).toHaveAttribute("href", "/THIRD_PARTY_NOTICES.txt");
+  await expect(notices).toHaveAttribute("target", "_blank");
+  await expect(notices).toHaveAttribute("rel", "noopener");
+  expect((await page.request.get("/THIRD_PARTY_NOTICES.txt")).status()).toBe(200);
+
   const foreign = requests.filter((url) => !url.startsWith("data:") && !url.startsWith("blob:") && new URL(url).origin !== origin);
   expect(foreign).toEqual([]);
 

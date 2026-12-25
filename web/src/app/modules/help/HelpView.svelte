@@ -46,11 +46,16 @@
   </nav>
 {/if}
 <article class="guide" bind:this={host}></article>
+<p class="notices">
+  <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">Third-party notices and license texts<span class="sr-only"> (opens in a new tab)</span></a>
+</p>
 
 <style>
   .toc { margin-bottom: 18px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--panel2); max-width: 46rem; }
   .toc ul { margin: 0; padding-left: 18px; }
-  .toc a, .guide :global(a) { color: var(--cyan); }
+  .toc a, .guide :global(a), .notices a { color: var(--cyan); }
+  .notices { max-width: 46rem; margin: 28px 0 0; font-size: 13px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .guide { max-width: 46rem; line-height: 1.55; }
   .guide :global(h1) { font-size: 22px; margin: 0 0 12px; }
   .guide :global(h2) { font-size: 18px; margin: 28px 0 8px; scroll-margin-top: 8px; }

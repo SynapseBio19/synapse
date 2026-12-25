@@ -131,6 +131,21 @@ test("a window of 700 x 480 with a long record name: the menu scrolls by itself 
   await inWindow();
   await page.keyboard.press("Enter");
   await expect(page.locator("main").getByRole("heading", { level: 1, name: "Synapse user guide" })).toBeVisible();
+  // The links after the last module, by keyboard. They open a new tab: the app and its page stay as they are.
+  await help.focus();
+  for (const name of ["Website", "Privacy policy", "Impressum"]) {
+    await page.keyboard.press("Tab");
+    const link = menu(page).getByRole("link", { name: `${name} (opens in a new tab)` });
+    await expect(link).toBeFocused();
+    const box = await rect(link);
+    expect(box.top).toBeGreaterThanOrEqual(await barBottom(page));
+    expect(box.bottom).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientHeight));
+  }
+  const [policy] = await Promise.all([page.context().waitForEvent("page"), menu(page).getByRole("link", { name: /^Privacy policy/ }).click()]);
+  await expect(policy.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
+  expect(await policy.evaluate(() => window.opener)).toBeNull();
+  await policy.close();
+  await expect(page.locator("main").getByRole("heading", { level: 1, name: "Synapse user guide" })).toBeVisible();
 });
 
 test("the bar's height is followed by the menu and by jumps when the text is enlarged", async ({ page }) => {

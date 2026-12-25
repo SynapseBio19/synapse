@@ -33,7 +33,7 @@
     }
     if (event.key !== "Tab" || !dialog) return;
     // Modal: Tab and Shift+Tab stay inside the dialog.
-    const buttons = [...dialog.querySelectorAll<HTMLElement>("button")];
+    const buttons = [...dialog.querySelectorAll<HTMLElement>("button, a[href]")];
     if (buttons.length === 0) return;
     const first = buttons[0];
     const last = buttons[buttons.length - 1];
@@ -58,6 +58,7 @@
   <div class="row">
     <button type="button" class="btn primary" onclick={onConfirm}>{confirmLabel}</button>
     <button type="button" class="btn" onclick={onCancel}>Cancel</button>
+    <a class="policy" href="/privacy/" target="_blank" rel="noopener">Privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
   </div>
 </div>
 
@@ -68,7 +69,10 @@
   .confirm p { margin: 0 0 8px; color: var(--text); }
   .details :global(p) { margin: 6px 0 0; }
   .details { margin: 0 0 8px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-  .row { display: flex; gap: 8px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .policy { margin-left: auto; font-size: 12px; color: var(--cyan); }
+  .policy:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .btn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .btn.primary { background: var(--cyan); color: #04121c; border-color: var(--cyan); font-weight: 600; }
   .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }

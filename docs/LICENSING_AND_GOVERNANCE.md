@@ -30,6 +30,17 @@ legal advice.
 | bcftools test vectors | `tests/fixtures/bcftools_norm/` (copied) | MIT/Expat (bcftools dual licence) | Keep `SOURCE.md` with the copyright notice; compatible with every option |
 | ORFfinder result tables, ExPASy probe measurements, Mutalyzer answers | test fixtures (Synapse's own records of service outputs) | Outputs of public services, recorded with source and date | Kept as test data with provenance; no service code is copied |
 | BLAST+ | optional external program, not in the repository | US government work (public domain), NCBI | No constraint |
+| Pyodide 314.0.8, with stackframe and error-stack-parser inside it | website: `app/engine/pyodide/` (from the npm package) | MPL-2.0; the two libraries MIT | Distributed. Name it, give the source address and the licence texts |
+| CPython 3.14.2 with standard library; HACL*, libmpdec, Expat, mimalloc, Unicode data 16.0.0 | website: compiled into Pyodide, `python_stdlib.zip` | PSF License 2; MIT, BSD-2-Clause, MIT, MIT, Unicode-3.0 | Distributed. Keep the notices |
+| libffi, hiwire, XZ Utils (liblzma), Zstandard, SQLite, zlib, bzip2 | website: compiled into Pyodide | MIT, MPL-2.0, public domain, BSD-3-Clause, public domain, zlib, bzip2 | Distributed. Keep the notices |
+| Emscripten 5.0.3 runtime and system libraries (musl, libc++, libc++abi, compiler-rt, libunwind, dlmalloc) | website: `pyodide.asm.mjs`, `pyodide.asm.wasm` | MIT/NCSA, MIT, Apache-2.0 with LLVM exceptions, CC0 | Distributed. Keep the notices |
+| Svelte 5.59.2, clsx 2.1.1, Astro 7.4.13, @astrojs/svelte 9.1.6, Babel helpers | website: the built scripts | MIT | Distributed. Keep the notices |
+
+The website ships the names, versions, sources and licence texts of the
+distributed components as `THIRD_PARTY_NOTICES.txt`
+(`web/public/THIRD_PARTY_NOTICES.txt`), linked from About and from the
+app's Help page. `web/tests/build/notices.test.ts` fails when an installed
+version differs from the one the file names.
 
 ## 3. Options
 

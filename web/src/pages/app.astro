@@ -9,9 +9,16 @@ import { Content as UserGuide } from "../../../docs/USER_GUIDE.md";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="The Synapse app: sequence analysis, cloning, primers, variants and reports in your browser on a computer." />
     <title>SYNAPSE App</title>
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   </head>
   <body>
+    <noscript>
+      <p style="margin: 0; padding: 48px 20px; line-height: 1.5">The Synapse app needs JavaScript; without it you can still read about Synapse on the <a href="/" style="color: var(--cyan)">website</a>.</p>
+    </noscript>
     <App client:only="svelte" />
     <template id="user-guide"><UserGuide /></template>
   </body>

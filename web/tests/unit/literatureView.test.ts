@@ -196,7 +196,9 @@ describe("the consent dialog", () => {
       const dialog = await screen.findByRole("alertdialog");
       expect(dialog.getAttribute("aria-modal")).toBe("true");
       await waitFor(() => expect(document.activeElement).toBe(dialog));
-      const buttons = within(dialog).getAllByRole("button");
+      const policy = within(dialog).getByRole("link", { name: "Privacy policy (opens in a new tab)" });
+      expect([policy.getAttribute("href"), policy.getAttribute("target"), policy.getAttribute("rel")]).toEqual(["/privacy/", "_blank", "noopener"]);
+      const buttons = [...within(dialog).getAllByRole("button"), policy];
       buttons[buttons.length - 1].focus();
       await fireEvent.keyDown(buttons[buttons.length - 1], { key: "Tab" });
       expect(document.activeElement).toBe(buttons[0]);

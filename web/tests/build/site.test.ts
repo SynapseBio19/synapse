@@ -44,6 +44,15 @@ describe("the whole site", () => {
     expect(site.pages.has("app/index.html")).toBe(true);
   });
 
+  it("is not an empty page without JavaScript: the app says so, links the website, and has the site's icon and a description", () => {
+    const app = site.pages.get("app/index.html")!;
+    const noscript = /<noscript>([\s\S]*?)<\/noscript>/.exec(app)?.[1] ?? "";
+    expect(pageText(noscript).replace(/\s+/g, " ").trim()).toBe("The Synapse app needs JavaScript; without it you can still read about Synapse on the website .");
+    expect(tags(noscript, "a").map((a) => attr(a, "href"))).toEqual(["/"]);
+    expect(tags(app, "link").filter((l) => attr(l, "rel") === "icon").map((l) => attr(l, "href"))).toEqual(["/brand/favicon.svg", "/brand/favicon-32.png"]);
+    expect(attr(tags(app, "meta").find((m) => attr(m, "name") === "description") ?? "", "content")).toContain("Synapse");
+  });
+
   it("gives every page lang, one h1, a title, a description, a canonical URL and the footer links", () => {
     for (const [path, html] of contentPages()) {
       expect(html, path).toMatch(/<html lang="en"/);

@@ -36,6 +36,20 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: /CRISPR/ }).textContent).toContain("Limited");
   });
 
+  it("ends with the links to the website and its legal pages, which open in a new tab and say so", async () => {
+    const onSelect = vi.fn();
+    render(Sidebar, { current: "overview", onSelect });
+    const links = screen.getAllByRole("link");
+    const last = links.slice(-3);
+    expect(last.map((link) => link.getAttribute("href"))).toEqual(["/", "/privacy/", "/impressum/"]);
+    expect(last).toEqual(["Website", "Privacy policy", "Impressum"].map((name) => screen.getByRole("link", { name: `${name} (opens in a new tab)` })));
+    for (const link of last) {
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener");
+    }
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("selects a module on click and marks the current one", async () => {
     const onSelect = vi.fn();
     render(Sidebar, { current: "orfs", onSelect });

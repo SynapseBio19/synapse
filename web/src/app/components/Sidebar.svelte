@@ -2,6 +2,12 @@
 <script lang="ts">
   import { GROUPS, type ModuleId } from "../modules";
   let { current, onSelect }: { current: ModuleId; onSelect: (id: ModuleId) => void } = $props();
+
+  const SITE_LINKS = [
+    { href: "/", label: "Website" },
+    { href: "/privacy/", label: "Privacy policy" },
+    { href: "/impressum/", label: "Impressum" },
+  ];
 </script>
 
 <nav aria-label="Modules">
@@ -32,6 +38,12 @@
         {/if}
       {/each}
     {/each}
+    <!-- The website's pages. A new tab, so that a running analysis is not lost. -->
+    <ul class="site" aria-label="Website and legal pages">
+      {#each SITE_LINKS as link (link.href)}
+        <li><a href={link.href} target="_blank" rel="noopener">{link.label}<span class="sr-only"> (opens in a new tab)</span></a></li>
+      {/each}
+    </ul>
   </div>
 </nav>
 
@@ -47,5 +59,11 @@
   small { font-size: 10px; padding: 1px 6px; border-radius: 999px; }
   .lim { background: #3b2f0b; color: var(--yellow); }
   .soon { background: #1c2433; color: var(--muted); }
+  /* Quiet, in the look of the group titles. */
+  .site { display: flex; flex-wrap: wrap; gap: 4px 10px; list-style: none; margin: 18px 10px 2px; padding: 10px 0 0; border-top: 1px solid var(--line); }
+  .site a { display: inline-block; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted); text-decoration: none; padding: 2px 0; }
+  .site a:hover { color: var(--text); text-decoration: underline; }
+  .site a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @media print { .stay { position: static; max-height: none; overflow: visible; } }
 </style>

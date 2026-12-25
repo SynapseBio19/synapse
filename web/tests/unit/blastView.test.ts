@@ -394,8 +394,13 @@ describe("dialog focus", () => {
       const dialog = await screen.findByRole("alertdialog");
       expect(dialog.getAttribute("aria-modal")).toBe("true");
       await waitFor(() => expect(document.activeElement).toBe(dialog));
-      // Tab stays inside: from the last button it goes to the first, Shift+Tab from the first to the last.
-      const buttons = within(dialog).getAllByRole("button");
+      // The privacy policy is a link of the dialog; a new tab keeps the question open.
+      const policy = within(dialog).getByRole("link", { name: "Privacy policy (opens in a new tab)" });
+      expect(policy.getAttribute("href")).toBe("/privacy/");
+      expect(policy.getAttribute("target")).toBe("_blank");
+      expect(policy.getAttribute("rel")).toBe("noopener");
+      // Tab stays inside: from the last control (the link) it goes to the first, Shift+Tab from the first to the last.
+      const buttons = [...within(dialog).getAllByRole("button"), policy];
       buttons[buttons.length - 1].focus();
       await fireEvent.keyDown(buttons[buttons.length - 1], { key: "Tab" });
       expect(document.activeElement).toBe(buttons[0]);
