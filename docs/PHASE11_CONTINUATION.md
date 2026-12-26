@@ -118,8 +118,16 @@ One fixer, one commit per group of findings.
   release checklist, how to go back, the BLAST relay note of the release check,
   "Use as primer target" starts at the top, and a project file still being read
   when the start page is left asks nothing later.
+- **E** (the commit after D, from the re-review): MiniLZ4 in the third-party
+  notices; loading another file also drops a project question or a project file
+  still being read; the primer target's format example is 350-500.
 
-One run of each suite on the final code (Windows PC, Edge), 2026-12-26:
+One run of each suite on the code of D (Windows PC, Edge), 2026-12-26. After E
+again: bridge 407, unit 720, relay 31, build 114, `npm run check` and ruff
+pass, and Playwright 219 passed in two parts (the first full run failed in the
+genome-scale spec after 1.9 h, with the PC in standby during it; that spec then
+passed alone, as did the three projects that had not run). Python suite,
+pyright gate, identity and Lighthouse were not run again.
 
 | Command | Result | Time |
 |---|---|---|
@@ -513,8 +521,6 @@ None of these is fixed.
   scrolls sideways and "Save project" is off screen (older than the sticky
   bar).
 - `/download/`: the "web app" link in the text is also shown on phones.
-- The landing page says "send nothing to any server" without "of your data"
-  (the app loads its own files from the website).
 - Tool cards are one large link, so their text cannot be selected with the
   mouse.
 - Badges read "In the web app" and "Terminal version"; the run-time tables head

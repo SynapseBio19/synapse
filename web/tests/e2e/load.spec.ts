@@ -116,3 +116,51 @@ test("a project file that is still being read when the start page is left asks n
   await expect(page.getByRole("button", { name: "pUC19 plasmid (example)" })).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
+
+test("loading another file drops an open project question and a project file that is still being read", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/app?test=1");
+  await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+  await expect(page.locator("main").getByTestId("kpi-cards").getByText("2,686 bp")).toBeVisible({ timeout: 90_000 });
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save project" }).click();
+  const project = readFileSync(await (await download).path());
+  const openStart = () => page.getByRole("button", { name: "Load sequence" }).click();
+  const choose = async () => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open project" }).click();
+    await (await chooser).setFiles({ name: "t.synapse.json", mimeType: "application/json", buffer: project });
+  };
+  const records = page.getByRole("combobox", { name: "Record" }).locator("option");
+  const noQuestion = async () => {
+    await openStart();
+    await expect(page.getByRole("button", { name: "Open project" })).toBeEnabled();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  };
+
+  // The question is open and unanswered.
+  await openStart();
+  await choose();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("button", { name: "Test gene with variants (example)" }).click();
+  await expect(records).toHaveCount(15);
+  await noQuestion();
+
+  // The file is still being read.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/app/engine/manifest.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const asked = page.waitForRequest("**/app/engine/manifest.json");
+  await choose();
+  await asked;
+  await page.getByRole("button", { name: "pUC19 plasmid (example)" }).click();
+  await expect(records).toHaveCount(16);
+  const answered = page.waitForResponse("**/app/engine/manifest.json");
+  release();
+  await answered;
+  await page.waitForTimeout(1500); // the file is read and checked
+  await noQuestion();
+});

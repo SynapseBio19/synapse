@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { nativeTutorial } from "./native";
 
 // The user guide's whole pUC19 tutorial (docs/USER_GUIDE.md section 5, steps 1 to 7) in one browser session, with the
-// sidebar names of the web app. Step 6 uses the target 380-480 (ruling R20: the guide's 396-447 gives no pair). The
+// sidebar names of the web app. Step 6 uses the target 380-480 (ruling R20: 396-447, pUC19's multiple cloning site, 52 bp, gives no pair). The
 // expected report comes from a native pipeline built with the same core.api calls.
 const PUC19 = fileURLToPath(new URL("../../../data/examples/pUC19.fasta", import.meta.url));
 const NATIVE = nativeTutorial(PUC19, "pUC19.fasta");

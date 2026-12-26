@@ -4,7 +4,7 @@
 import { formatFixed } from "../../format/numbers";
 import type { PrimerSite } from "../../state/session.svelte";
 
-export const TARGET_FORMAT = "Enter the target as start–end, for example 396–447 (1-based, inclusive).";
+export const TARGET_FORMAT = "Enter the target as start–end, for example 350–500 (1-based, inclusive).";
 
 /** The guide's sentences (docs/USER_GUIDE.md, step 6) shown beside the screens and the Tm. */
 export const SCREENS_NOTE = "Hairpin and dimer checks are screens (length of the longest complementary stretch), not free energies.";

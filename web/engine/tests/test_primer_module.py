@@ -2,8 +2,8 @@
 """The Primer bridge: the terminal's primer design, design around a restriction site and single-primer dialogs.
 
 Every bridge function is compared with what the terminal's own dialog computes and returns for the same input (the
-dialogs are driven with scripted answers) and with the `core.api` result it wraps. The target 396-447 of pUC19 is the
-user guide's example (step 6, the multiple cloning site).
+dialogs are driven with scripted answers) and with the `core.api` result it wraps. The target 396-447 is
+pUC19's multiple cloning site, 52 bp.
 """
 
 import builtins
@@ -168,7 +168,7 @@ class DesignTests(unittest.TestCase):
                          (395, 447, 52))
         self.assertEqual(view["limitations"], result.limitations)
         self.assertEqual(view["input_sha256"], record().sequence_sha256)
-        # The engine's own answer for the guide's example (a 52 bp target is shorter than the 80 bp amplicon minimum):
+        # The engine's own answer for pUC19's multiple cloning site, 52 bp (shorter than the 80 bp amplicon minimum):
         # no pair, with the engine's reason (inventory, Primer, "Web deviations").
         self.assertEqual(view["data"]["ranked_pairs"], {"total": 0, "first": []})
         self.assertEqual(view["data"]["failure_reasons"], list(shown.failure_reasons))

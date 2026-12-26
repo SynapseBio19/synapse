@@ -174,7 +174,7 @@
       <form class="card settings" aria-label="Primer design settings" novalidate onsubmit={submit}>
         <div class="field">
           <label for="{uid}-target">Target region</label>
-          <input id="{uid}-target" type="text" autocomplete="off" inputmode="numeric" bind:value={st.target} oninput={clearError} aria-describedby="{uid}-target-help" placeholder="396–447" />
+          <input id="{uid}-target" type="text" autocomplete="off" inputmode="numeric" bind:value={st.target} oninput={clearError} aria-describedby="{uid}-target-help" placeholder="350–500" />
           <span id="{uid}-target-help" class="help">1-based, inclusive: start–end. Empty is the complete sequence ({formatInt(record?.length ?? 0)} bp).</span>
         </div>
         <Conditions {defaults} tm={true} oninput={clearError} />

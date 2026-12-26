@@ -220,10 +220,10 @@
     startOpen = true;
   }
 
-  /** Counts the leavings of the start page without loading. */
+  /** Counts the leavings of the start page without opening a project. */
   let startLeaves = 0;
 
-  /** Leaves the start page without loading; an unanswered "Open this project?" is dropped. */
+  /** Leaves the start page without opening a project; an unanswered "Open this project?" is dropped. */
   function closeStart() {
     startLeaves += 1;
     startOpen = false;
@@ -244,12 +244,13 @@
 
   /**
    * A load that leaves records behind closes the start page, unless the user opened the start
-   * page again while the load was still running (they want to load something else).
+   * page again while the load was still running (they want to load something else). Closing it
+   * drops an open project question and a project file that is still being read.
    */
   async function load(action: () => Promise<unknown>) {
     const openings = startOpenings;
     await action();
-    if (session.records.length > 0 && startOpenings === openings) startOpen = false;
+    if (session.records.length > 0 && startOpenings === openings) closeStart();
   }
 </script>
 

@@ -182,7 +182,7 @@ describe("Design Primers", () => {
   it("refuses a target that is not start–end before any run", async () => {
     const calls = attach();
     await runDesign("396");
-    expect(await screen.findByText("Enter the target as start–end, for example 396–447 (1-based, inclusive).")).toBeTruthy();
+    expect(await screen.findByText("Enter the target as start–end, for example 350–500 (1-based, inclusive).")).toBeTruthy();
     expect(calls.some((c) => c.fn === "run_primer")).toBe(false);
   });
 

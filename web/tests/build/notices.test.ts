@@ -50,7 +50,7 @@ describe(FILE, () => {
 
   it("gives every component a version, a licence, a copyright line, a source address and a licence text", () => {
     const names = [...notices.matchAll(/^## (.+)$/gm)].map((m) => m[1]!);
-    for (const name of ["Pyodide", "stackframe and error-stack-parser", "CPython and its standard library", "HACL*", "libmpdec", "Expat", "mimalloc", "Unicode data files", "libffi", "hiwire", "XZ Utils (liblzma)", "Zstandard", "SQLite", "zlib", "bzip2", "musl", "libc++", "libc++abi", "compiler-rt", "libunwind", "dlmalloc", "Babel helpers"]) expect(names, name).toContain(name);
+    for (const name of ["Pyodide", "stackframe and error-stack-parser", "CPython and its standard library", "HACL*", "libmpdec", "Expat", "mimalloc", "Unicode data files", "libffi", "hiwire", "XZ Utils (liblzma)", "Zstandard", "SQLite", "zlib", "bzip2", "musl", "libc++", "libc++abi", "compiler-rt", "libunwind", "dlmalloc", "MiniLZ4", "Babel helpers"]) expect(names, name).toContain(name);
     for (const name of names) {
       const text = block(name);
       for (const field of ["Version: ", "License: ", "Copyright: ", "Source: https://"]) expect(text, `${name}: ${field}`).toContain(`\n${field}`);

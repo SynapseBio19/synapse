@@ -20,7 +20,7 @@ describe("parseTarget", () => {
   });
   it("anything else is refused with the format", () => {
     for (const text of ["396", "abc", "3.5–7", "1–2–3", "396–four"]) {
-      expect(parseTarget(text), text).toEqual({ error: "Enter the target as start–end, for example 396–447 (1-based, inclusive)." });
+      expect(parseTarget(text), text).toEqual({ error: "Enter the target as start–end, for example 350–500 (1-based, inclusive)." });
     }
   });
 });
